@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="oracle_access_control.Views.Components.DualListBox"
+             x:Name="this">
+    
+    <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="20">
+        
+        <!-- Available List (Left) -->
+        <Frame Grid.Column="0"
+               BackgroundColor="#2d2d2d"
+               BorderColor="#404040"
+               Padding="0"
+               CornerRadius="8">
+            <Grid RowDefinitions="Auto,*">
+                <Label Grid.Row="0"
+                       Text="{Binding Source={x:Reference this}, Path=AvailableTitle}"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       TextColor="White"
+                       Padding="15,10"
+                       BackgroundColor="#1a1a1a"/>
+                
+                <CollectionView Grid.Row="1"
+                                x:Name="AvailableCollectionView"
+                                ItemsSource="{Binding Source={x:Reference this}, Path=AvailableItems}"
+                                SelectedItems="{Binding Source={x:Reference this}, Path=AvailableSelectedItems, Mode=TwoWay}"
+                                SelectionMode="Multiple"
+                                SelectionChanged="OnAvailableSelectionChanged"
+                                Margin="10">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Frame Padding="10"
+                                   Margin="0,2"
+                                   BackgroundColor="#404040"
+                                   BorderColor="Transparent">
+                                <Label Text="{Binding}"
+                                       TextColor="White"
+                                       FontSize="14"/>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup Name="CommonStates">
+                                        <VisualState Name="Normal">
+                                            <VisualState.Setters>
+                                                <Setter Property="BackgroundColor" Value="#404040"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState Name="Selected">
+                                            <VisualState.Setters>
+                                                <Setter Property="BackgroundColor" Value="#0066cc"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Frame>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+        </Frame>
+
+        <!-- Move Buttons (Center) -->
+        <VerticalStackLayout Grid.Column="1"
+                           VerticalOptions="Center"
+                           Spacing="10">
+            <Button Text="▶"
+                    Command="{Binding Source={x:Reference this}, Path=MoveRightCommand}"
+                    BackgroundColor="#0066cc"
+                    TextColor="White"
+                    WidthRequest="50"
+                    HeightRequest="40"/>
+            <Button Text="◀"
+                    Command="{Binding Source={x:Reference this}, Path=MoveLeftCommand}"
+                    BackgroundColor="#0066cc"
+                    TextColor="White"
+                    WidthRequest="50"
+                    HeightRequest="40"/>
+        </VerticalStackLayout>
+
+        <!-- Assigned List (Right) -->
+        <Frame Grid.Column="2"
+               BackgroundColor="#2d2d2d"
+               BorderColor="#404040"
+               Padding="0"
+               CornerRadius="8">
+            <Grid RowDefinitions="Auto,*">
+                <Label Grid.Row="0"
+                       Text="{Binding Source={x:Reference this}, Path=AssignedTitle}"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       TextColor="White"
+                       Padding="15,10"
+                       BackgroundColor="#1a1a1a"/>
+                
+                <CollectionView Grid.Row="1"
+                                x:Name="AssignedCollectionView"
+                                ItemsSource="{Binding Source={x:Reference this}, Path=AssignedItems}"
+                                SelectedItems="{Binding Source={x:Reference this}, Path=AssignedSelectedItems, Mode=TwoWay}"
+                                SelectionMode="Multiple"
+                                SelectionChanged="OnAssignedSelectionChanged"
+                                Margin="10">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Frame Padding="10"
+                                   Margin="0,2"
+                                   BackgroundColor="#404040"
+                                   BorderColor="Transparent">
+                                <Label Text="{Binding}"
+                                       TextColor="White"
+                                       FontSize="14"/>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup Name="CommonStates">
+                                        <VisualState Name="Normal">
+                                            <VisualState.Setters>
+                                                <Setter Property="BackgroundColor" Value="#404040"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState Name="Selected">
+                                            <VisualState.Setters>
+                                                <Setter Property="BackgroundColor" Value="#0066cc"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Frame>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+        </Frame>
+
+    </Grid>
+
+</ContentView>
