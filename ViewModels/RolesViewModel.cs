@@ -1,46 +1,34 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using oracle_access_control.Models;
 using oracle_access_control.Views;
 using System.Collections.ObjectModel;
-using System.Windows.Input;
 
 namespace oracle_access_control.ViewModels
 {
-    public class RolesViewModel : BaseViewModel
+    public partial class RolesViewModel : BaseViewModel
     {
-        private readonly IServiceProvider _serviceProvider;
-        private readonly HomeViewModel _homeViewModel;
+        [ObservableProperty]
         private ObservableCollection<Role> _roles = new();
 
-        public ObservableCollection<Role> Roles
-        {
-            get => _roles;
-            set => SetProperty(ref _roles, value);
-        }
-
-        public ICommand SelectRoleCommand { get; }
-
-        public RolesViewModel(IServiceProvider serviceProvider, HomeViewModel homeViewModel)
+        public RolesViewModel()
         {
             Title = "Role Management";
-            SelectRoleCommand = new Command<Role>(async (role) => await OnRoleSelected(role));
             LoadSampleData();
-            _serviceProvider = serviceProvider;
-            _homeViewModel = homeViewModel;
         }
 
-        private async Task OnRoleSelected(Role role)
+        [RelayCommand]
+        private async Task SelectRole(Role? role)
         {
             if (role == null)
                 return;
 
-            var detailViewModel = new RoleDetailViewModel
+            var navigationParameter = new Dictionary<string, object>
             {
-                Role = role,
-                HomeViewModel = _homeViewModel
+                { "Role", role }
             };
-            var detailView = new RoleDetailPage(detailViewModel);
 
-            _homeViewModel.ShowDetailView(detailView, "Role Detail");
+            await Shell.Current.GoToAsync(nameof(RoleDetailPage), navigationParameter);
         }
 
         private void LoadSampleData()

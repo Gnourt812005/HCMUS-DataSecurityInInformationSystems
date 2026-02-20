@@ -1,180 +1,121 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using oracle_access_control.Models;
 using oracle_access_control.Views.Components;
 using System.Collections.ObjectModel;
-using System.Windows.Input;
 
 namespace oracle_access_control.ViewModels
 {
-    public class RoleDetailViewModel : BaseViewModel
+    [QueryProperty(nameof(Role), "Role")]
+    public partial class RoleDetailViewModel : BaseViewModel
     {
+        [ObservableProperty]
         private Role? _role;
-        private HomeViewModel? _homeViewModel;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsGeneralTabActive), nameof(IsUsersTabActive), nameof(IsPrivilegesTabActive))]
         private string _selectedTab = "General";
 
-        // User tab data
+        [ObservableProperty]
+        private string _roleName = string.Empty;
+
+        [ObservableProperty]
+        private int _grantedUsers;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CreatedFormatted))]
+        private DateTime _created;
+
+        [ObservableProperty]
         private ObservableCollection<string> _availableUsers = new();
+
+        [ObservableProperty]
         private ObservableCollection<string> _assignedUsers = new();
 
-        // Privilege tab data
+        [ObservableProperty]
         private ObservableCollection<DatabaseObject> _databaseObjects = new();
+
+        [ObservableProperty]
         private ObservableCollection<PrivilegeItem> _privileges = new();
+
+        [ObservableProperty]
         private ObservableCollection<string> _currentPrivileges = new();
 
         public string CreatedFormatted => Created.ToString("yyyy-MM-dd");
-
-        public ICommand BackCommand { get; }
-        public ICommand SelectTabCommand { get; }
-        public ICommand GrantPrivilegeCommand { get; }
-
-        public RoleDetailViewModel()
-        {
-            Title = "Role Details";
-            BackCommand = new Command(OnBack);
-            SelectTabCommand = new Command<string>(OnSelectTab);
-            GrantPrivilegeCommand = new Command(OnGrantPrivilege);
-        }
-
-
-        public Role? Role
-        {
-            get => _role;
-            set
-            {
-                SetProperty(ref _role, value);
-                if (_role != null)
-                {
-                    RoleName = _role.Name;
-                    GrantedUsers = _role.GrantedUsers;
-                    Created = _role.Created;
-                    Title = $"Role: {_role.Name}";
-                    LoadUsersData();
-                    LoadPrivilegesData();
-                }
-            }
-        }
-
-        public HomeViewModel? HomeViewModel
-        {
-            get => _homeViewModel;
-            set => SetProperty(ref _homeViewModel, value);
-        }
-
-        public string SelectedTab
-        {
-            get => _selectedTab;
-            set
-            {
-                if (SetProperty(ref _selectedTab, value))
-                {
-                    // Notify all tab-related properties
-                    OnPropertyChanged(nameof(IsGeneralTabActive));
-                    OnPropertyChanged(nameof(IsUsersTabActive));
-                    OnPropertyChanged(nameof(IsPrivilegesTabActive));
-                }
-            }
-        }
 
         public bool IsGeneralTabActive => SelectedTab == "General";
         public bool IsUsersTabActive => SelectedTab == "Users";
         public bool IsPrivilegesTabActive => SelectedTab == "Privileges";
 
-        private string _roleName = string.Empty;
-        public string RoleName
+        public RoleDetailViewModel()
         {
-            get => _roleName;
-            set => SetProperty(ref _roleName, value);
+            Title = "Role Details";
         }
 
-        private int _grantedUsers;
-        public int GrantedUsers
+        partial void OnRoleChanged(Role? value)
         {
-            get => _grantedUsers;
-            set => SetProperty(ref _grantedUsers, value);
-        }
-
-        private DateTime _created;
-        public DateTime Created
-        {
-            get => _created;
-            set
+            if (value != null)
             {
-                SetProperty(ref _created, value);
-                OnPropertyChanged(nameof(CreatedFormatted));
+                RoleName = value.Name;
+                GrantedUsers = value.GrantedUsers;
+                Created = value.Created;
+                Title = $"Role: {value.Name}";
+                LoadUsersData();
+                LoadPrivilegesData();
             }
         }
 
-        private void OnBack()
+        [RelayCommand]
+        private async Task Back()
         {
-            // Call HomeViewModel to go back
-            HomeViewModel?.BackToPreviousView();
+            await Shell.Current.GoToAsync("..");
         }
 
-        private void OnSelectTab(string tabName)
+        [RelayCommand]
+        private void SelectTab(string tabName)
         {
             SelectedTab = tabName;
         }
 
-        public ObservableCollection<string> AvailableUsers
+        [RelayCommand]
+        private void Save()
         {
-            get => _availableUsers;
-            set => SetProperty(ref _availableUsers, value);
+            System.Diagnostics.Debug.WriteLine($"Saving changes for role: {RoleName}");
         }
 
-        public ObservableCollection<string> AssignedUsers
+        [RelayCommand]
+        private void Drop()
         {
-            get => _assignedUsers;
-            set => SetProperty(ref _assignedUsers, value);
+            System.Diagnostics.Debug.WriteLine($"Dropping role: {RoleName}");
         }
 
-        // Load sample users data
+        [RelayCommand]
+        private void GrantPrivilege()
+        {
+            var selectedPrivileges = Privileges.Where(p => p.IsChecked).Select(p => p.Name);
+            var selectedObject = DatabaseObjects.FirstOrDefault(o => o.IsSelected);
+
+            if (selectedObject != null && selectedPrivileges.Any())
+            {
+                System.Diagnostics.Debug.WriteLine($"Granting {string.Join(", ", selectedPrivileges)} on {selectedObject.Name}");
+            }
+        }
+
         private void LoadUsersData()
         {
-            // Available users (not assigned to this role)
             AvailableUsers = new ObservableCollection<string>
             {
-                "ADMIN",
-                "SCOTT",
-                "HR_USER",
-                "SALES_USER",
-                "DEV_USER",
-                "TEST_USER",
-                "GUEST"
+                "ADMIN", "SCOTT", "HR_USER", "SALES_USER", "DEV_USER", "TEST_USER", "GUEST"
             };
 
-            // Users already assigned to this role
             AssignedUsers = new ObservableCollection<string>
             {
-                "SYSTEM",
-                "STUDENT1",
-                "STUDENT2",
-                "STUDENT3",
-                "TEACHER1"
+                "SYSTEM", "STUDENT1", "STUDENT2", "STUDENT3", "TEACHER1"
             };
         }
-
-
-        public ObservableCollection<DatabaseObject> DatabaseObjects
-        {
-            get => _databaseObjects;
-            set => SetProperty(ref _databaseObjects, value);
-        }
-
-        public ObservableCollection<PrivilegeItem> Privileges
-        {
-            get => _privileges;
-            set => SetProperty(ref _privileges, value);
-        }
-
-        public ObservableCollection<string> CurrentPrivileges
-        {
-            get => _currentPrivileges;
-            set => SetProperty(ref _currentPrivileges, value);
-        }
-
 
         private void LoadPrivilegesData()
         {
-            // Sample database objects
             DatabaseObjects = new ObservableCollection<DatabaseObject>
             {
                 new DatabaseObject
@@ -218,7 +159,6 @@ namespace oracle_access_control.ViewModels
                 new DatabaseObject { Name = "UPDATE_SALARY", Type = DatabaseObjectType.Procedure }
             };
 
-            // Available privileges
             Privileges = new ObservableCollection<PrivilegeItem>
             {
                 new PrivilegeItem { Name = "SELECT", IsChecked = false },
@@ -232,19 +172,6 @@ namespace oracle_access_control.ViewModels
             };
 
             CurrentPrivileges = new ObservableCollection<string>();
-        }
-
-        // Grant privilege handler
-        private void OnGrantPrivilege()
-        {
-            var selectedPrivileges = Privileges.Where(p => p.IsChecked).Select(p => p.Name);
-            var selectedObject = DatabaseObjects.FirstOrDefault(o => o.IsSelected);
-
-            if (selectedObject != null && selectedPrivileges.Any())
-            {
-                // TODO: Call Oracle service to grant privileges
-                System.Diagnostics.Debug.WriteLine($"Granting {string.Join(", ", selectedPrivileges)} on {selectedObject.Name}");
-            }
         }
     }
 }

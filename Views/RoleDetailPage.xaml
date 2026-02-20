@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodel="clr-namespace:oracle_access_control.ViewModels"
              xmlns:local="clr-namespace:oracle_access_control.Converters"
              xmlns:components="clr-namespace:oracle_access_control.Views.Components"
              x:Class="oracle_access_control.Views.RoleDetailPage"
-             x:DataType="viewmodel:RoleDetailViewModel">
+             x:DataType="viewmodel:RoleDetailViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="#1a1a1a"
+             Shell.NavBarIsVisible="False">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -18,21 +21,10 @@
         <Grid Grid.Row="0"
                 BackgroundColor="#2d2d2d"
                 Padding="20,15">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="15">
-
-                <!-- Back Button -->
-                <Button Grid.Column="0"
-                        Text="←"
-                        Command="{Binding BackCommand}"
-                        BackgroundColor="Transparent"
-                        TextColor="White"
-                        FontSize="24"
-                        Padding="5"
-                        WidthRequest="40"
-                        HeightRequest="40"/>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="15">
 
                 <!-- Title -->
-                <Label Grid.Column="1"
+                <Label Grid.Column="0"
                        Text="{Binding Title}"
                        FontSize="20"
                        FontAttributes="Bold"
@@ -40,7 +32,7 @@
                        VerticalOptions="Center"/>
 
                 <!-- Save Changes Button -->
-                <Button Grid.Column="2"
+                <Button Grid.Column="1"
                         Text="💾 Save Changes"
                         BackgroundColor="#0d6efd"
                         TextColor="White"
@@ -49,7 +41,7 @@
                         FontSize="14"/>
 
                 <!-- Drop Role Button -->
-                <Button Grid.Column="3"
+                <Button Grid.Column="2"
                         Text="🗑️ Drop Role"
                         BackgroundColor="#dc3545"
                         TextColor="White"
@@ -208,4 +200,4 @@
             </VerticalStackLayout>
         </ScrollView>
     </Grid>
-</ContentView>
+</ContentPage>
