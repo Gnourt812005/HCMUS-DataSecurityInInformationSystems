@@ -1,11 +1,11 @@
+using CommunityToolkit.Mvvm.Input;
 using oracle_access_control.Models;
 using oracle_access_control.Services;
 using oracle_access_control.Views;
-using System.Windows.Input;
 
 namespace oracle_access_control.ViewModels
 {
-    public class LoginViewModel : BaseViewModel
+    public partial class LoginViewModel : BaseViewModel
     {
         private readonly IOracleService _oracleService;
         private readonly IServiceProvider _serviceProvider;
@@ -25,8 +25,7 @@ namespace oracle_access_control.ViewModels
             _oracleService = oracleService;
             _serviceProvider = serviceProvider;
             Title = "Oracle Security Manager";
-            ConnectCommand = new Command(async () => await OnConnectAsync(), () => !IsBusy);
-            
+
             LoadEnvironmentVariables();
         }
 
@@ -102,8 +101,6 @@ namespace oracle_access_control.ViewModels
             set => SetProperty(ref _statusColor, value);
         }
 
-        public ICommand ConnectCommand { get; }
-
         private void LoadEnvironmentVariables()
         {
             try
@@ -121,7 +118,8 @@ namespace oracle_access_control.ViewModels
             }
         }
 
-        private async Task OnConnectAsync()
+        [RelayCommand(CanExecute = nameof(CanConnect))]
+        private async Task ConnectAsync()
         {
             if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(Password))
             {
@@ -155,12 +153,13 @@ namespace oracle_access_control.ViewModels
                 if (success)
                 {
                     await Task.Delay(1500);
-                    
-                    var homePage = _serviceProvider.GetRequiredService<HomePage>();
-                    var homeViewModel = _serviceProvider.GetRequiredService<HomeViewModel>();
-                    homeViewModel.SetConnectionInfo(Username, ServiceName);
-                    
-                    Application.Current!.MainPage = homePage;
+
+                    // Create and configure AppShell
+                    var appShell = _serviceProvider.GetRequiredService<AppShell>();
+                    appShell.SetConnectionInfo(Username, ServiceName);
+
+                    // Navigate to AppShell (which shows UsersPage by default)
+                    Application.Current!.MainPage = appShell;
                 }
             }
             catch (Exception ex)
@@ -174,5 +173,7 @@ namespace oracle_access_control.ViewModels
                 IsBusy = false;
             }
         }
+
+        private bool CanConnect() => !IsBusy;
     }
 }
