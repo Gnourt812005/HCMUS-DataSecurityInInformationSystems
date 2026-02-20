@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodel="clr-namespace:oracle_access_control.ViewModels"
              xmlns:components="clr-namespace:oracle_access_control.Views.Components"
              x:Class="oracle_access_control.Views.RolesPage"
-             x:DataType="viewmodel:RolesViewModel">
+             x:DataType="viewmodel:RolesViewModel"
+             BackgroundColor="#1a1a1a"
+             Shell.NavBarIsVisible="False">
 
     <Grid Padding="30">
         <Grid.RowDefinitions>
@@ -39,4 +41,4 @@
 
     </Grid>
 
-</ContentView>
+</ContentPage>
