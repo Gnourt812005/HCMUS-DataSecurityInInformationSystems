@@ -8,12 +8,9 @@ namespace oracle_access_control
         public App(IServiceProvider serviceProvider)
         {
             InitializeComponent();
-            MainPage = serviceProvider.GetRequiredService<LoginPage>();
-        }
 
-        protected override Window CreateWindow(IActivationState? activationState)
-        {
-            return new Window(MainPage!);
+            // Start with LoginPage (not in Shell)
+            MainPage = serviceProvider.GetRequiredService<LoginPage>();
         }
     }
 }

@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodel="clr-namespace:oracle_access_control.ViewModels"
              xmlns:components="clr-namespace:oracle_access_control.Views.Components"
              x:Class="oracle_access_control.Views.UsersPage"
-             x:DataType="viewmodel:UsersViewModel">
+             x:DataType="viewmodel:UsersViewModel"
+             BackgroundColor="#1a1a1a"
+             Shell.NavBarIsVisible="False">
 
     <Grid Padding="30">
         <Grid.RowDefinitions>
@@ -15,9 +17,10 @@
 
         <!-- Header Section -->
         <components:PageHeaderView Grid.Row="0"
-                                  Title="User Management"
+                                  Title="{Binding Title}"
                                   SearchPlaceholder="Search users..."
-                                  CreateButtonText="Create New User"/>
+                                  CreateButtonText="Create New User"
+                                  CreateCommand="{Binding GoToCreateUserCommand}"/>
 
         <!-- Empty Data Content -->
         <Frame Grid.Row="1"
@@ -39,4 +42,4 @@
 
     </Grid>
 
-</ContentView>
+</ContentPage>

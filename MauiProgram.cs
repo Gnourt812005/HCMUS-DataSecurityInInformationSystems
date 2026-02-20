@@ -27,26 +27,25 @@ namespace oracle_access_control
 
             // Register ViewModels
             builder.Services.AddSingleton<LoginViewModel>();
-            builder.Services.AddSingleton<HomeViewModel>();
             builder.Services.AddTransient<UsersViewModel>();
             builder.Services.AddTransient<UserDetailViewModel>();
             builder.Services.AddTransient<RolesViewModel>();
             builder.Services.AddTransient<RoleDetailViewModel>();
             builder.Services.AddTransient<ComponentShowcaseViewModel>();
-            builder.Services.AddSingleton<MainViewModel>();
+            builder.Services.AddTransient<CreateUserViewModel>();
 
             // Register Views
             builder.Services.AddSingleton<LoginPage>();
-            builder.Services.AddSingleton<HomePage>();
+            builder.Services.AddSingleton<AppShell>();
             builder.Services.AddTransient<UsersPage>();
             builder.Services.AddTransient<UserDetailPage>();
             builder.Services.AddTransient<RolesPage>();
             builder.Services.AddTransient<RoleDetailPage>();
             builder.Services.AddTransient<ComponentShowcasePage>();
-            builder.Services.AddSingleton<MainPage>();
+            builder.Services.AddTransient<CreateUserPage>();
 
             var app = builder.Build();
-            
+
             return app;
         }
     }

@@ -26,7 +26,33 @@
                     Command="{Binding Source={x:Reference this}, Path=CreateCommand}"
                     BackgroundColor="#0066cc"
                     TextColor="White"
-                    Padding="15,8"/>
+                    Padding="15,8">
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroupList>
+                        <VisualStateGroup x:Name="CommonStates">
+
+                            <VisualState x:Name="Normal" />
+
+                            <VisualState x:Name="PointerOver">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="DarkBlue" />
+                                    <Setter Property="Scale" Value="1.05" />
+                                </VisualState.Setters>
+                            </VisualState>
+
+                            <VisualState x:Name="Pressed">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="Navy" />
+                                    <Setter Property="Scale" Value="0.95" />
+                                </VisualState.Setters>
+                            </VisualState>
+
+                        </VisualStateGroup>
+                    </VisualStateGroupList>
+                </VisualStateManager.VisualStateGroups>
+            </Button>
+             
+            
         </HorizontalStackLayout>
     </Grid>
 

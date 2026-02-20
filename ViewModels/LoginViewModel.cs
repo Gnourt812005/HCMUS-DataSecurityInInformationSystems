@@ -155,12 +155,13 @@ namespace oracle_access_control.ViewModels
                 if (success)
                 {
                     await Task.Delay(1500);
-                    
-                    var homePage = _serviceProvider.GetRequiredService<HomePage>();
-                    var homeViewModel = _serviceProvider.GetRequiredService<HomeViewModel>();
-                    homeViewModel.SetConnectionInfo(Username, ServiceName);
-                    
-                    Application.Current!.MainPage = homePage;
+
+                    // Create and configure AppShell
+                    var appShell = _serviceProvider.GetRequiredService<AppShell>();
+                    appShell.SetConnectionInfo(Username, ServiceName);
+
+                    // Navigate to AppShell (which shows UsersPage by default)
+                    Application.Current!.MainPage = appShell;
                 }
             }
             catch (Exception ex)
