@@ -2,21 +2,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace oracle_access_control.ViewModels
 {
-    public abstract class BaseViewModel : ObservableObject
+    public abstract partial class BaseViewModel : ObservableObject
     {
+        [ObservableProperty]
         private bool _isBusy;
+
+        [ObservableProperty]
         private string _title = string.Empty;
-
-        public bool IsBusy
-        {
-            get => _isBusy;
-            set => SetProperty(ref _isBusy, value);
-        }
-
-        public string Title
-        {
-            get => _title;
-            set => SetProperty(ref _title, value);
-        }
     }
 }

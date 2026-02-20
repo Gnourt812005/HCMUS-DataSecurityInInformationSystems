@@ -229,7 +229,7 @@
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <HorizontalStackLayout Spacing="8" Margin="0,2">
-                                    <Label Text="•"
+                                    <Label Text="ï¿½"
                                            TextColor="#28a745"
                                            FontSize="12"
                                            VerticalOptions="Center"/>
