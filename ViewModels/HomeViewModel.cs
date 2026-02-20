@@ -10,6 +10,7 @@ namespace oracle_access_control.ViewModels
         private string _serviceName = "FREEPDB1";
         private string _selectedMenu = "Users";
         private View? _currentView;
+        private View? _previousView;
 
         public HomeViewModel(IServiceProvider serviceProvider)
         {
@@ -59,6 +60,7 @@ namespace oracle_access_control.ViewModels
         private void OnNavigate(string menuItem)
         {
             SelectedMenu = menuItem;
+            _previousView = null;
 
             switch (menuItem)
             {
@@ -76,6 +78,13 @@ namespace oracle_access_control.ViewModels
             }
         }
 
+        public void ShowDetailView(View detailView, string title)
+        {
+            _previousView = CurrentView; // Store current view
+            CurrentView = detailView;
+            Title = title;
+        }
+
         private void OnLogout()
         {
             Application.Current!.MainPage = _serviceProvider.GetRequiredService<LoginPage>();
@@ -85,6 +94,16 @@ namespace oracle_access_control.ViewModels
         {
             CurrentUser = username;
             ServiceName = serviceName;
+        }
+
+        public void BackToPreviousView()
+        {
+            if (_previousView != null)
+            {
+                CurrentView = _previousView;
+                _previousView = null;
+                Title = "Oracle Security Manager";
+            }
         }
     }
 }
