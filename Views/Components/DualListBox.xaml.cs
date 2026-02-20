@@ -1,7 +1,7 @@
+using CommunityToolkit.Mvvm.Input;
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows.Input;
 
 namespace oracle_access_control.Views.Components
 {
@@ -63,8 +63,8 @@ namespace oracle_access_control.Views.Components
             set => SetValue(AssignedTitleProperty, value);
         }
 
-        public ICommand MoveRightCommand { get; }
-        public ICommand MoveLeftCommand { get; }
+        public IRelayCommand MoveRightCommand { get; }
+        public IRelayCommand MoveLeftCommand { get; }
 
         // Track current selections directly
         private readonly List<string> _currentAvailableSelection = new();
@@ -73,19 +73,19 @@ namespace oracle_access_control.Views.Components
         public DualListBox()
         {
             Debug.WriteLine("[DualListBox] Constructor - Creating commands");
-            MoveRightCommand = new Command(OnMoveRight, CanMoveRight);
-            MoveLeftCommand = new Command(OnMoveLeft, CanMoveLeft);
-            
+            MoveRightCommand = new RelayCommand(OnMoveRight, CanMoveRight);
+            MoveLeftCommand = new RelayCommand(OnMoveLeft, CanMoveLeft);
+
             Debug.WriteLine("[DualListBox] Constructor - Initializing component");
             InitializeComponent();
-            
+
             Debug.WriteLine("[DualListBox] Constructor completed");
         }
 
         private void OnAvailableSelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
             Debug.WriteLine($"[DualListBox] Available selection changed. Selected count: {e.CurrentSelection?.Count ?? 0}");
-            
+
             // Store current selection
             _currentAvailableSelection.Clear();
             if (e.CurrentSelection != null)
@@ -97,15 +97,15 @@ namespace oracle_access_control.Views.Components
                     Debug.WriteLine($"  - Selected: {strItem}");
                 }
             }
-            
+
             Debug.WriteLine($"[DualListBox] Stored selection count: {_currentAvailableSelection.Count}");
-            ((Command)MoveRightCommand).ChangeCanExecute();
+            MoveRightCommand.NotifyCanExecuteChanged();
         }
 
         private void OnAssignedSelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
             Debug.WriteLine($"[DualListBox] Assigned selection changed. Selected count: {e.CurrentSelection?.Count ?? 0}");
-            
+
             // Store current selection
             _currentAssignedSelection.Clear();
             if (e.CurrentSelection != null)
@@ -117,9 +117,9 @@ namespace oracle_access_control.Views.Components
                     Debug.WriteLine($"  - Selected: {strItem}");
                 }
             }
-            
+
             Debug.WriteLine($"[DualListBox] Stored selection count: {_currentAssignedSelection.Count}");
-            ((Command)MoveLeftCommand).ChangeCanExecute();
+            MoveLeftCommand.NotifyCanExecuteChanged();
         }
 
         private bool CanMoveRight()

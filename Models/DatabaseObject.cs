@@ -1,11 +1,10 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using oracle_access_control.Views.Components;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 
 namespace oracle_access_control.Models
 {
-    public class DatabaseObject : INotifyPropertyChanged
+    public partial class DatabaseObject : ObservableObject
     {
         private string _name = string.Empty;
         private DatabaseObjectType _type;
@@ -15,14 +14,7 @@ namespace oracle_access_control.Models
         public string Name
         {
             get => _name;
-            set
-            {
-                if (_name != value)
-                {
-                    _name = value;
-                    OnPropertyChanged();
-                }
-            }
+            set => SetProperty(ref _name, value);
         }
 
         public DatabaseObjectType Type
@@ -30,10 +22,8 @@ namespace oracle_access_control.Models
             get => _type;
             set
             {
-                if (_type != value)
+                if (SetProperty(ref _type, value))
                 {
-                    _type = value;
-                    OnPropertyChanged();
                     OnPropertyChanged(nameof(Icon));
                     OnPropertyChanged(nameof(IsExecutable));
                 }
@@ -43,27 +33,13 @@ namespace oracle_access_control.Models
         public ObservableCollection<ColumnItem> Columns
         {
             get => _columns;
-            set
-            {
-                if (_columns != value)
-                {
-                    _columns = value;
-                    OnPropertyChanged();
-                }
-            }
+            set => SetProperty(ref _columns, value);
         }
 
         public bool IsSelected
         {
             get => _isSelected;
-            set
-            {
-                if (_isSelected != value)
-                {
-                    _isSelected = value;
-                    OnPropertyChanged();
-                }
-            }
+            set => SetProperty(ref _isSelected, value);
         }
 
         // Helper properties
@@ -77,12 +53,5 @@ namespace oracle_access_control.Models
         };
 
         public bool IsExecutable => Type == DatabaseObjectType.Function || Type == DatabaseObjectType.Procedure;
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
     }
 }

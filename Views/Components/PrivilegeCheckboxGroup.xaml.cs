@@ -1,11 +1,10 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using System.Windows.Input;
 
 namespace oracle_access_control.Views.Components
 {
-    public class PrivilegeItem : INotifyPropertyChanged
+    public partial class PrivilegeItem : ObservableObject
     {
         private string _name = string.Empty;
         private bool _isChecked;
@@ -13,34 +12,13 @@ namespace oracle_access_control.Views.Components
         public string Name
         {
             get => _name;
-            set
-            {
-                if (_name != value)
-                {
-                    _name = value;
-                    OnPropertyChanged();
-                }
-            }
+            set => SetProperty(ref _name, value);
         }
 
         public bool IsChecked
         {
             get => _isChecked;
-            set
-            {
-                if (_isChecked != value)
-                {
-                    _isChecked = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            set => SetProperty(ref _isChecked, value);
         }
     }
 
@@ -53,7 +31,7 @@ namespace oracle_access_control.Views.Components
             BindableProperty.Create(nameof(Title), typeof(string), typeof(PrivilegeCheckboxGroup), "Object-Level Privileges");
 
         public static readonly BindableProperty PrivilegeChangedCommandProperty =
-            BindableProperty.Create(nameof(PrivilegeChangedCommand), typeof(ICommand), typeof(PrivilegeCheckboxGroup), null);
+            BindableProperty.Create(nameof(PrivilegeChangedCommand), typeof(IRelayCommand), typeof(PrivilegeCheckboxGroup), null);
 
         public ObservableCollection<PrivilegeItem> Privileges
         {
@@ -67,9 +45,9 @@ namespace oracle_access_control.Views.Components
             set => SetValue(TitleProperty, value);
         }
 
-        public ICommand PrivilegeChangedCommand
+        public IRelayCommand PrivilegeChangedCommand
         {
-            get => (ICommand)GetValue(PrivilegeChangedCommandProperty);
+            get => (IRelayCommand)GetValue(PrivilegeChangedCommandProperty);
             set => SetValue(PrivilegeChangedCommandProperty, value);
         }
 

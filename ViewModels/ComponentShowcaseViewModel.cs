@@ -1,11 +1,11 @@
+using CommunityToolkit.Mvvm.Input;
 using oracle_access_control.Models;
 using oracle_access_control.Views.Components;
 using System.Collections.ObjectModel;
-using System.Windows.Input;
 
 namespace oracle_access_control.ViewModels
 {
-    public class ComponentShowcaseViewModel : BaseViewModel
+    public partial class ComponentShowcaseViewModel : BaseViewModel
     {
         private bool _isColumnPermissionsEnabled = false;
         private string _selectedTable = "USERS";
@@ -13,11 +13,8 @@ namespace oracle_access_control.ViewModels
         public ComponentShowcaseViewModel()
         {
             Title = "Component Showcase";
-            
+
             InitializeMockData();
-            
-            SelectTableCommand = new Command<string>(OnSelectTable);
-            GrantCommand = new Command(OnGrant);
         }
 
         public ObservableCollection<string> AvailableRoles { get; set; } = new();
@@ -38,9 +35,6 @@ namespace oracle_access_control.ViewModels
             get => _selectedTable;
             set => SetProperty(ref _selectedTable, value);
         }
-
-        public ICommand SelectTableCommand { get; }
-        public ICommand GrantCommand { get; }
 
         private void InitializeMockData()
         {
@@ -186,13 +180,15 @@ namespace oracle_access_control.ViewModels
             }
         }
 
-        private void OnSelectTable(string tableName)
+        [RelayCommand]
+        private void SelectTable(string tableName)
         {
             SelectedTable = tableName;
             LoadTableColumns(tableName);
         }
 
-        private void OnGrant()
+        [RelayCommand]
+        private void Grant()
         {
             var selectedPrivileges = ObjectPrivileges.Where(p => p.IsChecked).Select(p => p.Name);
             var selectedColumns = TableColumns.Where(c => c.IsChecked).Select(c => c.Name);

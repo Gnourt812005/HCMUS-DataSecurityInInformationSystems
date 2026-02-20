@@ -1,4 +1,4 @@
-using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 
 namespace oracle_access_control.Views.Components
 {
@@ -11,10 +11,10 @@ namespace oracle_access_control.Views.Components
             BindableProperty.Create(nameof(EntityName), typeof(string), typeof(DetailPageHeaderView), string.Empty);
 
         public static readonly BindableProperty SaveCommandProperty =
-            BindableProperty.Create(nameof(SaveCommand), typeof(ICommand), typeof(DetailPageHeaderView), null);
+            BindableProperty.Create(nameof(SaveCommand), typeof(IRelayCommand), typeof(DetailPageHeaderView), null);
 
         public static readonly BindableProperty DeleteCommandProperty =
-            BindableProperty.Create(nameof(DeleteCommand), typeof(ICommand), typeof(DetailPageHeaderView), null);
+            BindableProperty.Create(nameof(DeleteCommand), typeof(IRelayCommand), typeof(DetailPageHeaderView), null);
 
         public static readonly BindableProperty DeleteButtonTextProperty =
             BindableProperty.Create(nameof(DeleteButtonText), typeof(string), typeof(DetailPageHeaderView), "Drop");
@@ -31,15 +31,15 @@ namespace oracle_access_control.Views.Components
             set => SetValue(EntityNameProperty, value);
         }
 
-        public ICommand SaveCommand
+        public IRelayCommand SaveCommand
         {
-            get => (ICommand)GetValue(SaveCommandProperty);
+            get => (IRelayCommand)GetValue(SaveCommandProperty);
             set => SetValue(SaveCommandProperty, value);
         }
 
-        public ICommand DeleteCommand
+        public IRelayCommand DeleteCommand
         {
-            get => (ICommand)GetValue(DeleteCommandProperty);
+            get => (IRelayCommand)GetValue(DeleteCommandProperty);
             set => SetValue(DeleteCommandProperty, value);
         }
 
