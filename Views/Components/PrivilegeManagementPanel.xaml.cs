@@ -1,7 +1,7 @@
+using CommunityToolkit.Mvvm.Input;
 using oracle_access_control.Models;
 using oracle_access_control.Views.Components;
 using System.Collections.ObjectModel;
-using System.Windows.Input;
 
 namespace oracle_access_control.Views.Components
 {
@@ -17,7 +17,7 @@ namespace oracle_access_control.Views.Components
             BindableProperty.Create(nameof(CurrentPrivileges), typeof(ObservableCollection<string>), typeof(PrivilegeManagementPanel), new ObservableCollection<string>());
 
         public static readonly BindableProperty GrantCommandProperty =
-            BindableProperty.Create(nameof(GrantCommand), typeof(ICommand), typeof(PrivilegeManagementPanel), null);
+            BindableProperty.Create(nameof(GrantCommand), typeof(IRelayCommand), typeof(PrivilegeManagementPanel), null);
 
         private DatabaseObject? _selectedObject;
         private readonly ObservableCollection<ColumnItem> _currentColumns = new();
@@ -41,9 +41,9 @@ namespace oracle_access_control.Views.Components
             set => SetValue(CurrentPrivilegesProperty, value);
         }
 
-        public ICommand GrantCommand
+        public IRelayCommand GrantCommand
         {
-            get => (ICommand)GetValue(GrantCommandProperty);
+            get => (IRelayCommand)GetValue(GrantCommandProperty);
             set => SetValue(GrantCommandProperty, value);
         }
 

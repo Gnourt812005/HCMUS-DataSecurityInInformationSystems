@@ -1,4 +1,4 @@
-using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 
 namespace oracle_access_control.Views.Components
 {
@@ -17,10 +17,10 @@ namespace oracle_access_control.Views.Components
             BindableProperty.Create(nameof(CreateButtonText), typeof(string), typeof(PageHeaderView), "Create New");
 
         public static readonly BindableProperty CreateCommandProperty =
-            BindableProperty.Create(nameof(CreateCommand), typeof(ICommand), typeof(PageHeaderView), null);
+            BindableProperty.Create(nameof(CreateCommand), typeof(IRelayCommand), typeof(PageHeaderView), null);
 
         public static readonly BindableProperty SearchCommandProperty =
-            BindableProperty.Create(nameof(SearchCommand), typeof(ICommand), typeof(PageHeaderView), null);
+            BindableProperty.Create(nameof(SearchCommand), typeof(IRelayCommand), typeof(PageHeaderView), null);
 
         public string Title
         {
@@ -46,15 +46,15 @@ namespace oracle_access_control.Views.Components
             set => SetValue(CreateButtonTextProperty, value);
         }
 
-        public ICommand CreateCommand
+        public IRelayCommand CreateCommand
         {
-            get => (ICommand)GetValue(CreateCommandProperty);
+            get => (IRelayCommand)GetValue(CreateCommandProperty);
             set => SetValue(CreateCommandProperty, value);
         }
 
-        public ICommand SearchCommand
+        public IRelayCommand SearchCommand
         {
-            get => (ICommand)GetValue(SearchCommandProperty);
+            get => (IRelayCommand)GetValue(SearchCommandProperty);
             set => SetValue(SearchCommandProperty, value);
         }
 

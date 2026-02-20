@@ -1,11 +1,9 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using System.Windows.Input;
 
 namespace oracle_access_control.Views.Components
 {
-    public class ColumnItem : INotifyPropertyChanged
+    public partial class ColumnItem : ObservableObject
     {
         private string _name = string.Empty;
         private bool _isChecked;
@@ -13,34 +11,13 @@ namespace oracle_access_control.Views.Components
         public string Name
         {
             get => _name;
-            set
-            {
-                if (_name != value)
-                {
-                    _name = value;
-                    OnPropertyChanged();
-                }
-            }
+            set => SetProperty(ref _name, value);
         }
 
         public bool IsChecked
         {
             get => _isChecked;
-            set
-            {
-                if (_isChecked != value)
-                {
-                    _isChecked = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            set => SetProperty(ref _isChecked, value);
         }
     }
 
