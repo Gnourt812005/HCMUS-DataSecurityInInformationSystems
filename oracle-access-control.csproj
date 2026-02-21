@@ -68,6 +68,9 @@
 	  <MauiXaml Update="Views\ComponentShowcasePage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
+	  <MauiXaml Update="Views\Components\EntryBox.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
 	  <MauiXaml Update="Views\Components\PrivilegeManagementPanel.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>

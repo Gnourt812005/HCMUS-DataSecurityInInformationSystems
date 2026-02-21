@@ -1,17 +1,221 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:components="clr-namespace:oracle_access_control.Views.Components"
+             xmlns:viewmodel="clr-namespace:oracle_access_control.ViewModels"
              x:Class="oracle_access_control.Views.CreateUserPage"
-             Title="CreateUserPage">
-    <Grid RowDefinitions="*, Auto, *">
-        <HorizontalStackLayout Spacing="10">
-            <Button Text="←"/>
-            <Label Text="Create New User"/>
-        </HorizontalStackLayout>
+             x:DataType="viewmodel:CreateUserViewModel"
+             Shell.NavBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Margin="0,50,0,0">
+            <!--USER AND SERVICE INFO-->
+            <HorizontalStackLayout Margin="20,0,0,0" Spacing="10">
+                <Label>
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Current User: " TextColor="White" FontSize="Small"/>
+                            <Span Text="{Binding Source={x:RelativeSource AncestorType={x:Type Shell}}, Path=CurrentUser}"
+                                  FontSize="Small"
+                                  FontAttributes="Bold"/>
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
 
-        <HorizontalStackLayout HorizontalOptions="End">
-            <Button Text="Save changes"/>
-            <Button Text="Drop User"/>
-        </HorizontalStackLayout>
-    </Grid>
+                <Label>
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Service: " TextColor="White" FontSize="Small"/>
+                            <Span Text="{Binding Source={x:RelativeSource AncestorType={x:Type Shell}}, Path=ServiceName}"
+                                  FontSize="Small"
+                                  FontAttributes="Bold"/>
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+            </HorizontalStackLayout>
+
+            <BoxView HeightRequest="1" Background="White" Margin="0,10,0,15"/>
+            
+            <!--PAGE HEADER-->
+            <Border StrokeThickness="0">
+                <Border.Shadow>
+                    <Shadow Brush = "Black" Offset="0,2" Radius="10" Opacity="0.3"/>
+                </Border.Shadow>
+                <Grid Margin="20,0,10,10">
+
+                    <Label Text="Create New User" 
+                           FontAttributes="Bold"
+                           FontSize="Medium" 
+                           VerticalOptions="Center"/>
+
+                    <HorizontalStackLayout HorizontalOptions="End" Spacing="10">
+                        <Button Text="Save changes"
+                                Background="#4CAF50"
+                                TextColor="White"
+                                CornerRadius="5"
+                                Padding="20,10"
+                                FontAttributes="Bold"/>
+                                    <Button Text="Drop User"
+                                Background="#F44336"
+                                TextColor="White"
+                                CornerRadius="5"
+                                Padding="20,10"
+                                FontAttributes="Bold"/>
+                    </HorizontalStackLayout>
+                </Grid>
+            </Border>
+
+
+            <BoxView HeightRequest="1" BackgroundColor="White" Margin="0,10,0,15"/>
+
+            <!--Menu bar (General, Roles, Privileges)-->
+            <HorizontalStackLayout Grid.Row="1" Spacing="20" VerticalOptions="Center" Margin="20,0,0,0">
+                <VerticalStackLayout>
+                    <Label Text="General" FontSize="Small" FontAttributes="Bold">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="General"/>
+                        </Label.GestureRecognizers>
+                    </Label>
+                    <BoxView HeightRequest="2"
+                             Background="White"
+                             IsVisible="{Binding SelectedTab, 
+                        Converter={StaticResource SelectedTabConverter},
+                        ConverterParameter='General'} "/>
+
+                </VerticalStackLayout>
+
+
+                <VerticalStackLayout>
+                    <Label Text="Roles" FontSize="Small" FontAttributes="Bold">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="Roles"/>
+                        </Label.GestureRecognizers>
+                    </Label>
+                    <BoxView HeightRequest="2"
+                             Background="White"
+                             IsVisible="{Binding SelectedTab, 
+                        Converter={StaticResource SelectedTabConverter},
+                        ConverterParameter='Roles'} "/>
+                </VerticalStackLayout>
+
+
+                <VerticalStackLayout>
+                    <Label Text="Privileges" FontSize="Small" FontAttributes="Bold">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="Privileges"/>
+                        </Label.GestureRecognizers>
+                    </Label>
+                    <BoxView HeightRequest="2"
+                             Background="White"
+                             IsVisible="{Binding SelectedTab, 
+                        Converter={StaticResource SelectedTabConverter},
+                        ConverterParameter='Privileges'} "/>
+                </VerticalStackLayout>
+
+            </HorizontalStackLayout>
+
+            <BoxView HeightRequest="1" BackgroundColor="White" Margin="0,20,0,10"/>
+
+            <!--GENERAL-->
+            <VerticalStackLayout Spacing="10" Grid.Row="2" Margin="20,0,20,0"
+                                 IsVisible="{Binding SelectedTab, 
+                Converter={StaticResource SelectedTabConverter}, 
+                ConverterParameter='General'}">
+                <components:EntryBox
+                    LabelText="Username"
+                    PlaceholderText="Enter Username"/>
+                <!--<VerticalStackLayout Spacing="10">
+                        <Label Text="Username"/>
+                        <Entry Placeholder="Enter Username"/>
+                    </VerticalStackLayout>-->
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width=".5*"/>
+                        <ColumnDefinition Width=".5*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <components:EntryBox
+                        LabelText="Password"
+                        PlaceholderText="Enter new password"
+                        Margin="0,0,10,0"
+                        Grid.Column="0"/>
+                    <!--<VerticalStackLayout Spacing="10" Grid.Column="0">
+                            <Label Text="Password"/>
+                            <Entry Placeholder="Enter new password" Margin="0,0,10,0"/>
+                        </VerticalStackLayout>-->
+
+                    <components:EntryBox
+                 LabelText="Confirm password"
+                 PlaceholderText="Confirm password"
+                 Margin="0,0,10,0"
+                 Grid.Column="1"/>
+                    <!--<VerticalStackLayout Spacing="10" Grid.Column="1">
+                            <Label Text="Confirm password"/>
+                            <Entry Placeholder="Confirm password"/>
+                        </VerticalStackLayout>-->
+                </Grid>
+
+
+                <Picker Title="Account Status">
+                    <Picker.ItemsSource>
+                        <x:Array Type="{x:Type x:String}">
+                            <x:String>OPEN</x:String>
+                            <x:String>LOCKED</x:String>
+                            <x:String>EXPIRED</x:String>
+                            <x:String>EXPIRED &amp; LOCKED</x:String>
+                        </x:Array>
+                    </Picker.ItemsSource>
+                </Picker>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width=".5*"/>
+                        <ColumnDefinition Width=".5*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Picker Title="Default Tablespace" Grid.Column="0" Margin="0,0,10,0">
+                        <Picker.ItemsSource>
+                            <x:Array Type="{x:Type x:String}">
+                                <x:String>USERS</x:String>
+                                <x:String>SYSTEM</x:String>
+                                <x:String>SYSAUX</x:String>
+                            </x:Array>
+                        </Picker.ItemsSource>
+                    </Picker>
+
+                    <Picker Title="Default Tablespace" Grid.Column="1">
+                        <Picker.ItemsSource>
+                            <x:Array Type="{x:Type x:String}">
+                                <x:String>TEMP</x:String>
+                                <x:String>TEMP1</x:String>
+                            </x:Array>
+                        </Picker.ItemsSource>
+                    </Picker>
+                </Grid>
+
+
+                <Picker Title="Profile">
+                    <Picker.ItemsSource>
+                        <x:Array Type="{x:Type x:String}">
+                            <x:String>DEFAULT</x:String>
+                            <x:String>ADMIN_PROFILE</x:String>
+                            <x:String>LIMITED</x:String>
+                        </x:Array>
+                    </Picker.ItemsSource>
+                </Picker>
+            </VerticalStackLayout>
+
+            <!--ROLES-->
+            <components:DualListBox IsVisible="{Binding SelectedTab, 
+        Converter={StaticResource SelectedTabConverter},
+        ConverterParameter='Roles'}"/>
+
+
+            <!--PRIVILEGES-->
+            <components:ColumnLevelPermissions IsVisible="{Binding SelectedTab, 
+        Converter={StaticResource SelectedTabConverter}, ConverterParameter='Privileges'}"/>
+
+
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>
