@@ -1,0 +1,22 @@
+namespace oracle_access_control.Views.Components;
+
+public partial class EntryBox : ContentView
+{
+	public static readonly BindableProperty LabelTextProperty = BindableProperty.Create(nameof(LabelText), typeof(string), typeof(EntryBox), string.Empty);
+    public string LabelText 
+	{
+		get => (string)GetValue(LabelTextProperty);
+		set => SetValue(LabelTextProperty, value);
+	}
+
+	public static readonly BindableProperty PlaceholderTextProperty = BindableProperty.Create(nameof(PlaceholderText), typeof(string), typeof(EntryBox), string.Empty);
+    public string PlaceholderText 
+	{
+		get => (string)GetValue(PlaceholderTextProperty);
+		set => SetValue(PlaceholderTextProperty, value);
+	}
+    public EntryBox()
+	{
+		InitializeComponent();
+	}
+}
