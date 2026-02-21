@@ -32,6 +32,7 @@ namespace oracle_access_control
             Routing.RegisterRoute(nameof(UserDetailPage), typeof(UserDetailPage));
             Routing.RegisterRoute(nameof(RoleDetailPage), typeof(RoleDetailPage));
             Routing.RegisterRoute(nameof(CreateUserPage), typeof(CreateUserPage));
+            Routing.RegisterRoute(nameof(CreateRolePage), typeof(CreateRolePage));
         }
 
         public void SetConnectionInfo(string username, string serviceName)

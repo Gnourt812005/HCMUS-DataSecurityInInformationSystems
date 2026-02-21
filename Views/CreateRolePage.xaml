@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodel="clr-namespace:oracle_access_control.ViewModels"
+             xmlns:local="clr-namespace:oracle_access_control.Converters"
+             xmlns:components="clr-namespace:oracle_access_control.Views.Components"
+             x:Class="oracle_access_control.Views.CreateRolePage"
+             x:DataType="viewmodel:CreateRoleViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="#1a1a1a"
+             Shell.NavBarIsVisible="False">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER BAR -->
+        <Grid Grid.Row="0"
+                BackgroundColor="#2d2d2d"
+                Padding="20,15">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="15">
+
+                <!-- Title -->
+                <Label Grid.Column="0"
+                       Text="{Binding Title}"
+                       FontSize="20"
+                       FontAttributes="Bold"
+                       TextColor="White"
+                       VerticalOptions="Center"/>
+
+                <!-- Create Button -->
+                <Button Grid.Column="1"
+                        Text="Create"
+                        BackgroundColor="#0d6efd"
+                        TextColor="White"
+                        Padding="15,8"
+                        CornerRadius="4"
+                        FontSize="14"
+                        Command="{Binding CreateCommand}"/>
+            </Grid>
+        </Grid>
+
+        <!-- TAB BAR -->
+        <Grid Grid.Row="1"
+              BackgroundColor="#2d2d2d"
+              Padding="20,0"
+              Margin="0,1,0,0">
+            <HorizontalStackLayout Spacing="30">
+
+                <!-- General Tab -->
+                <Border Padding="0,12,0,10"
+                        StrokeThickness="0"
+                        WidthRequest="80">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding SelectTabCommand}" 
+                                              CommandParameter="General"/>
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="0">
+                        <Label Text="General"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center">
+                            <Label.TextColor>
+                                <Binding Path="IsGeneralTabActive">
+                                    <Binding.Converter>
+                                        <local:BoolToColorConverter TrueColor="#0d6efd" FalseColor="#808080"/>
+                                    </Binding.Converter>
+                                </Binding>
+                            </Label.TextColor>
+                        </Label>
+                        <BoxView HeightRequest="3"
+                                 BackgroundColor="#0d6efd"
+                                 WidthRequest="60"
+                                 Margin="0,2,0,0"
+                                 IsVisible="{Binding IsGeneralTabActive}"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Users Tab -->
+                <Border Padding="0,12,0,10"
+                        StrokeThickness="0"
+                        WidthRequest="80">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding SelectTabCommand}" 
+                                              CommandParameter="Users"/>
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="0">
+                        <Label Text="Users"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center">
+                            <Label.TextColor>
+                                <Binding Path="IsUsersTabActive">
+                                    <Binding.Converter>
+                                        <local:BoolToColorConverter TrueColor="#0d6efd" FalseColor="#808080"/>
+                                    </Binding.Converter>
+                                </Binding>
+                            </Label.TextColor>
+                        </Label>
+                        <BoxView HeightRequest="3"
+                                 BackgroundColor="#0d6efd"
+                                 WidthRequest="60"
+                                 Margin="0,2,0,0"
+                                 IsVisible="{Binding IsUsersTabActive}"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Privileges Tab -->
+                <Border Padding="0,12,0,10"
+                        StrokeThickness="0"
+                        WidthRequest="80">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding SelectTabCommand}" 
+                                              CommandParameter="Privileges"/>
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="0">
+                        <Label Text="Privileges"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center">
+                            <Label.TextColor>
+                                <Binding Path="IsPrivilegesTabActive">
+                                    <Binding.Converter>
+                                        <local:BoolToColorConverter TrueColor="#0d6efd" FalseColor="#808080"/>
+                                    </Binding.Converter>
+                                </Binding>
+                            </Label.TextColor>
+                        </Label>
+                        <BoxView HeightRequest="3"
+                                 BackgroundColor="#0d6efd"
+                                 WidthRequest="60"
+                                 Margin="0,2,0,0"
+                                 IsVisible="{Binding IsPrivilegesTabActive}"/>
+                    </VerticalStackLayout>
+                </Border>
+
+            </HorizontalStackLayout>
+        </Grid>
+
+        <!-- CONTENT AREA -->
+        <ScrollView Grid.Row="2" Padding="30">
+            <VerticalStackLayout Spacing="25">
+
+                <!-- GENERAL TAB CONTENT -->
+                <VerticalStackLayout Spacing="15" IsVisible="{Binding IsGeneralTabActive}">
+                    <Label FontSize="14">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Role Name" TextColor="White" />
+                                <Span Text=" *" TextColor="#ff5252" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+
+                    <Entry Text="{Binding RoleName}"
+                           Placeholder="Enter role name (e.g., R_MANAGER)"
+                           BackgroundColor="#2d2d2d"
+                           TextColor="White"
+                           PlaceholderColor="#808080"
+                           HeightRequest="44"
+                           Margin="0,0,0,10" />
+                </VerticalStackLayout>
+
+                <!-- USERS TAB CONTENT -->
+                <VerticalStackLayout Spacing="15" IsVisible="{Binding IsUsersTabActive}">
+                    <components:DualListBox
+                        AvailableTitle="Available Users"
+                        AssignedTitle="Users with this Role"
+                        AvailableItems="{Binding AvailableUsers}"
+                        AssignedItems="{Binding AssignedUsers}"
+                        HeightRequest="400"/>
+                </VerticalStackLayout>
+
+                <!-- PRIVILEGES TAB CONTENT -->
+                <VerticalStackLayout Spacing="15" IsVisible="{Binding IsPrivilegesTabActive}">
+                    <components:PrivilegeManagementPanel
+                        DatabaseObjects="{Binding DatabaseObjects}"
+                        Privileges="{Binding Privileges}"
+                        CurrentPrivileges="{Binding CurrentPrivileges}"
+                        GrantCommand="{Binding GrantPrivilegeCommand}"
+                        HeightRequest="500"/>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

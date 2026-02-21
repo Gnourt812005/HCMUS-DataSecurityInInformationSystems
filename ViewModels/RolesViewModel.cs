@@ -31,6 +31,12 @@ namespace oracle_access_control.ViewModels
             await Shell.Current.GoToAsync(nameof(RoleDetailPage), navigationParameter);
         }
 
+        [RelayCommand]
+        private async Task GoToCreateRole()
+        {
+            await Shell.Current.GoToAsync(nameof(CreateRolePage));
+        }
+
         private void LoadSampleData()
         {
             Roles = new ObservableCollection<Role>
