@@ -1,10 +1,26 @@
 using Oracle.ManagedDataAccess.Client;
 using oracle_access_control.Models;
+using System.Data;
 
 namespace oracle_access_control.Services
 {
     public class OracleService : IOracleService
     {
+        private OracleConnection? _connection;
+
+        public void InitializeConnection(OracleConnectionConfig config)
+        {
+            if (_connection != null && _connection.State == ConnectionState.Open)
+            {
+                return; // Connection is already open, no need to reinitialize
+            }
+
+            var dbaMode = config.IsSysDba ? "DBA Privilege=SYSDBA;" : string.Empty;
+            var connectionString = $"Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={config.Host})(PORT={config.Port}))(CONNECT_DATA=(SERVICE_NAME={config.ServiceName})));User Id={config.Username};Password={config.Password};{dbaMode}";
+            _connection = new OracleConnection(connectionString);
+            _connection.Open();
+        }
+
         public async Task<(bool Success, string Message)> TestConnectionAsync(OracleConnectionConfig config)
         {
             try
@@ -28,6 +44,259 @@ namespace oracle_access_control.Services
             {
                 return (false, $"Connection failed: {ex.Message}");
             }
+        }
+
+        public async Task CreateRoleAsync(string roleName)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed. Call InitializeConnection first.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_create_role", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to create role '{roleName}': {ex.Message}", ex);
+            }
+        }
+
+        public async Task DropRoleAsync(string roleName)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed. Call InitializeConnection first.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_drop_role", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to drop role '{roleName}': {ex.Message}", ex);
+            }
+        }
+
+        public async Task GrantRoleAsync(
+            string parentRole,
+            string childRole,
+            bool withAdmin)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed. Call InitializeConnection first.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_grant_role", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_parent_role", OracleDbType.Varchar2).Value = parentRole;
+                cmd.Parameters.Add("p_child_role", OracleDbType.Varchar2).Value = childRole;
+                cmd.Parameters.Add("p_with_admin", OracleDbType.Int32).Value = withAdmin ? 1 : 0;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to grant role '{childRole}' to '{parentRole}': {ex.Message}", ex);
+            }
+        }
+
+        public async Task RevokeRoleAsync(
+            string parentRole,
+            string childRole)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed. Call InitializeConnection first.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_revoke_role", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_parent_role", OracleDbType.Varchar2).Value = parentRole;
+                cmd.Parameters.Add("p_child_role", OracleDbType.Varchar2).Value = childRole;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to revoke role '{childRole}' from '{parentRole}': {ex.Message}", ex);
+            }
+        }
+
+        public async Task GrantPrivilegeAsync(
+            string roleName,
+            Privilege privilege)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed. Call InitializeConnection first.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_grant_privilege", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
+                cmd.Parameters.Add("p_privilege", OracleDbType.Varchar2).Value = privilege.PrivilegeSql;
+                cmd.Parameters.Add("p_with_admin", OracleDbType.Int32).Value = privilege.WithGrantOption ? 1 : 0;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to grant privilege '{privilege.PrivilegeSql}' to role '{roleName}': {ex.Message}", ex);
+            }
+        }
+
+        public async Task RevokePrivilegeAsync(
+            string roleName,
+            Privilege privilege)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed. Call InitializeConnection first.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_revoke_privilege", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
+                cmd.Parameters.Add("p_privilege", OracleDbType.Varchar2).Value = privilege.PrivilegeSql;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to revoke privilege '{privilege.PrivilegeSql}' from role '{roleName}': {ex.Message}", ex);
+            }
+        }
+
+        public async Task<List<Role>> GetAllRolesAsync()
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed. Call InitializeConnection first.");
+
+            var roles = new List<Role>();
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_list_roles", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    roles.Add(new Role
+                    {
+                        Name = reader.GetString(0),
+                        GrantedUsers = reader.IsDBNull(5) ? 0 : reader.GetInt32(5),
+                        Created = DateTime.Now
+                    });
+                }
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to get all roles: {ex.Message}", ex);
+            }
+
+            return roles;
+        }
+
+        public async Task<List<Role>> GetRoleHierarchyAsync(string roleName)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed. Call InitializeConnection first.");
+
+            var childRoles = new List<Role>();
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_get_role_hierarchy", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    childRoles.Add(new Role
+                    {
+                        Name = reader.GetString(0),
+                        // TODO: Map from dba_roles.CREATED column if available in future
+                        Created = DateTime.Now
+                    });
+                }
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to get role hierarchy for '{roleName}': {ex.Message}", ex);
+            }
+
+            return childRoles;
+        }
+
+        public async Task<List<Privilege>> GetRolePrivilegesAsync(string roleName)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed. Call InitializeConnection first.");
+
+            var privileges = new List<Privilege>();
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_get_role_privileges", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    var privilege = reader.GetString(0);
+                    var tableName = reader.IsDBNull(1) ? null : reader.GetString(1);
+                    var owner = reader.IsDBNull(3) ? null : reader.GetString(3);
+                    var grantable = reader.GetString(4);
+
+                    string privilegeSql;
+                    if (!string.IsNullOrEmpty(tableName) && !string.IsNullOrEmpty(owner))
+                    {
+                        privilegeSql = $"{privilege} ON {owner}.{tableName}";
+                    }
+                    else
+                    {
+                        privilegeSql = privilege;
+                    }
+
+                    privileges.Add(new Privilege
+                    {
+                        PrivilegeSql = privilegeSql,
+                        WithGrantOption = grantable == "YES"
+                    });
+                }
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to get privileges for role '{roleName}': {ex.Message}", ex);
+            }
+
+            return privileges;
         }
     }
 }
