@@ -33,6 +33,7 @@ namespace oracle_access_control
             builder.Services.AddTransient<RoleDetailViewModel>();
             builder.Services.AddTransient<ComponentShowcaseViewModel>();
             builder.Services.AddTransient<CreateUserViewModel>();
+            builder.Services.AddTransient<CreateRoleViewModel>();
 
             // Register Views
             builder.Services.AddSingleton<LoginPage>();
@@ -43,6 +44,7 @@ namespace oracle_access_control
             builder.Services.AddTransient<RoleDetailPage>();
             builder.Services.AddTransient<ComponentShowcasePage>();
             builder.Services.AddTransient<CreateUserPage>();
+            builder.Services.AddTransient<CreateRolePage>();
 
             var app = builder.Build();
 

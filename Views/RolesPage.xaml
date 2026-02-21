@@ -20,7 +20,9 @@
         <components:PageHeaderView Grid.Row="0"
                                   Title="Role Management"
                                   SearchPlaceholder="Search roles..."
-                                  CreateButtonText="Create New Role"/>
+                                  CreateButtonText="Create New Role"
+                                  CreateCommand="{Binding GoToCreateRoleCommand}">
+        </components:PageHeaderView>
 
         <!-- Roles List -->
         <Frame Grid.Row="1"

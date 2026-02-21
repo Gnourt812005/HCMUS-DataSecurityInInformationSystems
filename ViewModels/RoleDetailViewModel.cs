@@ -14,17 +14,7 @@ namespace oracle_access_control.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsGeneralTabActive), nameof(IsUsersTabActive), nameof(IsPrivilegesTabActive))]
-        private string _selectedTab = "General";
-
-        [ObservableProperty]
-        private string _roleName = string.Empty;
-
-        [ObservableProperty]
-        private int _grantedUsers;
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(CreatedFormatted))]
-        private DateTime _created;
+        private string _selectedTab;
 
         [ObservableProperty]
         private ObservableCollection<string> _availableUsers = new();
@@ -41,7 +31,6 @@ namespace oracle_access_control.ViewModels
         [ObservableProperty]
         private ObservableCollection<string> _currentPrivileges = new();
 
-        public string CreatedFormatted => Created.ToString("yyyy-MM-dd");
 
         public bool IsGeneralTabActive => SelectedTab == "General";
         public bool IsUsersTabActive => SelectedTab == "Users";
@@ -50,26 +39,23 @@ namespace oracle_access_control.ViewModels
         public RoleDetailViewModel()
         {
             Title = "Role Details";
+            _selectedTab = "General";
         }
 
         partial void OnRoleChanged(Role? value)
         {
             if (value != null)
             {
-                RoleName = value.Name;
-                GrantedUsers = value.GrantedUsers;
-                Created = value.Created;
                 Title = $"Role: {value.Name}";
                 LoadUsersData();
                 LoadPrivilegesData();
             }
+            else
+            {
+                return;
+            }
         }
 
-        [RelayCommand]
-        private async Task Back()
-        {
-            await Shell.Current.GoToAsync("..");
-        }
 
         [RelayCommand]
         private void SelectTab(string tabName)
@@ -80,13 +66,13 @@ namespace oracle_access_control.ViewModels
         [RelayCommand]
         private void Save()
         {
-            System.Diagnostics.Debug.WriteLine($"Saving changes for role: {RoleName}");
+            System.Diagnostics.Debug.WriteLine($"Saving changes for role: {Role?.Name}");
         }
 
         [RelayCommand]
         private void Drop()
         {
-            System.Diagnostics.Debug.WriteLine($"Dropping role: {RoleName}");
+            System.Diagnostics.Debug.WriteLine($"Dropping role: {Role?.Name}");
         }
 
         [RelayCommand]
