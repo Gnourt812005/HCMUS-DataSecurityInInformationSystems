@@ -6,7 +6,8 @@
     <Grid>
         <VerticalStackLayout Grid.Row="2" Spacing="10">
             <Label Text="{Binding Source={x:Reference this}, Path=LabelText}"/>
-            <Entry Placeholder="{Binding Source={x:Reference this}, Path=PlaceholderText}"/>
+            <Entry Placeholder="{Binding Source={x:Reference this}, Path=PlaceholderText}" 
+                   Text="{Binding Source={x:Reference this}, Path=Text}"/>
         </VerticalStackLayout>
     </Grid>
 </ContentView>

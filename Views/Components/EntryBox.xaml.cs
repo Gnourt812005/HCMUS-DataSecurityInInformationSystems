@@ -1,3 +1,5 @@
+using System.Reflection.Emit;
+
 namespace oracle_access_control.Views.Components;
 
 public partial class EntryBox : ContentView
@@ -15,7 +17,16 @@ public partial class EntryBox : ContentView
 		get => (string)GetValue(PlaceholderTextProperty);
 		set => SetValue(PlaceholderTextProperty, value);
 	}
-    public EntryBox()
+
+	public static readonly BindableProperty TextProperty = BindableProperty.Create(nameof(Text), typeof(string), typeof(EntryBox), string.Empty, BindingMode.TwoWay);
+
+	public string Text
+	{
+		get => (string)GetValue(TextProperty);
+		set => SetValue(TextProperty, value);
+	}
+
+	public EntryBox()
 	{
 		InitializeComponent();
 	}

@@ -15,7 +15,7 @@
             <converters:MenuBackgroundConverter x:Key="MenuBackgroundConverter"/>
             <converters:IsStringNotEmptyConverter x:Key="IsStringNotEmptyConverter"/>
             <converters:BoolToOpacityConverter x:Key="BoolToOpacityConverter"/>
-            <converters:SelectedTabConverter x:Key="SelectedTabConverter"/>
+            <converters:StatusToColorConverter x:Key="StatusToColorConverter"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
