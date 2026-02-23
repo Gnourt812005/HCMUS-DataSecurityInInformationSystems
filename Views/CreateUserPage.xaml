@@ -184,11 +184,19 @@
             </VerticalStackLayout>
 
             <!--ROLES-->
-            <components:DualListBox IsVisible="{Binding IsUsersTabActive}"/>
+            <components:DualListBox IsVisible="{Binding IsUsersTabActive}"
+                                    AvailableItems="{Binding AvailableRoles}"
+                                    AssignedItems="{Binding AssignedRoles}"
+                                    AvailableTitle="Available Roles"
+                                    AssignedTitle="Assigned Roles"/>
 
 
             <!--PRIVILEGES-->
-            <components:ColumnLevelPermissions IsVisible="{Binding IsPrivilegesTabActive}"/>
+            <components:PrivilegeManagementPanel IsVisible="{Binding IsPrivilegesTabActive}"
+                                                 DatabaseObjects="{Binding DatabaseObjects}"
+                                                 Privileges="{Binding Privileges}"
+                                                 CurrentPrivileges="{Binding CurrentPrivileges}"
+                                                 GrantCommand="{Binding GrantPrivilegeCommand}"/>
 
 
         </VerticalStackLayout>

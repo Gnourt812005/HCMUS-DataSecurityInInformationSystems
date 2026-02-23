@@ -163,9 +163,11 @@ namespace oracle_access_control.Views.Components
             {
                 AvailableCollectionView.SelectedItems.Clear();
             }
-            
-            ((Command)MoveRightCommand).ChangeCanExecute();
-            ((Command)MoveLeftCommand).ChangeCanExecute();
+
+            MoveRightCommand.NotifyCanExecuteChanged();
+            MoveLeftCommand.NotifyCanExecuteChanged();
+            //((Command)MoveRightCommand).ChangeCanExecute();
+            //((Command)MoveLeftCommand).ChangeCanExecute();
         }
 
         private void OnMoveLeft()
@@ -195,9 +197,11 @@ namespace oracle_access_control.Views.Components
             {
                 AssignedCollectionView.SelectedItems.Clear();
             }
-            
-            ((Command)MoveRightCommand).ChangeCanExecute();
-            ((Command)MoveLeftCommand).ChangeCanExecute();
+
+            MoveRightCommand.NotifyCanExecuteChanged();
+            MoveLeftCommand.NotifyCanExecuteChanged();
+            //((Command)MoveRightCommand).ChangeCanExecute();
+            //((Command)MoveLeftCommand).ChangeCanExecute();
         }
 
         private static void OnSelectedItemsChanged(BindableObject bindable, object oldValue, object newValue)
@@ -207,8 +211,10 @@ namespace oracle_access_control.Views.Components
                 var newList = newValue as IList;
                 Debug.WriteLine($"[DualListBox] OnSelectedItemsChanged. New count: {newList?.Count ?? 0}");
 
-                ((Command)dualListBox.MoveRightCommand).ChangeCanExecute();
-                ((Command)dualListBox.MoveLeftCommand).ChangeCanExecute();
+                dualListBox.MoveLeftCommand.NotifyCanExecuteChanged();
+                dualListBox.MoveRightCommand.NotifyCanExecuteChanged();
+                //((Command)dualListBox.MoveRightCommand).ChangeCanExecute();
+                //((Command)dualListBox.MoveLeftCommand).ChangeCanExecute();
             }
         }
     }
