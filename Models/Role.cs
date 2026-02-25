@@ -15,6 +15,10 @@ namespace oracle_access_control.Models
         [NotifyPropertyChangedFor(nameof(CreatedFormatted))]
         private DateTime _created;
 
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPasswordDisplay))]
+        private string _password = string.Empty;
+
         // Role lồng role
         [ObservableProperty]
         private ObservableCollection<Role> _childRoles = new();
@@ -24,5 +28,7 @@ namespace oracle_access_control.Models
         private ObservableCollection<Privilege> _privileges = new();
 
         public string CreatedFormatted => Created.ToString("yyyy-MM-dd");
+
+        public string HasPasswordDisplay => !string.IsNullOrEmpty(Password) ? "Yes" : "No";
     }
 }

@@ -37,7 +37,7 @@
                 <Grid Grid.Row="0"
                       Padding="20,15"
                       BackgroundColor="#1a1a1a"
-                      ColumnDefinitions="2*,1.5*,1.5*"
+                      ColumnDefinitions="2*,1.5*,1.5*, 1.5*"
                       ColumnSpacing="15">
 
                     <Label Grid.Column="0"
@@ -48,13 +48,20 @@
                            VerticalOptions="Center"/>
 
                     <Label Grid.Column="1"
-                           Text="GRANTED USERS"
+                           Text="PASSWORD REQUIRED"
                            TextColor="White"
                            FontSize="12"
                            FontAttributes="Bold"
                            VerticalOptions="Center"/>
 
                     <Label Grid.Column="2"
+                           Text="GRANTED USERS"
+                           TextColor="White"
+                           FontSize="12"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center"/>
+
+                    <Label Grid.Column="3"
                            Text="CREATED"
                            TextColor="White"
                            FontSize="12"
@@ -69,7 +76,7 @@
                         <DataTemplate x:DataType ="models:Role">
                             <Grid Padding="20,15"
                                   BackgroundColor="#2d2d2d"
-                                  ColumnDefinitions="2*,1.5*,1.5*"
+                                  ColumnDefinitions="2*,1.5*,1.5*,1.5*"
                                   ColumnSpacing="15">
 
                                 <Grid.GestureRecognizers>
@@ -85,17 +92,21 @@
                                        VerticalOptions="Center"/>
 
                                 <Label Grid.Column="1"
-                                       Text="{Binding GrantedUsers}"
+                                       Text="{Binding HasPasswordDisplay}"
                                        TextColor="White"
                                        FontSize="12"
-                                       FontAttributes="Bold"
                                        VerticalOptions="Center"/>
 
                                 <Label Grid.Column="2"
+                                       Text="{Binding GrantedUsers}"
+                                       TextColor="White"
+                                       FontSize="12"
+                                       VerticalOptions="Center"/>
+
+                                <Label Grid.Column="3"
                                        Text="{Binding CreatedFormatted}"
                                        TextColor="White"
                                        FontSize="12"
-                                       FontAttributes="Bold"
                                        VerticalOptions="Center"/>
 
                                 <BoxView Grid.ColumnSpan="4"
