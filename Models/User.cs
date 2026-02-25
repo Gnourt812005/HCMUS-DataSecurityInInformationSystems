@@ -30,7 +30,8 @@ namespace oracle_access_control.Models
         [ObservableProperty]
         private string quotaLimit = "UNLIMITED";
         // 9.Roles
-        public ObservableCollection<string> Roles { get; set; } = new();
+        [ObservableProperty]
+        ObservableCollection<string> roles = new();
 
         public string StatusDisplay => Status switch
         {

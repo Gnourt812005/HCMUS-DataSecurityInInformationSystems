@@ -20,7 +20,8 @@ namespace oracle_access_control.ViewModels
         [ObservableProperty]
         User updateUser;
 
-        public ObservableCollection<User> Users { get; set; } = new();
+        [ObservableProperty]
+        ObservableCollection<User> users = new();
 
 
         public UsersViewModel()
@@ -66,7 +67,8 @@ namespace oracle_access_control.ViewModels
                     CreatedAt = DateTime.Now,
                     Status = 0,
                     DefaultTablespace = "USERS",
-                    TemporaryTablespace = "TEMP"
+                    TemporaryTablespace = "TEMP",
+                    Roles = {"DBA", "R_ADMIN", "CONNECT", "RESOURCE" }
                 });
             Users.Add(
                 new User
@@ -76,7 +78,8 @@ namespace oracle_access_control.ViewModels
                     CreatedAt = DateTime.Now.AddDays(-100),
                     Status = 0,
                     DefaultTablespace = "USERS",
-                    TemporaryTablespace = "TEMP"
+                    TemporaryTablespace = "TEMP",
+                    Roles = {"DBA"}
                 });
             Users.Add(
                 new User
@@ -86,7 +89,8 @@ namespace oracle_access_control.ViewModels
                     CreatedAt = DateTime.Now.AddDays(-50),
                     Status = 1,
                     DefaultTablespace = "USERS",
-                    TemporaryTablespace = "TEMP"
+                    TemporaryTablespace = "TEMP",
+                    Roles = { "R_STUDENT" }
                 });
             Users.Add(
                 new User
@@ -96,7 +100,8 @@ namespace oracle_access_control.ViewModels
                     CreatedAt = DateTime.Now.AddDays(-10),
                     Status = 2,
                     DefaultTablespace = "USERS",
-                    TemporaryTablespace = "TEMP"
+                    TemporaryTablespace = "TEMP",
+                    Roles = { "R_TEACHER" }
                 });
             Users.Add(
                 new User
@@ -106,7 +111,8 @@ namespace oracle_access_control.ViewModels
                     CreatedAt = DateTime.Now.AddDays(-10),
                     Status = 3,
                     DefaultTablespace = "USERS",
-                    TemporaryTablespace = "TEMP"
+                    TemporaryTablespace = "TEMP",
+                    Roles = {"R_STUDENT"}
                 });
         }
 
