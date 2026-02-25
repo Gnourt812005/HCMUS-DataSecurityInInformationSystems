@@ -92,7 +92,7 @@
                                        VerticalOptions="Center"/>
 
                                 <Label Grid.Column="1"
-                                       Text="{Binding HasPasswordDisplay}"
+                                       Text="{Binding HasPassword}"
                                        TextColor="White"
                                        FontSize="12"
                                        VerticalOptions="Center"/>

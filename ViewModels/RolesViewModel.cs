@@ -51,7 +51,8 @@ namespace oracle_access_control.ViewModels
                 {
                     Name = "CONNECT",
                     GrantedUsers = 12,
-                    Created = DateTime.Now.AddMonths(-12)
+                    Created = DateTime.Now.AddMonths(-12),
+                    HasPassword = true
                 },
                 new Role
                 {
