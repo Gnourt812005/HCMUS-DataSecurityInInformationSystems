@@ -17,6 +17,9 @@ namespace oracle_access_control.ViewModels
         private string _selectedTab;
 
         [ObservableProperty]
+        private bool _isPasswordRequired;
+
+        [ObservableProperty]
         private ObservableCollection<string> _availableUsers = new();
 
         [ObservableProperty]

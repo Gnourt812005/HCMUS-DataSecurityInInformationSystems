@@ -33,7 +33,7 @@
 
                 <!-- Save Changes Button -->
                 <Button Grid.Column="1"
-                        Text="💾 Save Changes"
+                        Text="Save Changes"
                         BackgroundColor="#0d6efd"
                         TextColor="White"
                         Padding="15,8"
@@ -43,7 +43,7 @@
 
                 <!-- Drop Role Button -->
                 <Button Grid.Column="2"
-                        Text="🗑️ Drop Role"
+                        Text="Drop Role"
                         BackgroundColor="#dc3545"
                         TextColor="White"
                         Padding="15,8"
@@ -161,7 +161,7 @@
                            FontAttributes="Bold"
                            TextColor="White"/>
 
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto"
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                           ColumnDefinitions="200,*"
                           RowSpacing="12"
                           ColumnSpacing="20">
@@ -177,6 +177,58 @@
 
                         <Label Grid.Row="3" Grid.Column="0" Text="Object Privileges:" FontSize="14" TextColor="#808080"/>
                         <Label Grid.Row="3" Grid.Column="1" Text="No Data" FontSize="14" TextColor="White"/>
+
+                        <!-- Password Required CheckBox -->
+                        <HorizontalStackLayout Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Spacing="10">
+                            <CheckBox x:Name="PasswordRequiredCheckBox"
+                                      IsChecked="{Binding IsPasswordRequired}"
+                                      Color="#0d6efd"
+                                      VerticalOptions="Center"/>
+                            <Label Text="Password Required"
+                                   FontSize="14"
+                                   TextColor="#808080"
+                                   VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <!-- Password Entry -->
+                        <Border Grid.Row="5" Grid.Column="1"
+                                Stroke="Transparent"
+                                BackgroundColor="#2d2d2d"
+                                StrokeThickness="0"
+                                Padding="0"
+                                Margin="0,5,0,0"
+                                HeightRequest="40"
+                                IsVisible="{Binding Source={x:Reference PasswordRequiredCheckBox}, Path=IsChecked}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="0">
+                                <Entry x:Name="PasswordEntry"
+                                       Grid.Column="0"
+                                       Text="{Binding Role.Password}"
+                                       IsPassword="True"
+                                       Placeholder="Enter password"
+                                       PlaceholderColor="#606060"
+                                       TextColor="White"
+                                       BackgroundColor="Transparent"
+                                       VerticalOptions="Center"
+                                       Margin="10,0,0,0"/>
+
+                                <Border Grid.Column="1"
+                                        BackgroundColor="Transparent"
+                                        StrokeThickness="0"
+                                        Padding="10,0,15,0"
+                                        VerticalOptions="Center">   
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnTogglePasswordVisibility"/>
+                                    </Border.GestureRecognizers>
+                                    <Label x:Name="PasswordToggleIcon"
+                                           FontFamily="MaterialIcons"
+                                           Text="&#xe8f4;"
+                                           FontSize="20"
+                                           TextColor="#808080"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="Center"/>
+                                </Border>
+                            </Grid>
+                        </Border>
                     </Grid>
                 </VerticalStackLayout>
 
