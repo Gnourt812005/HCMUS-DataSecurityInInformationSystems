@@ -12,6 +12,12 @@ namespace oracle_access_control.ViewModels
         private string _roleName = string.Empty;
 
         [ObservableProperty]
+        private bool _hasPassword;
+
+        [ObservableProperty]
+        private string _password = string.Empty;
+
+        [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsGeneralTabActive), nameof(IsUsersTabActive), nameof(IsPrivilegesTabActive))]
         private string _selectedTab;
 
