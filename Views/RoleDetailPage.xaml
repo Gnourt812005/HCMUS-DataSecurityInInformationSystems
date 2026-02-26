@@ -6,7 +6,6 @@
              xmlns:components="clr-namespace:oracle_access_control.Views.Components"
              x:Class="oracle_access_control.Views.RoleDetailPage"
              x:DataType="viewmodel:RoleDetailViewModel"
-             Title="{Binding Title}"
              BackgroundColor="#1a1a1a"
              Shell.NavBarIsVisible="False">
 
