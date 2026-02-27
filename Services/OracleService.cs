@@ -298,5 +298,123 @@ namespace oracle_access_control.Services
 
             return privileges;
         }
+        
+        
+        //USER
+        public async Task CreateUserAsync(string username, string password)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_create_user", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username;
+                cmd.Parameters.Add("p_password", OracleDbType.Varchar2).Value = password;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to create user '{username}': {ex.Message}", ex);
+            }
+        }
+        
+        
+        public async Task DropUserAsync(string username)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_drop_user", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to drop user '{username}': {ex.Message}", ex);
+            }
+        }
+        
+        public async Task AlterUserAsync(string username, string password)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_alter_user", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username;
+                cmd.Parameters.Add("p_password", OracleDbType.Varchar2).Value = password;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to alter user '{username}': {ex.Message}", ex);
+            }
+        }
+        
+        public async Task<List<User>> GetUsersAsync()
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed.");
+
+            var users = new List<User>();
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_list_users", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+
+                while (await reader.ReadAsync())
+                {
+                    users.Add(new User
+                    {
+                        Username = reader.GetString(0),
+                        CreatedAt = reader.IsDBNull(1) ? DateTime.MinValue : reader.GetDateTime(1),
+                        DefaultTablespace = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                        Profile = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                        Status = reader.IsDBNull(4) ? 0 :  MapStatus(reader.GetString(4))
+                    });
+                }
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to get users: {ex.Message}", ex);
+            }
+
+            return users;
+        }
+
+        private int MapStatus(string status)
+        {
+            return status.ToUpper() switch
+            {
+                "OPEN" => 0,
+                "LOCKER" => 1,
+                "EXPIRED" => 2,
+                "LOCKER & EXPIRED" => 3,
+                _ => 0
+            };
+        }
     }
 }

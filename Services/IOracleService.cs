@@ -15,5 +15,11 @@ namespace oracle_access_control.Services
         Task<List<Role>> GetAllRolesAsync();
         Task<List<Role>> GetRoleHierarchyAsync(string roleName);
         Task<List<Privilege>> GetRolePrivilegesAsync(string roleName);
+        
+        //USER
+        Task CreateUserAsync(string username, string password);
+        Task DropUserAsync(string username);
+        Task AlterUserAsync(string username, string password);
+        Task<List<User>> GetUsersAsync();
     }
 }
