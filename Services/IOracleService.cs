@@ -21,5 +21,6 @@ namespace oracle_access_control.Services
         Task DropUserAsync(string username);
         Task AlterUserAsync(string username, string password);
         Task<List<User>> GetUsersAsync();
+        Task GrantToUserAsync(string username, string privilege, bool withGrantOption);
     }
 }

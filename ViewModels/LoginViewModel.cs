@@ -176,4 +176,7 @@ namespace oracle_access_control.ViewModels
 
         private bool CanConnect() => !IsBusy;
     }
+    
 }
+
+

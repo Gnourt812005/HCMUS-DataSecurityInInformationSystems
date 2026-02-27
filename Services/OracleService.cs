@@ -308,7 +308,7 @@ namespace oracle_access_control.Services
 
             try
             {
-                using var cmd = new OracleCommand("sp_create_user", _connection);
+                using var cmd = new OracleCommand("sp_CreateUser", _connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username;
@@ -331,7 +331,7 @@ namespace oracle_access_control.Services
 
             try
             {
-                using var cmd = new OracleCommand("sp_drop_user", _connection);
+                using var cmd = new OracleCommand("sp_DropUser", _connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username;
@@ -352,7 +352,7 @@ namespace oracle_access_control.Services
 
             try
             {
-                using var cmd = new OracleCommand("sp_alter_user", _connection);
+                using var cmd = new OracleCommand("sp_AlterUser", _connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username;
@@ -376,7 +376,7 @@ namespace oracle_access_control.Services
 
             try
             {
-                using var cmd = new OracleCommand("sp_list_users", _connection);
+                using var cmd = new OracleCommand("sp_GetUsers", _connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
@@ -415,6 +415,34 @@ namespace oracle_access_control.Services
                 "LOCKER & EXPIRED" => 3,
                 _ => 0
             };
+        }
+        
+        public async Task GrantToUserAsync(string username, string privilege, bool withGrantOption)
+        {
+            if (_connection == null || _connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Connection not initialized or closed.");
+
+            try
+            {
+                using var cmd = new OracleCommand("sp_GrantToUser", _connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                // 1. Tên User nhận quyền
+                cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username;
+        
+                // 2. Chuỗi quyền (Ví dụ: "SELECT ON HR.EMPLOYEES")
+                cmd.Parameters.Add("p_privilege", OracleDbType.Varchar2).Value = privilege;
+        
+                // 3. Tùy chọn cấp tiếp (1: True, 0: False)
+                cmd.Parameters.Add("p_with_option", OracleDbType.Int32).Value = withGrantOption ? 1 : 0;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to grant privilege '{privilege}' to user '{username}': {ex.Message}", ex);
+            }
         }
     }
 }
