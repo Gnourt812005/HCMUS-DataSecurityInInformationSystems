@@ -24,6 +24,10 @@ namespace oracle_access_control
 
             // Register Services
             builder.Services.AddSingleton<IOracleService, OracleService>();
+            builder.Services.AddSingleton<IUserService, UserService>();
+            builder.Services.AddSingleton<IRoleService, RoleService>();
+            builder.Services.AddSingleton<IPrivilegeService, PrivilegeService>();
+            builder.Services.AddSingleton<IMetadataService, MetadataService>();
 
             // Register ViewModels
             builder.Services.AddSingleton<LoginViewModel>();
