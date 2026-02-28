@@ -152,12 +152,21 @@ namespace oracle_access_control.ViewModels
 
                 if (success)
                 {
+                    System.Diagnostics.Debug.WriteLine("[LoginViewModel] ? Test connection successful, initializing persistent connection...");
+                    
+                    // Initialize persistent connection for the application
+                    _oracleService.InitializeConnection(config);
+                    
+                    System.Diagnostics.Debug.WriteLine("[LoginViewModel] ? Persistent connection initialized");
+                    
                     await Task.Delay(1500);
 
                     // Create and configure AppShell
                     var appShell = _serviceProvider.GetRequiredService<AppShell>();
                     appShell.SetConnectionInfo(Username, ServiceName);
 
+                    System.Diagnostics.Debug.WriteLine("[LoginViewModel] Navigating to AppShell...");
+                    
                     // Navigate to AppShell (which shows UsersPage by default)
                     Application.Current!.MainPage = appShell;
                 }

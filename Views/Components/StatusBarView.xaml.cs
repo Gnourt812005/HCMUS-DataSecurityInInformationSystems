@@ -1,3 +1,5 @@
+using System.Windows.Input;
+
 namespace oracle_access_control.Views.Components
 {
     public partial class StatusBarView : ContentView
@@ -13,6 +15,12 @@ namespace oracle_access_control.Views.Components
 
         public static readonly BindableProperty TotalPagesProperty =
             BindableProperty.Create(nameof(TotalPages), typeof(int), typeof(StatusBarView), 1);
+
+        public static readonly BindableProperty NextPageCommandProperty =
+            BindableProperty.Create(nameof(NextPageCommand), typeof(ICommand), typeof(StatusBarView), null);
+
+        public static readonly BindableProperty PreviousPageCommandProperty =
+            BindableProperty.Create(nameof(PreviousPageCommand), typeof(ICommand), typeof(StatusBarView), null);
 
         public int TotalCount
         {
@@ -36,6 +44,18 @@ namespace oracle_access_control.Views.Components
         {
             get => (int)GetValue(TotalPagesProperty);
             set => SetValue(TotalPagesProperty, value);
+        }
+
+        public ICommand? NextPageCommand
+        {
+            get => (ICommand?)GetValue(NextPageCommandProperty);
+            set => SetValue(NextPageCommandProperty, value);
+        }
+
+        public ICommand? PreviousPageCommand
+        {
+            get => (ICommand?)GetValue(PreviousPageCommandProperty);
+            set => SetValue(PreviousPageCommandProperty, value);
         }
 
         public StatusBarView()

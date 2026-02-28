@@ -26,11 +26,12 @@
             <HorizontalStackLayout HorizontalOptions="End"
                                  VerticalOptions="Center"
                                  Spacing="10">
-                <Button Text="?"
+                <Button Text="◀"
                         BackgroundColor="#404040"
                         TextColor="White"
                         Padding="10,5"
-                        WidthRequest="40"/>
+                        WidthRequest="40"
+                        Command="{Binding Source={x:Reference this}, Path=PreviousPageCommand}"/>
                 <Label TextColor="White"
                        VerticalOptions="Center">
                     <Label.FormattedText>
@@ -41,11 +42,12 @@
                         </FormattedString>
                     </Label.FormattedText>
                 </Label>
-                <Button Text="?"
+                <Button Text="▶"
                         BackgroundColor="#404040"
                         TextColor="White"
                         Padding="10,5"
-                        WidthRequest="40"/>
+                        WidthRequest="40"
+                        Command="{Binding Source={x:Reference this}, Path=NextPageCommand}"/>
             </HorizontalStackLayout>
         </Grid>
     </Border>
