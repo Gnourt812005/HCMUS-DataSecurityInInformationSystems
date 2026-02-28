@@ -96,8 +96,12 @@
         
         <!-- Status Bar -->
         <components:StatusBarView Grid.Row="2"
-                                 TotalCount="{Binding Users.Count}"
+                                 TotalCount="{Binding TotalUsers}"
                                  EntityName="Users"
+                                 CurrentPage="{Binding CurrentPage}"
+                                 TotalPages="{Binding TotalPages}"
+                                 NextPageCommand="{Binding NextPageCommand}"
+                                 PreviousPageCommand="{Binding PreviousPageCommand}"
                                  Margin="0,10,0,0"/>
 
     </Grid>

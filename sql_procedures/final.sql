@@ -1,11 +1,6 @@
 ﻿-- =============================================================================
 -- ORACLE DATABASE USER AND ROLE MANAGEMENT - FINAL CONSOLIDATED PACKAGE
 -- =============================================================================
--- This package consolidates all procedures from:
---   - an.sql (User Management)
---   - bao.sql (Privilege Management & Metadata)
---   - quang.sql (Role Management)
--- 
 -- All procedures are now in PKG_USER_ROLE_MGMT package for:
 --   ✅ Easier permission management (single GRANT)
 --   ✅ Better organization
