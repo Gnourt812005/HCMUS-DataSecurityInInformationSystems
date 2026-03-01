@@ -81,7 +81,7 @@ namespace oracle_access_control.ViewModels
                 System.Diagnostics.Debug.WriteLine($"[RolesViewModel] Stack Trace: {ex.StackTrace}");
                 
                 // Show error to user
-                await Shell.Current.DisplayAlert("Error", $"Failed to load roles: {ex.Message}", "OK");
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load roles: {ex.Message}", "OK");
             }
             finally
             {

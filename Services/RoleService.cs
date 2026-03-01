@@ -90,7 +90,7 @@ namespace oracle_access_control.Services
             return (roles, pagination);
         }
 
-        public async Task<Role> GetRoleDetailAsync(string roleName)
+        public async Task<(List<string> AvailableUsers, List<string> AssignedUsers)> GetRoleDetailAsync(string? roleName = null)
         {
             System.Diagnostics.Debug.WriteLine($"[RoleService] GetRoleDetailAsync called - Role: {roleName}");
             
@@ -104,7 +104,7 @@ namespace oracle_access_control.Services
                 using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetRoleDetail", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
-                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = (object?)roleName ?? DBNull.Value; ;
                 
                 var usersNoRoleParam = cmd.Parameters.Add("p_users_no_role", OracleDbType.RefCursor);
                 usersNoRoleParam.Direction = ParameterDirection.Output;
@@ -114,23 +114,27 @@ namespace oracle_access_control.Services
 
                 await cmd.ExecuteNonQueryAsync();
 
-                var role = new Role
+                var availableUsers = new List<string>();
+                var assignedUsers = new List<string>();
+
+                // Read users without this role
+                using var usersNoRoleReader = ((OracleRefCursor)usersNoRoleParam.Value).GetDataReader();
+                while (await usersNoRoleReader.ReadAsync())
                 {
-                    Name = roleName,
-                    ChildRoles = new ObservableCollection<Role>(),
-                    Privileges = new ObservableCollection<Privilege>()
-                };
+                    var username = usersNoRoleReader.GetString(0);
+                    availableUsers.Add(username);
+                }
 
                 // Read users with this role
                 using var roleUsersReader = ((OracleRefCursor)roleUsersParam.Value).GetDataReader();
                 while (await roleUsersReader.ReadAsync())
                 {
                     var username = roleUsersReader.GetString(0);
-                    System.Diagnostics.Debug.WriteLine($"[RoleService]   User with role: {username}");
+                    assignedUsers.Add(username);
                 }
 
                 System.Diagnostics.Debug.WriteLine($"[RoleService] ? Role detail retrieved for '{roleName}'");
-                return role;
+                return (availableUsers, assignedUsers);
             }
             catch (OracleException ex)
             {
@@ -219,6 +223,59 @@ namespace oracle_access_control.Services
             {
                 System.Diagnostics.Debug.WriteLine($"[RoleService] ? Failed to delete role: {ex.Message}");
                 throw new InvalidOperationException($"Failed to delete role '{roleName}': {ex.Message}", ex);
+            }
+        }
+
+        public async Task UpdateRolePasswordAsync(string roleName, string? password = null)
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleService] UpdateRolePasswordAsync called - Role: {roleName}, HasPassword: {!string.IsNullOrEmpty(password)}");
+
+            var connection = _oracleService.GetConnection();
+
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            try
+            {
+                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_UpdateRolePassword", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                // Input parameters
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
+                cmd.Parameters.Add("p_password", OracleDbType.Varchar2).Value = (object?)password ?? DBNull.Value;
+
+                // Output parameters
+                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
+                statusParam.Direction = ParameterDirection.Output;
+
+                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
+                messageParam.Direction = ParameterDirection.Output;
+
+                // Execute procedure
+                await cmd.ExecuteNonQueryAsync();
+
+                // Check result
+                var status = statusParam.Value?.ToString();
+                var message = messageParam.Value?.ToString();
+
+                if (status != "SUCCESS")
+                {
+                    throw new InvalidOperationException(message ?? "Failed to update role password");
+                }
+
+                if (!string.IsNullOrEmpty(password))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[RoleService] Password set for role '{roleName}'");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine($"[RoleService] Password removed for role '{roleName}'");
+                }
+            }
+            catch (OracleException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleService] Failed to update role password: {ex.Message}");
+                throw new InvalidOperationException($"Failed to update password for role '{roleName}': {ex.Message}", ex);
             }
         }
     }
