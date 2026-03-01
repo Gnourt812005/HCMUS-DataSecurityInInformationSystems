@@ -18,14 +18,6 @@ namespace oracle_access_control.Models
         [ObservableProperty]
         private bool _hasPassword;
 
-        // Role lồng role
-        [ObservableProperty]
-        private ObservableCollection<Role> _childRoles = new();
-
-        // Privileges gán trực tiếp cho role
-        [ObservableProperty]
-        private ObservableCollection<Privilege> _privileges = new();
-
         public string CreatedFormatted => Created.ToString("yyyy-MM-dd");
     }
 }

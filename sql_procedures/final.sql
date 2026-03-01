@@ -76,6 +76,13 @@ AS
         p_status OUT VARCHAR2,
         p_message OUT VARCHAR2
     );
+
+    PROCEDURE sp_UpdateRolePassword(
+        p_role_name IN VARCHAR2,
+        p_password IN VARCHAR2 DEFAULT NULL,
+        p_status OUT VARCHAR2,
+        p_message OUT VARCHAR2
+    );
     
     -- ============= PRIVILEGE MANAGEMENT =============
     
@@ -545,6 +552,53 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             p_status := 'ERROR';
             p_message := 'Failed to drop role: ' || SQLERRM;
     END sp_DropRole;
+
+    /**
+     * Update role password - Set password if provided, remove if NULL
+     * @param p_role_name - Role name
+     * @param p_password - Password (NULL to remove password requirement)
+     * @param p_status - Output status (SUCCESS/ERROR)
+     * @param p_message - Output message
+     */
+    PROCEDURE sp_UpdateRolePassword(
+        p_role_name IN VARCHAR2,
+        p_password IN VARCHAR2 DEFAULT NULL,
+        p_status OUT VARCHAR2,
+        p_message OUT VARCHAR2
+    ) AS
+        v_sql VARCHAR2(500);
+        v_valid_name VARCHAR2(128);
+        v_role_exists NUMBER;
+    BEGIN
+        -- Validate role name
+        IF p_role_name IS NULL OR LENGTH(TRIM(p_role_name)) = 0 THEN
+            p_status := 'ERROR';
+            p_message := 'Role name cannot be empty';
+            RETURN;
+        END IF;
+        
+        v_valid_name := DBMS_ASSERT.SIMPLE_SQL_NAME(p_role_name);
+        
+        -- If password is provided, set it; otherwise remove password requirement
+        IF p_password IS NOT NULL AND LENGTH(TRIM(p_password)) > 0 THEN
+            -- Set password
+            v_sql := 'ALTER ROLE ' || v_valid_name || ' IDENTIFIED BY "' || p_password || '"';
+            EXECUTE IMMEDIATE v_sql;
+            p_status := 'SUCCESS';
+            p_message := 'Password set for role ' || UPPER(p_role_name);
+        ELSE
+            -- Remove password
+            v_sql := 'ALTER ROLE ' || v_valid_name || ' NOT IDENTIFIED';
+            EXECUTE IMMEDIATE v_sql;
+            p_status := 'SUCCESS';
+            p_message := 'Password removed for role ' || UPPER(p_role_name);
+        END IF;
+        
+    EXCEPTION
+        WHEN OTHERS THEN
+            p_status := 'ERROR';
+            p_message := 'Failed to update role password: ' || SQLERRM;
+    END sp_UpdateRolePassword;
     
     -- =============================================================================
     -- PRIVILEGE MANAGEMENT PROCEDURES
