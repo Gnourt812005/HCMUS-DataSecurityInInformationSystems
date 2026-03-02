@@ -123,14 +123,16 @@
                         PlaceholderText="Enter new password"
                         Text="{Binding Password}"
                         Margin="0,0,10,0"
-                        Grid.Column="0"/>
+                        Grid.Column="0"
+                        IsPassword="True"/>
 
                     <components:EntryBox 
                         LabelText="Confirm password"
                         PlaceholderText="Confirm password"
                         Margin="0,0,10,0"
                         Grid.Column="1"
-                        Text="{Binding ConfirmedPassword}"/>
+                        Text="{Binding ConfirmedPassword}"
+                        IsPassword="True"/>
                 </Grid>
 
 
@@ -181,6 +183,7 @@
                         </x:Array>
                     </Picker.ItemsSource>
                 </Picker>
+
             </VerticalStackLayout>
 
             <!--ROLES-->
