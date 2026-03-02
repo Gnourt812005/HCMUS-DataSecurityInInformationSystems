@@ -29,6 +29,9 @@ namespace oracle_access_control.Views.Components
         public static readonly BindableProperty IsEnabledProperty =
             BindableProperty.Create(nameof(IsEnabled), typeof(bool), typeof(ColumnLevelPermissions), false);
 
+        public static readonly BindableProperty TitleProperty =
+            BindableProperty.Create(nameof(Title), typeof(string), typeof(ColumnLevelPermissions), "Column-Level Permissions");
+
         public ObservableCollection<ColumnItem> Columns
         {
             get => (ObservableCollection<ColumnItem>)GetValue(ColumnsProperty);
@@ -39,6 +42,12 @@ namespace oracle_access_control.Views.Components
         {
             get => (bool)GetValue(IsEnabledProperty);
             set => SetValue(IsEnabledProperty, value);
+        }
+
+        public string Title
+        {
+            get => (string)GetValue(TitleProperty);
+            set => SetValue(TitleProperty, value);
         }
 
         public ColumnLevelPermissions()

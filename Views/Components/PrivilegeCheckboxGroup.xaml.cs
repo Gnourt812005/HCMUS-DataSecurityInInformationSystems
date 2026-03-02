@@ -8,6 +8,7 @@ namespace oracle_access_control.Views.Components
     {
         private string _name = string.Empty;
         private bool _isChecked;
+        private bool _supportsColumnLevel;
 
         public string Name
         {
@@ -19,6 +20,12 @@ namespace oracle_access_control.Views.Components
         {
             get => _isChecked;
             set => SetProperty(ref _isChecked, value);
+        }
+
+        public bool SupportsColumnLevel
+        {
+            get => _supportsColumnLevel;
+            set => SetProperty(ref _supportsColumnLevel, value);
         }
     }
 

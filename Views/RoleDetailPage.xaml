@@ -220,8 +220,13 @@
                         DatabaseObjects="{Binding DatabaseObjects}"
                         Privileges="{Binding Privileges}"
                         CurrentPrivileges="{Binding CurrentPrivileges}"
-                        CurrentColumns="{Binding CurrentColumns}"
+                        ColumnPrivilegeGroups="{Binding ColumnPrivilegeGroups}"
                         IsColumnPermissionsEnabled="{Binding IsColumnPermissionsEnabled}"
+                        HasAnyPrivilegesSelected="{Binding HasAnyPrivilegesSelected}"
+                        ShowWithGrantOptions="{Binding ShowWithGrantOptions}"
+                        GrantOptionPrivileges="{Binding GrantOptionPrivileges}"
+                        GrantCommand="{Binding GrantPrivilegesCommand}"
+                        RevokeCommand="{Binding RevokePrivilegesCommand}"
                         HeightRequest="500"/>
                 </VerticalStackLayout>
             </VerticalStackLayout>
