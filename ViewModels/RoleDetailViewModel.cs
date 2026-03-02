@@ -43,19 +43,28 @@ namespace oracle_access_control.ViewModels
         [ObservableProperty]
         private ObservableCollection<string> _currentPrivileges = new();
 
+        // Internal: Holds all columns for the selected object (used for generating wrappers)
         [ObservableProperty]
         private ObservableCollection<ColumnItem> _currentColumns = new();
+
+        // UI: Dynamic groups of privileges with their specific column selections
+        [ObservableProperty]
+        private ObservableCollection<ColumnPrivilegeGroup> _columnPrivilegeGroups = new();
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsColumnPermissionsEnabled))]
         private DatabaseObject? _selectedDatabaseObject;
 
-        // Dictionary: Key = ObjectName, Value = (Privileges, Columns, IsColumnLevel)
-        private Dictionary<string, (List<string> Privileges, List<string> Columns, bool IsColumnLevel)> _pendingGrants = new();
+        [ObservableProperty]
+        private bool _hasAnyPrivilegesSelected;
+
+        [ObservableProperty]
+        private bool _showWithGrantOptions;
+
+        [ObservableProperty]
+        private ObservableCollection<PrivilegeItem> _grantOptionPrivileges = new();
 
         private Dictionary<string, List<string>> _existingPrivileges = new();
-
-        private bool _isSyncingPrivileges = false;
 
         public bool IsGeneralTabActive => SelectedTab == "General";
         public bool IsUsersTabActive => SelectedTab == "Users";
@@ -65,10 +74,26 @@ namespace oracle_access_control.ViewModels
         {
             get
             {
-                var selectChecked = Privileges.FirstOrDefault(p => p.Name == "SELECT")?.IsChecked ?? false;
-                var updateChecked = Privileges.FirstOrDefault(p => p.Name == "UPDATE")?.IsChecked ?? false;
-                return (selectChecked || updateChecked) && SelectedDatabaseObject != null;
+                return Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel) && SelectedDatabaseObject != null;
             }
+        }
+
+        // Get columns for a specific privilege - each privilege gets its own cloned collection
+        public ObservableCollection<ColumnItem> GetColumnsForPrivilege(string privilegeName)
+        {
+            var result = new ObservableCollection<ColumnItem>();
+
+            foreach (var column in CurrentColumns)
+            {
+                // Clone column for this privilege with independent IsChecked state
+                result.Add(new ColumnItem 
+                { 
+                    Name = column.Name,
+                    IsChecked = false  // Each privilege starts unchecked
+                });
+            }
+
+            return result;
         }
 
         public RoleDetailViewModel(IRoleService roleService, IMetadataService metadataService, IPrivilegeService privilegeService)
@@ -98,18 +123,21 @@ namespace oracle_access_control.ViewModels
             if (value != null)
             {
                 _ = LoadTableColumnsAsync(value.Name);
-                _ = UpdatePrivilegeCheckboxesForSelectedObject();
             }
             else
             {
                 CurrentColumns.Clear();
-
-                // Uncheck all privileges when no object is selected
-                foreach (var privilege in Privileges)
-                {
-                    privilege.IsChecked = false;
-                }
+                ColumnPrivilegeGroups.Clear();
             }
+
+            // Uncheck all privileges when object changes
+            foreach (var privilege in Privileges)
+            {
+                privilege.IsChecked = false;
+            }
+
+            // Clear column privilege groups after unchecking
+            UpdateColumnPrivilegeGroups();
         }
 
         private async Task LoadRoleDetailAsync()
@@ -166,17 +194,8 @@ namespace oracle_access_control.ViewModels
                     successMessages.Add($"Users: +{userChanges.GrantCount} granted, -{userChanges.RevokeCount} revoked");
                 }
 
-                // 3. Save Privileges (Privileges Tab)
-                var privilegeCount = await SavePrivilegesAsync();
-                if (privilegeCount > 0)
-                {
-                    successMessages.Add($"{privilegeCount} privileges changes");
-                }
-
                 // Reload data after saving
                 await LoadRoleDetailAsync();
-
-                _pendingGrants.Clear();
 
                 // Show success message
                 if (successMessages.Any())
@@ -234,35 +253,154 @@ namespace oracle_access_control.ViewModels
         }
 
         // =============================================================================
-        // AUTO-SAVE TO PENDING GRANTS
+        // PRIVILEGE GRANT/REVOKE COMMANDS
         // =============================================================================
-        private void SaveCurrentSelectionToPendingGrants()
-        {
-            if (_isSyncingPrivileges || SelectedDatabaseObject == null)
-                return;
 
-            var selectedPrivileges = Privileges.Where(p => p.IsChecked).Select(p => p.Name).ToList();
-            
-            // If no privileges selected, remove from pending grants
-            if (!selectedPrivileges.Any())
+        [RelayCommand]
+        private async Task GrantPrivilegesAsync()
+        {
+            if (Role == null || SelectedDatabaseObject == null)
             {
-                _pendingGrants.Remove(SelectedDatabaseObject.Name);
-                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Removed {SelectedDatabaseObject.Name} from pending grants (no privileges selected)");
+                await Shell.Current.DisplayAlertAsync("Error", "Please select a database object first", "OK");
                 return;
             }
 
-            // Check if column-level privileges
-            var selectChecked = Privileges.FirstOrDefault(p => p.Name == "SELECT")?.IsChecked ?? false;
-            var updateChecked = Privileges.FirstOrDefault(p => p.Name == "UPDATE")?.IsChecked ?? false;
-            var selectedColumns = CurrentColumns.Where(c => c.IsChecked).Select(c => c.Name).ToList();
-            bool isColumnLevel = (selectChecked || updateChecked) && selectedColumns.Any();
+            var selectedPrivileges = Privileges.Where(p => p.IsChecked).Select(p => p.Name).ToList();
 
-            // Store in dictionary
-            _pendingGrants[SelectedDatabaseObject.Name] = (selectedPrivileges, selectedColumns, isColumnLevel);
+            if (!selectedPrivileges.Any())
+            {
+                await Shell.Current.DisplayAlertAsync("Info", "Please select at least one privilege to grant", "OK");
+                return;
+            }
+
+            try
+            {
+                IsBusy = true;
+                int grantCount = 0;
+
+                // Get privileges with grant option
+                var privilegesWithGrant = ShowWithGrantOptions 
+                    ? GrantOptionPrivileges.Where(p => p.IsChecked).Select(p => p.Name).ToList()
+                    : new List<string>();
+
+                // Track which privileges were granted at column level
+                var columnLevelGranted = new HashSet<string>();
+
+                // Process all column-level privileges from ColumnPrivilegeGroups
+                foreach (var group in ColumnPrivilegeGroups)
+                {
+                    // Get columns selected for this specific privilege
+                    var selectedColumns = group.Columns
+                        .Where(c => c.IsChecked)
+                        .Select(c => c.Name)
+                        .ToList();
+
+                    if (selectedColumns.Any())
+                    {
+                        foreach (var column in selectedColumns)
+                        {
+                            await _privilegeService.GrantColumnPrivilegeAsync(
+                                Role.Name, 
+                                SelectedDatabaseObject.Name, 
+                                column, 
+                                group.PrivilegeName);
+                            grantCount++;
+                        }
+                        columnLevelGranted.Add(group.PrivilegeName);
+                    }
+                }
+
+                // Grant object-level privileges (excluding those granted at column level)
+                var objectLevelPrivileges = selectedPrivileges.Except(columnLevelGranted).ToList();
+
+                foreach (var privilege in objectLevelPrivileges)
+                {
+                    bool withGrant = privilegesWithGrant.Contains(privilege);
+                    await _privilegeService.GrantObjectPrivilegeAsync(
+                        Role.Name, 
+                        SelectedDatabaseObject.Name, 
+                        privilege, 
+                        withGrant);
+                    grantCount++;
+                }
+
+                // Reload current privileges
+                await LoadCurrentPrivilegesAsync();
+
+                await Shell.Current.DisplayAlertAsync("Success", $"Granted {grantCount} privilege(s) successfully", "OK");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Error granting privileges: {ex.Message}");
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to grant privileges: {ex.Message}", "OK");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        [RelayCommand]
+        private async Task RevokePrivilegesAsync()
+        {
+            if (Role == null || SelectedDatabaseObject == null)
+            {
+                await Shell.Current.DisplayAlertAsync("Error", "Please select a database object first", "OK");
+                return;
+            }
+
+            var selectedPrivileges = Privileges.Where(p => p.IsChecked).Select(p => p.Name).ToList();
+
+            if (!selectedPrivileges.Any())
+            {
+                await Shell.Current.DisplayAlertAsync("Info", "Please select at least one privilege to revoke", "OK");
+                return;
+            }
+
+            var confirm = await Shell.Current.DisplayAlertAsync(
+                "Confirm Revoke",
+                $"Are you sure you want to revoke {selectedPrivileges.Count} privilege(s) from {SelectedDatabaseObject.Name}?",
+                "Revoke",
+                "Cancel");
+
+            if (!confirm) return;
+
+            try
+            {
+                IsBusy = true;
+                int revokeCount = 0;
+
+                // Revoke object-level privileges
+                foreach (var privilege in selectedPrivileges)
+                {
+                    await _privilegeService.RevokeObjectPrivilegeAsync(Role.Name, SelectedDatabaseObject.Name, privilege);
+                    revokeCount++;
+                }
+
+                // Reload current privileges
+                await LoadCurrentPrivilegesAsync();
+
+                // Uncheck revoked privileges
+                foreach (var privilege in Privileges.Where(p => selectedPrivileges.Contains(p.Name)))
+                {
+                    privilege.IsChecked = false;
+                }
+
+                await Shell.Current.DisplayAlertAsync("Success", $"Revoked {revokeCount} privilege(s) successfully", "OK");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Error revoking privileges: {ex.Message}");
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to revoke privileges: {ex.Message}", "OK");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
         // =============================================================================
-        // PRIVILEGE PARSING & AUTO-CHECK
+        // PRIVILEGE PARSING
         // =============================================================================
         private (string PrivilegeType, string ObjectName)? ParsePrivilegeString(string privilegeSql)
         {
@@ -294,71 +432,6 @@ namespace oracle_access_control.ViewModels
             {
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Failed to parse privilege string: '{privilegeSql}'. Error: {ex.Message}");
                 return null;
-            }
-        }
-
-        private async Task UpdatePrivilegeCheckboxesForSelectedObject()
-        {
-            if (SelectedDatabaseObject == null || Role == null)
-                return;
-
-            try
-            {
-                _isSyncingPrivileges = true;
-
-                // Get current privileges
-                var privileges = await _metadataService.GetExistingPrivilegesAsync(Role.Name);
-
-                // Find privileges for the selected object
-                var objectPrivileges = new List<string>();
-
-                foreach (var priv in privileges)
-                {
-                    var parsed = ParsePrivilegeString(priv.PrivilegeSql);
-                    if (parsed != null && parsed.Value.ObjectName == SelectedDatabaseObject.Name)
-                    {
-                        objectPrivileges.Add(parsed.Value.PrivilegeType);
-                    }
-                }
-
-                // Update checkboxes without triggering property changed events
-                foreach (var privilege in Privileges)
-                {
-                    // Temporarily unsubscribe to avoid triggering auto-save
-                    privilege.PropertyChanged -= OnPrivilegeItemChanged;
-                    privilege.IsChecked = objectPrivileges.Contains(privilege.Name);
-                    privilege.PropertyChanged += OnPrivilegeItemChanged;
-                }
-
-                if (objectPrivileges.Any())
-                {
-                    System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Auto-checked privileges for {SelectedDatabaseObject.Name}: {string.Join(", ", objectPrivileges)}");
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Failed to update privilege checkboxes: {ex.Message}");
-            }
-            finally
-            {
-                _isSyncingPrivileges = false;
-            }
-        }
-
-        private void OnPrivilegeItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(PrivilegeItem.IsChecked))
-            {
-                OnPropertyChanged(nameof(IsColumnPermissionsEnabled));
-                SaveCurrentSelectionToPendingGrants();
-            }
-        }
-
-        private void OnColumnItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(ColumnItem.IsChecked))
-            {
-                SaveCurrentSelectionToPendingGrants();
             }
         }
 
@@ -418,25 +491,93 @@ namespace oracle_access_control.ViewModels
 
                 Privileges = new ObservableCollection<PrivilegeItem>
                 {
-                    new PrivilegeItem { Name = "SELECT", IsChecked = false },
-                    new PrivilegeItem { Name = "INSERT", IsChecked = false },
-                    new PrivilegeItem { Name = "UPDATE", IsChecked = false },
-                    new PrivilegeItem { Name = "DELETE", IsChecked = false },
-                    new PrivilegeItem { Name = "EXECUTE", IsChecked = false },
-                    new PrivilegeItem { Name = "ALTER", IsChecked = false },
-                    new PrivilegeItem { Name = "INDEX", IsChecked = false },
-                    new PrivilegeItem { Name = "REFERENCES", IsChecked = false }
+                    new PrivilegeItem { Name = "SELECT", IsChecked = false, SupportsColumnLevel = true },
+                    new PrivilegeItem { Name = "INSERT", IsChecked = false, SupportsColumnLevel = true },
+                    new PrivilegeItem { Name = "UPDATE", IsChecked = false, SupportsColumnLevel = true },
+                    new PrivilegeItem { Name = "DELETE", IsChecked = false, SupportsColumnLevel = false },
+                    new PrivilegeItem { Name = "EXECUTE", IsChecked = false, SupportsColumnLevel = false },
+                    new PrivilegeItem { Name = "ALTER", IsChecked = false, SupportsColumnLevel = false },
+                    new PrivilegeItem { Name = "INDEX", IsChecked = false, SupportsColumnLevel = false },
+                    new PrivilegeItem { Name = "REFERENCES", IsChecked = false, SupportsColumnLevel = true }
                 };
 
-                // Subscribe to privilege changes for auto-save and IsColumnPermissionsEnabled
+                // Subscribe to privilege changes for IsColumnPermissionsEnabled
                 foreach (var privilege in Privileges)
                 {
-                    privilege.PropertyChanged += OnPrivilegeItemChanged;
+                    privilege.PropertyChanged += (s, e) =>
+                    {
+                        if (e.PropertyName == nameof(PrivilegeItem.IsChecked))
+                        {
+                            OnPropertyChanged(nameof(IsColumnPermissionsEnabled));
+
+                            UpdateHasAnyPrivilegesSelected();
+                            UpdateColumnPrivilegeGroups();
+
+                            if (ShowWithGrantOptions)
+                            {
+                                UpdateGrantOptionPrivileges();
+                            }
+                        }
+                    };
                 }
             }
             catch (Exception ex)
             {
                 await Shell.Current.DisplayAlertAsync("Error", $"Failed to load privileges data: {ex.Message}", "OK");
+            }
+        }
+
+        private void UpdateHasAnyPrivilegesSelected()
+        {
+            HasAnyPrivilegesSelected = Privileges?.Any(p => p.IsChecked) ?? false;
+        }
+
+        private void UpdateColumnPrivilegeGroups()
+        {
+            ColumnPrivilegeGroups.Clear();
+
+            if (Privileges == null || SelectedDatabaseObject == null) return;
+
+            // Only add privileges that are BOTH checked AND support column level
+            var enabledPrivileges = Privileges
+                .Where(p => p.IsChecked && p.SupportsColumnLevel)
+                .Select(p => p.Name)
+                .ToList();
+
+            foreach (var privName in enabledPrivileges)
+            {
+                var group = new ColumnPrivilegeGroup
+                {
+                    PrivilegeName = privName,
+                    Columns = GetColumnsForPrivilege(privName)
+                };
+                ColumnPrivilegeGroups.Add(group);
+            }
+
+            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Enabled column privilege groups: {string.Join(", ", enabledPrivileges)}");
+        }
+
+        private void UpdateGrantOptionPrivileges()
+        {
+            GrantOptionPrivileges.Clear();
+
+            if (Privileges == null) return;
+
+            foreach (var priv in Privileges.Where(p => p.IsChecked))
+            {
+                GrantOptionPrivileges.Add(new PrivilegeItem
+                {
+                    Name = priv.Name,
+                    IsChecked = false
+                });
+            }
+        }
+
+        partial void OnShowWithGrantOptionsChanged(bool value)
+        {
+            if (value)
+            {
+                UpdateGrantOptionPrivileges();
             }
         }
 
@@ -482,19 +623,14 @@ namespace oracle_access_control.ViewModels
                 var columns = await _metadataService.GetTableColumnsAsync(tableName);
 
                 CurrentColumns.Clear();
+
+                // Load columns - simple and straightforward
                 foreach (var column in columns)
                 {
-                    var columnItem = new ColumnItem
-                    {
-                        Name = column.Name,
-                        IsChecked = false
-                    };
-                    
-                    // Subscribe to column checkbox changes for auto-save
-                    columnItem.PropertyChanged += OnColumnItemChanged;
-                    
-                    CurrentColumns.Add(columnItem);
+                    CurrentColumns.Add(new ColumnItem { Name = column.Name });
                 }
+
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {CurrentColumns.Count} columns");
             }
             catch (Exception ex)
             {
@@ -621,94 +757,6 @@ namespace oracle_access_control.ViewModels
             }
 
             return (grantCount, revokeCount);
-        }
-
-        // =============================================================================
-        // PRIVILEGE GRANTS
-        // =============================================================================
-
-        private async Task<int> SavePrivilegesAsync()
-        {
-            if (Role == null) return 0;
-
-            if (!_pendingGrants.Any() && !_existingPrivileges.Any())
-                return 0;
-
-            if (!_pendingGrants.Any())
-            {
-                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] No pending changes, skipping privilege update");
-                return 0;
-            }
-
-            int grantCount = 0;
-            int revokeCount = 0;
-
-            // 1. Handle GRANTS from pending grants
-            foreach (var (objectName, (privileges, columns, isColumnLevel)) in _pendingGrants)
-            {
-                var existingPrivs = _existingPrivileges.GetValueOrDefault(objectName, new List<string>());
-
-                try
-                {
-                    if (isColumnLevel && columns.Any())
-                    {
-                        // Grant column-level privileges
-                        foreach (var column in columns)
-                        {
-                            foreach (var privilege in privileges.Where(p => p == "SELECT" || p == "UPDATE"))
-                            {
-                                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Granting {privilege} on {objectName}({column}) to {Role.Name}");
-                                await _privilegeService.GrantColumnPrivilegeAsync(Role.Name, objectName, column, privilege);
-                                grantCount++;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        // Grant object-level privileges (only new ones)
-                        var privilegesToGrant = privileges.Except(existingPrivs).ToList();
-                        foreach (var privilege in privilegesToGrant)
-                        {
-                            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Granting {privilege} on {objectName} to {Role.Name}");
-                            await _privilegeService.GrantObjectPrivilegeAsync(Role.Name, objectName, privilege, withGrant: false);
-                            grantCount++;
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Failed to grant privileges on {objectName}: {ex.Message}");
-                    throw new InvalidOperationException($"Failed to grant privileges on {objectName}: {ex.Message}", ex);
-                }
-            }
-
-            // 2. Handle REVOKES - CHỈ revoke cho objects có trong pending grants
-            //    (tức là user đã chọn và thay đổi)
-            foreach (var (objectName, (pendingPrivs, _, _)) in _pendingGrants)
-            {
-                var existingPrivs = _existingPrivileges.GetValueOrDefault(objectName, new List<string>());
-
-                try
-                {
-                    // Find privileges to revoke (exist in DB but not in pending)
-                    var privilegesToRevoke = existingPrivs.Except(pendingPrivs).ToList();
-
-                    foreach (var privilege in privilegesToRevoke)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Revoking {privilege} on {objectName} from {Role.Name}");
-                        await _privilegeService.RevokeObjectPrivilegeAsync(Role.Name, objectName, privilege);
-                        revokeCount++;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Failed to revoke privileges on {objectName}: {ex.Message}");
-                    throw new InvalidOperationException($"Failed to revoke privileges on {objectName}: {ex.Message}", ex);
-                }
-            }
-
-            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Successfully granted {grantCount} and revoked {revokeCount} privileges");
-            return grantCount + revokeCount;
         }
     }
 }

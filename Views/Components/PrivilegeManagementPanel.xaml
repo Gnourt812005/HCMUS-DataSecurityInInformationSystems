@@ -195,25 +195,76 @@
         </Frame>
 
         <!-- Right Column: Privileges (70%) -->
-        <VerticalStackLayout Grid.Column="1" Spacing="15">
+        <ScrollView Grid.Column="1">
+            <VerticalStackLayout Spacing="15">
             
             <!-- Object-Level Privileges -->
             <components:PrivilegeCheckboxGroup 
                 Title="Object-Level Privileges"
                 Privileges="{Binding Source={x:Reference this}, Path=Privileges}"/>
 
-            <!-- Column-Level Permissions -->
-            <components:ColumnLevelPermissions 
-                Columns="{Binding Source={x:Reference this}, Path=CurrentColumns}"
-                IsEnabled="{Binding Source={x:Reference this}, Path=IsColumnPermissionsEnabled}"/>
+            <!-- Dynamic Column-Level Permissions per Privilege (ONLY CHECKED ONES) -->
+            <CollectionView ItemsSource="{Binding Source={x:Reference this}, Path=ColumnPrivilegeGroups}"
+                            SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <VerticalStackLayout Margin="0,0,0,15">
+                            <components:ColumnLevelPermissions 
+                                Title="{Binding Title}"
+                                Columns="{Binding Columns}"
+                                IsEnabled="True"
+                                Margin="0,0,0,15"/>
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
 
-            <!-- Grant Button -->
-            <Button Text="Grant Privileges"
-                    Command="{Binding Source={x:Reference this}, Path=GrantCommand}"
-                    BackgroundColor="#0066cc"
-                    TextColor="White"
-                    HeightRequest="45"
-                    CornerRadius="6"/>
+            <!-- With Grant Option Section -->
+            <VerticalStackLayout Spacing="10" 
+                                IsVisible="{Binding Source={x:Reference this}, Path=HasAnyPrivilegesSelected}">
+                <!-- Toggle -->
+                <Frame BackgroundColor="#2d2d2d"
+                       BorderColor="#404040"
+                       Padding="12,10"
+                       CornerRadius="8">
+                    <HorizontalStackLayout Spacing="10">
+                        <CheckBox x:Name="WithGrantOptionCheckbox"
+                                 IsChecked="{Binding Source={x:Reference this}, Path=ShowWithGrantOptions}"
+                                 Color="#0066cc"
+                                 VerticalOptions="Center"/>
+                        <Label Text="With Grant Option"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               TextColor="White"
+                               VerticalOptions="Center"/>
+                    </HorizontalStackLayout>
+                </Frame>
+
+                <!-- Grant Option List -->
+                <components:PrivilegeCheckboxGroup 
+                    Title="Privileges with Grant Option"
+                    Privileges="{Binding Source={x:Reference this}, Path=GrantOptionPrivileges}"
+                    IsVisible="{Binding Source={x:Reference WithGrantOptionCheckbox}, Path=IsChecked}"/>
+            </VerticalStackLayout>
+
+            <!-- Grant and Revoke Buttons -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button Grid.Column="0"
+                        Text="Grant Privileges"
+                        Command="{Binding Source={x:Reference this}, Path=GrantCommand}"
+                        BackgroundColor="#0066cc"
+                        TextColor="White"
+                        HeightRequest="45"
+                        CornerRadius="6"/>
+
+                <Button Grid.Column="1"
+                        Text="Revoke Privileges"
+                        Command="{Binding Source={x:Reference this}, Path=RevokeCommand}"
+                        BackgroundColor="#dc3545"
+                        TextColor="White"
+                        HeightRequest="45"
+                        CornerRadius="6"/>
+            </Grid>
 
             <!-- Current Privileges Display -->
             <Frame BackgroundColor="#1a1a1a"
@@ -244,7 +295,8 @@
                 </VerticalStackLayout>
             </Frame>
 
-        </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
 
     </Grid>
 
