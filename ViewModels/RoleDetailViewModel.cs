@@ -19,15 +19,13 @@ namespace oracle_access_control.ViewModels
         [ObservableProperty]
         private Role? _role;
 
+        [ObservableProperty]
         private RoleInfo? _currentRoleInfo;
-        public RoleInfo? CurrentRoleInfo
-        {
-            get => _currentRoleInfo;
-            set => SetProperty(ref _currentRoleInfo, value);
-        }
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsGeneralTabActive), nameof(IsUsersTabActive), nameof(IsPrivilegesTabActive))]
+        [NotifyPropertyChangedFor(nameof(IsGeneralTabActive), nameof(IsUsersTabActive), 
+                                  nameof(IsPrivilegesTabActive), nameof(IsSystemPrivilegesTabActive))]
+
         private string _selectedTab;
 
         [ObservableProperty]
@@ -47,9 +45,6 @@ namespace oracle_access_control.ViewModels
 
         [ObservableProperty]
         private ObservableCollection<PrivilegeItem> _privileges = new();
-
-        [ObservableProperty]
-        private ObservableCollection<string> _currentPrivileges = new();
 
         // Internal: Holds all columns for the selected object (used for generating wrappers)
         [ObservableProperty]
@@ -103,20 +98,50 @@ namespace oracle_access_control.ViewModels
         [ObservableProperty]
         private bool _showSystemObjects = false;
 
-        // Dictionary: Key = ObjectName, Value = (Privileges, Columns, IsColumnLevel)
-        private Dictionary<string, (List<string> Privileges, List<string> Columns, bool IsColumnLevel)> _pendingGrants = new();
-
-        private Dictionary<string, List<string>> _existingPrivileges = new();
+        [ObservableProperty]
+        private ObservableCollection<SystemPrivilegeItem> _systemPrivileges = new();
 
         public bool IsGeneralTabActive => SelectedTab == "General";
         public bool IsUsersTabActive => SelectedTab == "Users";
         public bool IsPrivilegesTabActive => SelectedTab == "Privileges";
+        public bool IsSystemPrivilegesTabActive => SelectedTab == "SystemPrivileges";
+
 
         public bool IsColumnPermissionsEnabled
         {
             get
             {
                 return Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel) && SelectedDatabaseObject != null;
+            }
+        }
+
+        public ObservableCollection<string> DisplayPrivileges
+        {
+            get
+            {
+                var result = new ObservableCollection<string>();
+
+                if (CurrentRoleInfo == null) return result;
+
+                // Hiển thị System Privileges
+                foreach (var sysPriv in CurrentRoleInfo.SystemPrivileges)
+                {
+                    string displayText = sysPriv.AdminOption == "YES"
+                        ? $"SYSTEM: {sysPriv.Privilege} (WITH ADMIN OPTION)"
+                        : $"SYSTEM: {sysPriv.Privilege}";
+                    result.Add(displayText);
+                }
+
+                // Hiển thị Object Privileges
+                foreach (var objPriv in CurrentRoleInfo.ObjectPrivileges)
+                {
+                    string displayText = objPriv.Grantable == "YES"
+                        ? $"{objPriv.Privilege} ON {objPriv.Owner}.{objPriv.TableName} (WITH GRANT OPTION)"
+                        : $"{objPriv.Privilege} ON {objPriv.Owner}.{objPriv.TableName}";
+                    result.Add(displayText);
+                }
+
+                return result;
             }
         }
 
@@ -195,7 +220,6 @@ namespace oracle_access_control.ViewModels
                 await LoadRoleInfoAsync();
                 await LoadUsersDataAsync();
                 await LoadPrivilegesData();
-                await LoadCurrentPrivilegesAsync();
             }
             catch (Exception ex)
             {
@@ -369,7 +393,7 @@ namespace oracle_access_control.ViewModels
                 }
 
                 // Reload current privileges
-                await LoadCurrentPrivilegesAsync();
+                await LoadRoleInfoAsync();
 
                 await Shell.Current.DisplayAlertAsync("Success", $"Granted {grantCount} privilege(s) successfully", "OK");
             }
@@ -422,7 +446,7 @@ namespace oracle_access_control.ViewModels
                 }
 
                 // Reload current privileges
-                await LoadCurrentPrivilegesAsync();
+                await LoadRoleInfoAsync();
 
                 // Uncheck revoked privileges
                 foreach (var privilege in Privileges.Where(p => selectedPrivileges.Contains(p.Name)))
@@ -443,39 +467,80 @@ namespace oracle_access_control.ViewModels
             }
         }
 
-        // =============================================================================
-        // PRIVILEGE PARSING
-        // =============================================================================
-        private (string PrivilegeType, string ObjectName)? ParsePrivilegeString(string privilegeSql)
+        [RelayCommand]
+        private async Task SaveSystemPrivilegesAsync()
         {
+            if (Role == null) return;
+
             try
             {
-                if (string.IsNullOrWhiteSpace(privilegeSql))
-                    return null;
+                IsBusy = true;
+                int grantCount = 0;
+                int revokeCount = 0;
 
-                var parts = privilegeSql.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                // Load current state from DB để so sánh
+                var currentRoleInfo = await _roleService.GetRoleInfoAsync(Role.Name);
+                var currentGranted = currentRoleInfo.SystemPrivileges.Select(p => p.Privilege).ToHashSet();
 
-                // Minimum format: "PRIVILEGE ON OBJECT" = 3 parts
-                if (parts.Length < 3)
-                    return null;
+                foreach (var privilege in SystemPrivileges)
+                {
+                    bool wasGranted = currentGranted.Contains(privilege.Name);
+                    bool isGranted = privilege.IsGranted;
 
-                // Find "ON" keyword
-                int onIndex = Array.FindIndex(parts, p => p.Equals("ON", StringComparison.OrdinalIgnoreCase));
-                if (onIndex < 0 || onIndex == 0 || onIndex + 1 >= parts.Length)
-                    return null;
+                    if (isGranted && !wasGranted)
+                    {
+                        // Grant new privilege
+                        await _privilegeService.GrantSystemPrivilegeAsync(Role.Name, privilege.Name, privilege.WithAdmin);
+                        grantCount++;
+                        System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Granted system privilege: {privilege.Name}");
+                    }
+                    else if (!isGranted && wasGranted)
+                    {
+                        // Revoke privilege
+                        await _privilegeService.RevokeSystemPrivilegeAsync(Role.Name, privilege.Name);
+                        revokeCount++;
+                        System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Revoked system privilege: {privilege.Name}");
+                    }
+                    else if (isGranted && wasGranted)
+                    {
+                        // Check if WITH ADMIN changed
+                        var current = currentRoleInfo.SystemPrivileges.First(p => p.Privilege == privilege.Name);
+                        bool currentWithAdmin = current.AdminOption == "YES";
 
-                // Extract privilege type (before ON)
-                var privilegeType = parts[onIndex - 1].ToUpper();
+                        if (privilege.WithAdmin != currentWithAdmin)
+                        {
+                            // Need to revoke and re-grant with new option
+                            await _privilegeService.RevokeSystemPrivilegeAsync(Role.Name, privilege.Name);
+                            await _privilegeService.GrantSystemPrivilegeAsync(Role.Name, privilege.Name, privilege.WithAdmin);
+                            grantCount++;
+                            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Updated WITH ADMIN for: {privilege.Name}");
+                        }
+                    }
+                }
 
-                // Extract object name (after ON)
-                var objectName = parts[onIndex + 1];
+                if (grantCount > 0 || revokeCount > 0)
+                {
+                    await Shell.Current.DisplayAlertAsync(
+                        "Success",
+                        $"System privileges updated:\n• Granted: {grantCount}\n• Revoked: {revokeCount}",
+                        "OK");
 
-                return (privilegeType, objectName);
+                    // Reload data
+                    await LoadRoleInfoAsync();
+                }
+                else
+                {
+                    await Shell.Current.DisplayAlertAsync("Info", "No changes to save", "OK");
+                }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Failed to parse privilege string: '{privilegeSql}'. Error: {ex.Message}");
-                return null;
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Error saving system privileges: {ex.Message}");
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to save system privileges: {ex.Message}", "OK");
+            }
+            finally
+            {
+                IsBusy = false;
             }
         }
 
@@ -493,6 +558,10 @@ namespace oracle_access_control.ViewModels
                 
                 CurrentRoleInfo = await _roleService.GetRoleInfoAsync(Role.Name);
                 
+                OnPropertyChanged(nameof(DisplayPrivileges));
+
+                await LoadSystemPrivilegesAsync();
+
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Role info loaded: SysPrivs={CurrentRoleInfo.SysPrivCount}, ObjPrivs={CurrentRoleInfo.ObjPrivCount}");
             }
             catch (Exception ex)
@@ -629,6 +698,64 @@ namespace oracle_access_control.ViewModels
             }
         }
 
+        private async Task LoadSystemPrivilegesAsync()
+        {
+            try
+            {
+                // Danh sách system privileges phổ biến trong Oracle
+                var privilegeList = new List<(string Name, string Description)>
+        {
+            ("CREATE SESSION", "Allows user to connect to the database"),
+            ("CREATE TABLE", "Allows user to create tables in their schema"),
+            ("CREATE VIEW", "Allows user to create views in their schema"),
+            ("CREATE PROCEDURE", "Allows user to create stored procedures"),
+            ("CREATE SEQUENCE", "Allows user to create sequences"),
+            ("CREATE TRIGGER", "Allows user to create triggers"),
+            ("CREATE TYPE", "Allows user to create object types"),
+            ("CREATE SYNONYM", "Allows user to create synonyms"),
+            ("CREATE USER", "Allows user to create new database users"),
+            ("ALTER USER", "Allows user to modify user accounts"),
+            ("DROP USER", "Allows user to drop user accounts"),
+            ("CREATE ROLE", "Allows user to create new roles"),
+            ("DROP ANY ROLE", "Allows user to drop any role"),
+            ("GRANT ANY ROLE", "Allows user to grant any role to others"),
+            ("CREATE ANY TABLE", "Allows user to create tables in any schema"),
+            ("DROP ANY TABLE", "Allows user to drop tables in any schema"),
+            ("SELECT ANY TABLE", "Allows user to query any table"),
+            ("INSERT ANY TABLE", "Allows user to insert into any table"),
+            ("UPDATE ANY TABLE", "Allows user to update any table"),
+            ("DELETE ANY TABLE", "Allows user to delete from any table")
+        };
+
+                SystemPrivileges.Clear();
+
+                // Check which privileges are currently granted from RoleInfo
+                var grantedPrivileges = CurrentRoleInfo?.SystemPrivileges ?? new List<SystemPrivilege>();
+
+                foreach (var (name, description) in privilegeList)
+                {
+                    var granted = grantedPrivileges.FirstOrDefault(p => p.Privilege == name);
+
+                    var item = new SystemPrivilegeItem
+                    {
+                        Name = name,
+                        Description = description,
+                        IsGranted = granted != null,
+                        WithAdmin = granted?.AdminOption == "YES"
+                    };
+
+                    SystemPrivileges.Add(item);
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {SystemPrivileges.Count} system privileges");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Failed to load system privileges: {ex.Message}");
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load system privileges: {ex.Message}", "OK");
+            }
+        }
+
         private void UpdateHasAnyPrivilegesSelected()
         {
             HasAnyPrivilegesSelected = Privileges?.Any(p => p.IsChecked) ?? false;
@@ -680,39 +807,6 @@ namespace oracle_access_control.ViewModels
             if (value)
             {
                 UpdateGrantOptionPrivileges();
-            }
-        }
-
-        private async Task LoadCurrentPrivilegesAsync()
-        {
-            if (Role == null) return;
-
-            try
-            {
-                var privileges = await _metadataService.GetExistingPrivilegesAsync(Role.Name);
-
-                CurrentPrivileges.Clear();
-                _existingPrivileges.Clear();
-
-                foreach (var priv in privileges)
-                {
-                    CurrentPrivileges.Add(priv.PrivilegeSql);
-
-                    // Parse and store existing privileges by object
-                    var parsed = ParsePrivilegeString(priv.PrivilegeSql);
-                    if (parsed != null)
-                    {
-                        if (!_existingPrivileges.ContainsKey(parsed.Value.ObjectName))
-                        {
-                            _existingPrivileges[parsed.Value.ObjectName] = new List<string>();
-                        }
-                        _existingPrivileges[parsed.Value.ObjectName].Add(parsed.Value.PrivilegeType);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load current privileges: {ex.Message}", "OK");
             }
         }
 

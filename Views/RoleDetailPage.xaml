@@ -120,13 +120,13 @@
                 <!-- Privileges Tab -->
                 <Border Padding="0,12,0,10"
                         StrokeThickness="0"
-                        WidthRequest="80">
+                        WidthRequest="120">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Command="{Binding SelectTabCommand}" 
                                               CommandParameter="Privileges"/>
                     </Border.GestureRecognizers>
                     <VerticalStackLayout Spacing="0">
-                        <Label Text="Privileges"
+                        <Label Text="Object Privileges"
                                FontSize="14"
                                FontAttributes="Bold"
                                HorizontalTextAlignment="Center">
@@ -143,6 +143,34 @@
                                  WidthRequest="60"
                                  Margin="0,2,0,0"
                                  IsVisible="{Binding IsPrivilegesTabActive}"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Padding="0,12,0,10"
+                        StrokeThickness="0"
+                        WidthRequest="120">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding SelectTabCommand}" 
+                              CommandParameter="SystemPrivileges"/>
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="0">
+                        <Label Text="System Privileges"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center">        
+                            <Label.TextColor>
+                                <Binding Path="IsSystemPrivilegesTabActive">
+                                    <Binding.Converter>
+                                        <local:BoolToColorConverter TrueColor="#0d6efd" FalseColor="#808080"/>
+                                    </Binding.Converter>
+                                </Binding>
+                            </Label.TextColor>
+                        </Label>
+                        <BoxView HeightRequest="3"
+                                 BackgroundColor="#0d6efd"
+                                 WidthRequest="100"
+                                 Margin="0,2,0,0"
+                                 IsVisible="{Binding IsSystemPrivilegesTabActive}"/>
                     </VerticalStackLayout>
                 </Border>
 
@@ -219,7 +247,7 @@
                     <components:PrivilegeManagementPanel
                         DatabaseObjects="{Binding DatabaseObjects}"
                         Privileges="{Binding Privileges}"
-                        CurrentPrivileges="{Binding CurrentPrivileges}"
+                        DisplayPrivileges="{Binding DisplayPrivileges}"
                         ColumnPrivilegeGroups="{Binding ColumnPrivilegeGroups}"
                         IsColumnPermissionsEnabled="{Binding IsColumnPermissionsEnabled}"
                         HasAnyPrivilegesSelected="{Binding HasAnyPrivilegesSelected}"
@@ -237,6 +265,20 @@
                         SelectedObjectType="{Binding SelectedObjectType, Mode=TwoWay}"
                         ShowSystemObjects="{Binding ShowSystemObjects, Mode=TwoWay}"
                         HeightRequest="500"/>
+                </VerticalStackLayout>
+
+                <!-- SYSTEM PRIVILEGES TAB CONTENT -->
+                <VerticalStackLayout Spacing="15" IsVisible="{Binding IsSystemPrivilegesTabActive}">
+                    <components:SystemPrivilegePanel SystemPrivileges="{Binding SystemPrivileges}"/>
+
+                    <!-- Save System Privileges Button -->
+                    <Button Text="Save System Privileges"
+                            Command="{Binding SaveSystemPrivilegesCommand}"
+                            BackgroundColor="#0d6efd"
+                            TextColor="White"
+                            HeightRequest="45"
+                            CornerRadius="6"
+                            Margin="0,10,0,0"/>
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
