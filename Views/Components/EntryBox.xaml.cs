@@ -26,7 +26,14 @@ public partial class EntryBox : ContentView
 		set => SetValue(TextProperty, value);
 	}
 
-	public EntryBox()
+	public static readonly BindableProperty IsPasswordProperty = BindableProperty.Create(nameof(IsPassword), typeof(bool), typeof(EntryBox), false);
+	public bool IsPassword
+	{
+        get => (bool)GetValue(IsPasswordProperty);
+        set => SetValue(IsPasswordProperty, value);
+    }
+
+    public EntryBox()
 	{
 		InitializeComponent();
 	}
