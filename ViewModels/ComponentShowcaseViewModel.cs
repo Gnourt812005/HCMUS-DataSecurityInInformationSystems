@@ -23,6 +23,7 @@ namespace oracle_access_control.ViewModels
         public ObservableCollection<ColumnItem> TableColumns { get; set; } = new();
         public ObservableCollection<DatabaseObject> DatabaseObjects { get; set; } = new();
         public ObservableCollection<string> CurrentPrivileges { get; set; } = new();
+        public ObservableCollection<SystemPrivilegeItem> SystemPrivileges { get; set; } = new();
 
         public bool IsColumnPermissionsEnabled
         {
@@ -59,6 +60,7 @@ namespace oracle_access_control.ViewModels
             LoadTableColumns("USERS");
             InitializeDatabaseObjects();
             InitializeCurrentPrivileges();
+            InitializeSystemPrivileges();
         }
 
         private void InitializeDatabaseObjects()
@@ -194,5 +196,42 @@ namespace oracle_access_control.ViewModels
             var selectedColumns = TableColumns.Where(c => c.IsChecked).Select(c => c.Name);
             System.Diagnostics.Debug.WriteLine($"Grant on {SelectedTable}: {string.Join(", ", selectedPrivileges)}");
         }
+
+        private void InitializeSystemPrivileges()
+        {
+            var systemPrivs = new[]
+            {
+                ("CREATE SESSION", "Allows user to connect to the database", true, false),
+                ("CREATE TABLE", "Allows creating tables in own schema", false, false),
+                ("CREATE VIEW", "Allows creating views in own schema", false, false),
+                ("CREATE PROCEDURE", "Allows creating stored procedures", false, false),
+                ("CREATE SEQUENCE", "Allows creating sequences", false, false),
+                ("CREATE USER", "Allows creating new database users", false, true),
+                ("ALTER USER", "Allows modifying user properties", false, false),
+                ("DROP USER", "Allows dropping database users", false, false),
+                ("CREATE ROLE", "Allows creating new roles", false, false),
+                ("DROP ROLE", "Allows dropping roles", false, false),
+                ("GRANT ANY ROLE", "Allows granting any role to users", false, true),
+                ("SELECT ANY TABLE", "Allows querying any table", false, false),
+                ("INSERT ANY TABLE", "Allows inserting into any table", false, false),
+                ("UPDATE ANY TABLE", "Allows updating any table", false, false),
+                ("DELETE ANY TABLE", "Allows deleting from any table", false, false),
+                ("ALTER ANY TABLE", "Allows altering any table structure", false, false),
+                ("DROP ANY TABLE", "Allows dropping any table", false, false),
+                ("SELECT ANY DICTIONARY", "Allows querying data dictionary views", false, false)
+            };
+
+            foreach (var (name, description, isGranted, withAdmin) in systemPrivs)
+            {
+                SystemPrivileges.Add(new SystemPrivilegeItem
+                {
+                    Name = name,
+                    Description = description,
+                    IsGranted = isGranted,
+                    WithAdmin = withAdmin
+                });
+            }
+        }
     }
 }
+

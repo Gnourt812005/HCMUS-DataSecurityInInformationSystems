@@ -109,6 +109,21 @@
                 </Frame>
             </VerticalStackLayout>
 
+            <!-- SystemPrivilegePanel Example -->
+            <VerticalStackLayout Spacing="10">
+                <Label Text="5. SystemPrivilegePanel Component"
+                       FontSize="20"
+                       FontAttributes="Bold"
+                       TextColor="White"/>
+                <Label Text="Used for managing system-level privileges (CREATE TABLE, DROP USER, etc.)"
+                       FontSize="12"
+                       TextColor="#999"/>
+                
+                <components:SystemPrivilegePanel 
+                    SystemPrivileges="{Binding SystemPrivileges}"
+                    HeightRequest="500"/>
+            </VerticalStackLayout>
+
             <!-- Usage Instructions -->
             <Frame BackgroundColor="#0066cc"
                    Padding="15"
@@ -129,8 +144,10 @@
                                 <Span Text="3. ColumnLevelPermissions: "/><Span Text="Shows when SELECT/UPDATE is checked"/>
                                 <Span Text="&#10;"/>
                                 <Span Text="4. PrivilegeManagementPanel: "/><Span Text="Complete privilege management (combines all above)"/>
+                                <Span Text="&#10;"/>
+                                <Span Text="5. SystemPrivilegePanel: "/><Span Text="Manage system privileges with WITH ADMIN option"/>
                                 <Span Text="&#10;&#10;"/>
-                                <Span Text="✨ NEW: PrivilegeManagementPanel handles object selection, privilege assignment, and column-level permissions in one component!" FontAttributes="Bold"/>
+                                <Span Text="✨ NEW: SystemPrivilegePanel for system-level privilege management!" FontAttributes="Bold"/>
                                 <Span Text="&#10;&#10;"/>
                                 <Span Text="See COMPONENTS_GUIDE.md for code examples!" FontAttributes="Bold"/>
                             </FormattedString>
@@ -143,3 +160,4 @@
     </ScrollView>
 
 </ContentPage>
+
