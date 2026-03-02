@@ -874,9 +874,9 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         v_valid_priv VARCHAR2(128);
     BEGIN
         v_valid_grantee := DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
-        v_valid_priv := DBMS_ASSERT.SIMPLE_SQL_NAME(p_priv_name);
+        --v_valid_priv := DBMS_ASSERT.SIMPLE_SQL_NAME(p_priv_name);
         
-        v_sql := 'GRANT ' || v_valid_priv || ' TO ' || v_valid_grantee;
+        v_sql := 'GRANT ' || p_priv_name || ' TO ' || v_valid_grantee;
         
         IF p_with_admin = 1 THEN
             v_sql := v_sql || ' WITH ADMIN OPTION';
@@ -910,9 +910,9 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         v_valid_priv VARCHAR2(128);
     BEGIN
         v_valid_grantee := DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
-        v_valid_priv := DBMS_ASSERT.SIMPLE_SQL_NAME(p_priv_name);
+        -- v_valid_priv := DBMS_ASSERT.SIMPLE_SQL_NAME(p_priv_name);
         
-        EXECUTE IMMEDIATE 'REVOKE ' || v_valid_priv || ' FROM ' || v_valid_grantee;
+        EXECUTE IMMEDIATE 'REVOKE ' || p_priv_name || ' FROM ' || v_valid_grantee;
         
         p_status := 'SUCCESS';
         p_message := 'System privilege revoked successfully';
