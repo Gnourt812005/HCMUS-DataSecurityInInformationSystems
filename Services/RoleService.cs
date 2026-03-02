@@ -16,16 +16,19 @@ namespace oracle_access_control.Services
             System.Diagnostics.Debug.WriteLine("[RoleService] Instance created");
         }
 
-        public async Task<(List<Role> Roles, PaginationInfo Pagination)> GetRolesAsync(int page = 1, int pageSize = 20)
+        public async Task<(List<Role> Roles, PaginationInfo Pagination)> GetRolesAsync(
+            string? search = null,
+            int page = 1,
+            int pageSize = 20)
         {
             System.Diagnostics.Debug.WriteLine("==========================================");
-            System.Diagnostics.Debug.WriteLine($"[RoleService] GetRolesAsync called - Page: {page}, Size: {pageSize}");
+            System.Diagnostics.Debug.WriteLine($"[RoleService] GetRolesAsync called - Search: '{search}', Page: {page}, Size: {pageSize}");
             
             var connection = _oracleService.GetConnection();
             
             if (connection == null || connection.State != ConnectionState.Open)
             {
-                System.Diagnostics.Debug.WriteLine("[RoleService] ? ERROR: Database connection is not open!");
+                System.Diagnostics.Debug.WriteLine("[RoleService] ERROR: Database connection is not open!");
                 throw new InvalidOperationException("Database connection is not open");
             }
 
@@ -40,6 +43,7 @@ namespace oracle_access_control.Services
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
                 cursorParam.Direction = ParameterDirection.Output;
                 
+                cmd.Parameters.Add("p_search", OracleDbType.Varchar2).Value = (object?)search ?? DBNull.Value;
                 cmd.Parameters.Add("p_page", OracleDbType.Int32).Value = page;
                 cmd.Parameters.Add("p_size", OracleDbType.Int32).Value = pageSize;
 
@@ -77,22 +81,22 @@ namespace oracle_access_control.Services
 
                 pagination.TotalItems = totalCount;
                 
-                System.Diagnostics.Debug.WriteLine($"[RoleService] ? Fetched {roles.Count} roles");
+                System.Diagnostics.Debug.WriteLine($"[RoleService] Fetched {roles.Count} roles");
                 System.Diagnostics.Debug.WriteLine($"[RoleService] Pagination - Current: {pagination.CurrentPage}, Total Pages: {pagination.TotalPages}, Total Items: {pagination.TotalItems}");
                 System.Diagnostics.Debug.WriteLine("==========================================");
             }
             catch (OracleException ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[RoleService] ? Oracle Error: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[RoleService] Oracle Error: {ex.Message}");
                 throw new InvalidOperationException($"Failed to get roles: {ex.Message}", ex);
             }
 
             return (roles, pagination);
         }
 
-        public async Task<(List<string> AvailableUsers, List<string> AssignedUsers)> GetRoleDetailAsync(string? roleName = null)
+        public async Task<RoleInfo> GetRoleInfoAsync(string roleName)
         {
-            System.Diagnostics.Debug.WriteLine($"[RoleService] GetRoleDetailAsync called - Role: {roleName}");
+            System.Diagnostics.Debug.WriteLine($"[RoleService] GetRoleInfoAsync called - Role: {roleName}");
             
             var connection = _oracleService.GetConnection();
             
@@ -101,45 +105,67 @@ namespace oracle_access_control.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetRoleDetail", connection);
+                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetRoleInfo", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
-                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = (object?)roleName ?? DBNull.Value; ;
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
                 
-                var usersNoRoleParam = cmd.Parameters.Add("p_users_no_role", OracleDbType.RefCursor);
-                usersNoRoleParam.Direction = ParameterDirection.Output;
+                var infoParam = cmd.Parameters.Add("p_info", OracleDbType.RefCursor);
+                infoParam.Direction = ParameterDirection.Output;
                 
-                var roleUsersParam = cmd.Parameters.Add("p_role_users", OracleDbType.RefCursor);
-                roleUsersParam.Direction = ParameterDirection.Output;
+                var sysPrivsParam = cmd.Parameters.Add("p_sys_privs", OracleDbType.RefCursor);
+                sysPrivsParam.Direction = ParameterDirection.Output;
+                
+                var objPrivsParam = cmd.Parameters.Add("p_obj_privs", OracleDbType.RefCursor);
+                objPrivsParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
 
-                var availableUsers = new List<string>();
-                var assignedUsers = new List<string>();
+                var roleInfo = new RoleInfo();
 
-                // Read users without this role
-                using var usersNoRoleReader = ((OracleRefCursor)usersNoRoleParam.Value).GetDataReader();
-                while (await usersNoRoleReader.ReadAsync())
+                // Read basic info
+                using var infoReader = ((OracleRefCursor)infoParam.Value).GetDataReader();
+                if (await infoReader.ReadAsync())
                 {
-                    var username = usersNoRoleReader.GetString(0);
-                    availableUsers.Add(username);
+                    roleInfo.Role = infoReader.GetString(infoReader.GetOrdinal("role"));
+                    roleInfo.Created = infoReader.GetDateTime(infoReader.GetOrdinal("created"));
+                    roleInfo.HasPassword = infoReader.GetInt32(infoReader.GetOrdinal("has_password")) == 1;
+                    roleInfo.UserCount = infoReader.GetInt32(infoReader.GetOrdinal("user_count"));
+                    roleInfo.SysPrivCount = infoReader.GetInt32(infoReader.GetOrdinal("sys_priv_count"));
+                    roleInfo.ObjPrivCount = infoReader.GetInt32(infoReader.GetOrdinal("obj_priv_count"));
                 }
 
-                // Read users with this role
-                using var roleUsersReader = ((OracleRefCursor)roleUsersParam.Value).GetDataReader();
-                while (await roleUsersReader.ReadAsync())
+                // Read system privileges
+                using var sysPrivsReader = ((OracleRefCursor)sysPrivsParam.Value).GetDataReader();
+                while (await sysPrivsReader.ReadAsync())
                 {
-                    var username = roleUsersReader.GetString(0);
-                    assignedUsers.Add(username);
+                    roleInfo.SystemPrivileges.Add(new SystemPrivilege
+                    {
+                        Privilege = sysPrivsReader.GetString(sysPrivsReader.GetOrdinal("privilege")),
+                        AdminOption = sysPrivsReader.GetString(sysPrivsReader.GetOrdinal("admin_option"))
+                    });
                 }
 
-                System.Diagnostics.Debug.WriteLine($"[RoleService] ? Role detail retrieved for '{roleName}'");
-                return (availableUsers, assignedUsers);
+                // Read object privileges
+                using var objPrivsReader = ((OracleRefCursor)objPrivsParam.Value).GetDataReader();
+                while (await objPrivsReader.ReadAsync())
+                {
+                    roleInfo.ObjectPrivileges.Add(new ObjectPrivilege
+                    {
+                        Owner = objPrivsReader.GetString(objPrivsReader.GetOrdinal("owner")),
+                        TableName = objPrivsReader.GetString(objPrivsReader.GetOrdinal("table_name")),
+                        Privilege = objPrivsReader.GetString(objPrivsReader.GetOrdinal("privilege")),
+                        Grantable = objPrivsReader.GetString(objPrivsReader.GetOrdinal("grantable"))
+                    });
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[RoleService] Role info retrieved: {roleInfo.Role}, SysPrivs: {roleInfo.SysPrivCount}, ObjPrivs: {roleInfo.ObjPrivCount}");
+                return roleInfo;
             }
             catch (OracleException ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[RoleService] ? Failed to get role detail: {ex.Message}");
-                throw new InvalidOperationException($"Failed to get role detail for '{roleName}': {ex.Message}", ex);
+                System.Diagnostics.Debug.WriteLine($"[RoleService] Failed to get role info: {ex.Message}");
+                throw new InvalidOperationException($"Failed to get role info for '{roleName}': {ex.Message}", ex);
             }
         }
 

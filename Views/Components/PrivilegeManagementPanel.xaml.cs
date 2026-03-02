@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using oracle_access_control.Models;
 using oracle_access_control.Views.Components;
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 
 namespace oracle_access_control.Views.Components
 {
@@ -39,6 +40,35 @@ namespace oracle_access_control.Views.Components
 
         public static readonly BindableProperty GrantOptionPrivilegesProperty =
             BindableProperty.Create(nameof(GrantOptionPrivileges), typeof(ObservableCollection<PrivilegeItem>), typeof(PrivilegeManagementPanel), new ObservableCollection<PrivilegeItem>());
+
+        // NEW: Search and Pagination Properties
+        public static readonly BindableProperty ObjectSearchTextProperty =
+            BindableProperty.Create(nameof(ObjectSearchText), typeof(string), typeof(PrivilegeManagementPanel), string.Empty);
+
+        public static readonly BindableProperty SearchObjectsCommandProperty =
+            BindableProperty.Create(nameof(SearchObjectsCommand), typeof(ICommand), typeof(PrivilegeManagementPanel), null);
+
+        public static readonly BindableProperty ObjectsCurrentPageProperty =
+            BindableProperty.Create(nameof(ObjectsCurrentPage), typeof(int), typeof(PrivilegeManagementPanel), 1);
+
+        public static readonly BindableProperty ObjectsTotalPagesProperty =
+            BindableProperty.Create(nameof(ObjectsTotalPages), typeof(int), typeof(PrivilegeManagementPanel), 1);
+
+        public static readonly BindableProperty NextObjectsPageCommandProperty =
+            BindableProperty.Create(nameof(NextObjectsPageCommand), typeof(ICommand), typeof(PrivilegeManagementPanel), null);
+
+        public static readonly BindableProperty PreviousObjectsPageCommandProperty =
+            BindableProperty.Create(nameof(PreviousObjectsPageCommand), typeof(ICommand), typeof(PrivilegeManagementPanel), null);
+
+        // NEW: Filter Properties
+        public static readonly BindableProperty ObjectTypesProperty =
+            BindableProperty.Create(nameof(ObjectTypes), typeof(ObservableCollection<string>), typeof(PrivilegeManagementPanel), new ObservableCollection<string>());
+
+        public static readonly BindableProperty SelectedObjectTypeProperty =
+            BindableProperty.Create(nameof(SelectedObjectType), typeof(string), typeof(PrivilegeManagementPanel), "All Types");
+
+        public static readonly BindableProperty ShowSystemObjectsProperty =
+            BindableProperty.Create(nameof(ShowSystemObjects), typeof(bool), typeof(PrivilegeManagementPanel), false);
 
         private DatabaseObject? _selectedObject;
 
@@ -106,6 +136,62 @@ namespace oracle_access_control.Views.Components
         {
             get => (ObservableCollection<PrivilegeItem>)GetValue(GrantOptionPrivilegesProperty);
             set => SetValue(GrantOptionPrivilegesProperty, value);
+        }
+
+        // NEW: Search and Pagination Properties
+        public string ObjectSearchText
+        {
+            get => (string)GetValue(ObjectSearchTextProperty);
+            set => SetValue(ObjectSearchTextProperty, value);
+        }
+
+        public ICommand? SearchObjectsCommand
+        {
+            get => (ICommand?)GetValue(SearchObjectsCommandProperty);
+            set => SetValue(SearchObjectsCommandProperty, value);
+        }
+
+        public int ObjectsCurrentPage
+        {
+            get => (int)GetValue(ObjectsCurrentPageProperty);
+            set => SetValue(ObjectsCurrentPageProperty, value);
+        }
+
+        public int ObjectsTotalPages
+        {
+            get => (int)GetValue(ObjectsTotalPagesProperty);
+            set => SetValue(ObjectsTotalPagesProperty, value);
+        }
+
+        public ICommand? NextObjectsPageCommand
+        {
+            get => (ICommand?)GetValue(NextObjectsPageCommandProperty);
+            set => SetValue(NextObjectsPageCommandProperty, value);
+        }
+
+        public ICommand? PreviousObjectsPageCommand
+        {
+            get => (ICommand?)GetValue(PreviousObjectsPageCommandProperty);
+            set => SetValue(PreviousObjectsPageCommandProperty, value);
+        }
+
+        // NEW: Filter Properties
+        public ObservableCollection<string> ObjectTypes
+        {
+            get => (ObservableCollection<string>)GetValue(ObjectTypesProperty);
+            set => SetValue(ObjectTypesProperty, value);
+        }
+
+        public string SelectedObjectType
+        {
+            get => (string)GetValue(SelectedObjectTypeProperty);
+            set => SetValue(SelectedObjectTypeProperty, value);
+        }
+
+        public bool ShowSystemObjects
+        {
+            get => (bool)GetValue(ShowSystemObjectsProperty);
+            set => SetValue(ShowSystemObjectsProperty, value);
         }
 
         public PrivilegeManagementPanel()
@@ -184,3 +270,4 @@ namespace oracle_access_control.Views.Components
         }
     }
 }
+

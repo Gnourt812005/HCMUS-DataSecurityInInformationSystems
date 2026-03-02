@@ -19,6 +19,8 @@
         <!-- Header Section -->
         <components:PageHeaderView Grid.Row="0"
                                   Title="{Binding Title}"
+                                  SearchText="{Binding SearchText}"
+                                  SearchCommand="{Binding SearchCommand}"
                                   SearchPlaceholder="Search users..."
                                   CreateButtonText="Create New User"
                                   CreateCommand="{Binding GoToCreateUserCommand}"/>

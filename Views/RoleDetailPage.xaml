@@ -169,13 +169,13 @@
                         <Label Grid.Row="0" Grid.Column="1" Text="{Binding Role.CreatedFormatted}" FontSize="14" TextColor="White"/>
 
                         <Label Grid.Row="1" Grid.Column="0" Text="Users Granted:" FontSize="14" TextColor="#808080"/>
-                        <Label Grid.Row="1" Grid.Column="1" Text="{Binding Role.GrantedUsers}" FontSize="14" TextColor="White"/>
+                        <Label Grid.Row="1" Grid.Column="1" Text="{Binding CurrentRoleInfo.UserCount}" FontSize="14" TextColor="White"/>
 
                         <Label Grid.Row="2" Grid.Column="0" Text="System Privileges:" FontSize="14" TextColor="#808080"/>
-                        <Label Grid.Row="2" Grid.Column="1" Text="No Data" FontSize="14" TextColor="White"/>
+                        <Label Grid.Row="2" Grid.Column="1" Text="{Binding CurrentRoleInfo.SysPrivCount}" FontSize="14" TextColor="White"/>
 
                         <Label Grid.Row="3" Grid.Column="0" Text="Object Privileges:" FontSize="14" TextColor="#808080"/>
-                        <Label Grid.Row="3" Grid.Column="1" Text="No Data" FontSize="14" TextColor="White"/>
+                        <Label Grid.Row="3" Grid.Column="1" Text="{Binding CurrentRoleInfo.ObjPrivCount}" FontSize="14" TextColor="White"/>
 
                         <!-- Password Required CheckBox -->
                         <HorizontalStackLayout Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Spacing="10">
@@ -227,6 +227,15 @@
                         GrantOptionPrivileges="{Binding GrantOptionPrivileges}"
                         GrantCommand="{Binding GrantPrivilegesCommand}"
                         RevokeCommand="{Binding RevokePrivilegesCommand}"
+                        ObjectSearchText="{Binding ObjectSearchText, Mode=TwoWay}"
+                        SearchObjectsCommand="{Binding SearchObjectsCommand}"
+                        ObjectsCurrentPage="{Binding ObjectsCurrentPage}"
+                        ObjectsTotalPages="{Binding ObjectsTotalPages}"
+                        NextObjectsPageCommand="{Binding NextObjectsPageCommand}"
+                        PreviousObjectsPageCommand="{Binding PreviousObjectsPageCommand}"
+                        ObjectTypes="{Binding ObjectTypes}"
+                        SelectedObjectType="{Binding SelectedObjectType, Mode=TwoWay}"
+                        ShowSystemObjects="{Binding ShowSystemObjects, Mode=TwoWay}"
                         HeightRequest="500"/>
                 </VerticalStackLayout>
             </VerticalStackLayout>

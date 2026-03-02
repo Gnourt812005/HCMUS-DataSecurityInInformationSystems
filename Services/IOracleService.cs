@@ -8,5 +8,6 @@ namespace oracle_access_control.Services
         void InitializeConnection(OracleConnectionConfig config);
         Task<(bool Success, string Message)> TestConnectionAsync(OracleConnectionConfig config);
         OracleConnection? GetConnection();
+        void CloseConnection();
     }
 }

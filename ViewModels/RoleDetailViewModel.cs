@@ -11,12 +11,20 @@ namespace oracle_access_control.ViewModels
     public partial class RoleDetailViewModel : BaseViewModel
     {
         private readonly IRoleService _roleService;
+        private readonly IUserService _userService;
         private readonly IMetadataService _metadataService;
         private readonly IPrivilegeService _privilegeService;
         private bool _isLoading = false;
 
         [ObservableProperty]
         private Role? _role;
+
+        private RoleInfo? _currentRoleInfo;
+        public RoleInfo? CurrentRoleInfo
+        {
+            get => _currentRoleInfo;
+            set => SetProperty(ref _currentRoleInfo, value);
+        }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsGeneralTabActive), nameof(IsUsersTabActive), nameof(IsPrivilegesTabActive))]
@@ -55,6 +63,7 @@ namespace oracle_access_control.ViewModels
         [NotifyPropertyChangedFor(nameof(IsColumnPermissionsEnabled))]
         private DatabaseObject? _selectedDatabaseObject;
 
+        // WITH GRANT OPTION features 
         [ObservableProperty]
         private bool _hasAnyPrivilegesSelected;
 
@@ -63,6 +72,39 @@ namespace oracle_access_control.ViewModels
 
         [ObservableProperty]
         private ObservableCollection<PrivilegeItem> _grantOptionPrivileges = new();
+
+        // Pagination properties for database objects
+        [ObservableProperty]
+        private string _objectSearchText = string.Empty;
+
+        [ObservableProperty]
+        private int _objectsCurrentPage = 1;
+
+        [ObservableProperty]
+        private int _objectsTotalPages = 1;
+
+        // Filter properties for database objects 
+        [ObservableProperty]
+        private string _selectedObjectType = "All Types";
+
+        [ObservableProperty]
+        private ObservableCollection<string> _objectTypes = new()
+        {
+            "All Types",
+            "TABLE",
+            "VIEW",
+            "MATERIALIZED VIEW",
+            "SEQUENCE",
+            "PROCEDURE",
+            "FUNCTION",
+            "PACKAGE"
+        };
+
+        [ObservableProperty]
+        private bool _showSystemObjects = false;
+
+        // Dictionary: Key = ObjectName, Value = (Privileges, Columns, IsColumnLevel)
+        private Dictionary<string, (List<string> Privileges, List<string> Columns, bool IsColumnLevel)> _pendingGrants = new();
 
         private Dictionary<string, List<string>> _existingPrivileges = new();
 
@@ -96,9 +138,10 @@ namespace oracle_access_control.ViewModels
             return result;
         }
 
-        public RoleDetailViewModel(IRoleService roleService, IMetadataService metadataService, IPrivilegeService privilegeService)
+        public RoleDetailViewModel(IRoleService roleService, IUserService userService, IMetadataService metadataService, IPrivilegeService privilegeService)
         {
             _roleService = roleService;
+            _userService = userService;
             _metadataService = metadataService;
             _privilegeService = privilegeService;
 
@@ -149,6 +192,7 @@ namespace oracle_access_control.ViewModels
                 IsBusy = true;
                 _isLoading = true;
 
+                await LoadRoleInfoAsync();
                 await LoadUsersDataAsync();
                 await LoadPrivilegesData();
                 await LoadCurrentPrivilegesAsync();
@@ -439,24 +483,64 @@ namespace oracle_access_control.ViewModels
         // DATA LOADING
         // =============================================================================
 
+        private async Task LoadRoleInfoAsync()
+        {
+            if (Role == null) return;
+
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] LoadRoleInfoAsync called for role: {Role.Name}");
+                
+                CurrentRoleInfo = await _roleService.GetRoleInfoAsync(Role.Name);
+                
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Role info loaded: SysPrivs={CurrentRoleInfo.SysPrivCount}, ObjPrivs={CurrentRoleInfo.ObjPrivCount}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Failed to load role info: {ex.Message}");
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load role info: {ex.Message}", "OK");
+            }
+        }
+
         private async Task LoadUsersDataAsync()
         {
             if (Role == null) return;
 
             try
             {
-                var (availableUsers, assignedUsers) = await _roleService.GetRoleDetailAsync(Role.Name);
+                // Load ALL users
+                var (allUsers, _) = await _userService.GetUsersAsync(
+                    search: null,
+                    roleName: null,
+                    page: 1,
+                    pageSize: 1000
+                );
+
+                // Load users WITH this role
+                var (assignedUsers, _) = await _userService.GetUsersAsync(
+                    search: null,
+                    roleName: Role.Name,
+                    page: 1,
+                    pageSize: 1000
+                );
+
+                // Calculate available users (all - assigned)
+                var assignedUsernames = assignedUsers.Select(u => u.Username).ToHashSet();
+                var availableUsernames = allUsers
+                    .Where(u => !assignedUsernames.Contains(u.Username))
+                    .Select(u => u.Username)
+                    .ToList();
 
                 AvailableUsers.Clear();
-                foreach (var user in availableUsers)
+                foreach (var username in availableUsernames)
                 {
-                    AvailableUsers.Add(user);
+                    AvailableUsers.Add(username);
                 }
 
                 AssignedUsers.Clear();
                 foreach (var user in assignedUsers)
                 {
-                    AssignedUsers.Add(user);
+                    AssignedUsers.Add(user.Username);
                 }
             }
             catch (Exception ex)
@@ -469,10 +553,23 @@ namespace oracle_access_control.ViewModels
         {
             try
             {
-                var dbObjects = await _metadataService.GetAllDatabaseObjectsAsync();
+                // Determine object type filter (null if "All Types" selected)
+                string? typeFilter = SelectedObjectType == "All Types" ? null : SelectedObjectType;
+                
+                // Determine scope ("USER" or "ALL")
+                string scope = ShowSystemObjects ? "ALL" : "USER";
+                
+                // Load database objects with pagination and filters
+                var (objects, pagination) = await _metadataService.GetAllDatabaseObjectsAsync(
+                    ObjectSearchText,
+                    typeFilter,
+                    scope,
+                    ObjectsCurrentPage,
+                    50
+                );
 
                 DatabaseObjects.Clear();
-                foreach (var obj in dbObjects)
+                foreach (var obj in objects)
                 {
                     obj.PropertyChanged += (s, e) =>
                     {
@@ -488,6 +585,11 @@ namespace oracle_access_control.ViewModels
 
                     DatabaseObjects.Add(obj);
                 }
+
+                // UPDATE PAGINATION PROPERTIES ← THIS IS THE FIX!
+                ObjectsTotalPages = pagination.TotalPages;
+                
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Updated pagination: Page {ObjectsCurrentPage}/{ObjectsTotalPages} (Type: {typeFilter ?? "All"}, Scope: {scope})");
 
                 Privileges = new ObservableCollection<PrivilegeItem>
                 {
@@ -643,6 +745,55 @@ namespace oracle_access_control.ViewModels
         }
 
         // =============================================================================
+        // PAGINATION COMMANDS FOR DATABASE OBJECTS
+        // =============================================================================
+        
+        [RelayCommand]
+        private async Task SearchObjectsAsync()
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] SearchObjects called with: '{ObjectSearchText}'");
+            ObjectsCurrentPage = 1; // Reset to page 1 when searching
+            await LoadPrivilegesData();
+        }
+
+        [RelayCommand]
+        private async Task NextObjectsPageAsync()
+        {
+            if (ObjectsCurrentPage < ObjectsTotalPages)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] NextPage: {ObjectsCurrentPage} → {ObjectsCurrentPage + 1}");
+                ObjectsCurrentPage++;
+                await LoadPrivilegesData();
+            }
+        }
+
+        [RelayCommand]
+        private async Task PreviousObjectsPageAsync()
+        {
+            if (ObjectsCurrentPage > 1)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] PreviousPage: {ObjectsCurrentPage} → {ObjectsCurrentPage - 1}");
+                ObjectsCurrentPage--;
+                await LoadPrivilegesData();
+            }
+        }
+
+        // Property changed handlers for filters
+        partial void OnSelectedObjectTypeChanged(string value)
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Object type filter changed to: {value}");
+            ObjectsCurrentPage = 1; // Reset to page 1
+            _ = LoadPrivilegesData();
+        }
+
+        partial void OnShowSystemObjectsChanged(bool value)
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Show system objects changed to: {value}");
+            ObjectsCurrentPage = 1; // Reset to page 1
+            _ = LoadPrivilegesData();
+        }
+
+        // =============================================================================
         // PASSWORD MANAGEMENT
         // =============================================================================
 
@@ -725,10 +876,17 @@ namespace oracle_access_control.ViewModels
             int grantCount = 0;
             int revokeCount = 0;
 
-            var (availableUsersFromDb, assignedUsersFromDb) = await _roleService.GetRoleDetailAsync(Role.Name);
+            // Load current assigned users from DB
+            var (assignedUsersFromDb, _) = await _userService.GetUsersAsync(
+                search: null,
+                roleName: Role.Name,
+                page: 1,
+                pageSize: 1000
+            );
+            var assignedUsernamesFromDb = assignedUsersFromDb.Select(u => u.Username).ToList();
 
-            var usersToGrant = AssignedUsers.Except(assignedUsersFromDb).ToList();
-            var usersToRevoke = assignedUsersFromDb.Except(AssignedUsers).ToList();
+            var usersToGrant = AssignedUsers.Except(assignedUsernamesFromDb).ToList();
+            var usersToRevoke = assignedUsernamesFromDb.Except(AssignedUsers).ToList();
 
             foreach (var username in usersToGrant)
             {

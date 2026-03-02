@@ -4,7 +4,11 @@ namespace oracle_access_control.Models
     {
         Table,
         View,
+        MaterializedView,
+        Sequence,
         Function,
-        Procedure
+        Procedure,
+        Package
     }
 }
+

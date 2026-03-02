@@ -15,6 +15,9 @@ namespace oracle_access_control.ViewModels
         private ObservableCollection<Role> roles = new();
 
         [ObservableProperty]
+        private string searchText = string.Empty;
+
+        [ObservableProperty]
         private int currentPage = 1;
 
         [ObservableProperty]
@@ -31,6 +34,14 @@ namespace oracle_access_control.ViewModels
             _roleService = roleService;
             Title = "Role Management";
             System.Diagnostics.Debug.WriteLine("[RolesViewModel] Instance created");
+        }
+
+        [RelayCommand]
+        private async Task SearchAsync()
+        {
+            System.Diagnostics.Debug.WriteLine($"[RolesViewModel] SearchAsync called with: '{SearchText}'");
+            CurrentPage = 1; // Reset to first page
+            await LoadRolesAsync();
         }
 
         [RelayCommand]
@@ -52,7 +63,11 @@ namespace oracle_access_control.ViewModels
                 System.Diagnostics.Debug.WriteLine("[RolesViewModel] IsBusy = true");
 
                 System.Diagnostics.Debug.WriteLine("[RolesViewModel] Calling RoleService.GetRolesAsync...");
-                var (roles, pagination) = await _roleService.GetRolesAsync(CurrentPage, PageSize);
+                var (roles, pagination) = await _roleService.GetRolesAsync(
+                    search: string.IsNullOrWhiteSpace(SearchText) ? null : SearchText,
+                    page: CurrentPage,
+                    pageSize: PageSize
+                );
 
                 System.Diagnostics.Debug.WriteLine($"[RolesViewModel] ? Received {roles.Count} roles from service");
 

@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using oracle_access_control.Views;
 using oracle_access_control.ViewModels;
+using oracle_access_control.Services;
 
 namespace oracle_access_control
 {
@@ -43,9 +44,18 @@ namespace oracle_access_control
 
         private async void OnLogoutClicked(object sender, EventArgs e)
         {
+            System.Diagnostics.Debug.WriteLine("[AppShell] Logout clicked");
+            
             var serviceProvider = Application.Current!.Handler!.MauiContext!.Services;
+            
+            //  Close Oracle connection before logout
+            var oracleService = serviceProvider.GetRequiredService<IOracleService>();
+            oracleService.CloseConnection();
+            
             var loginViewModel = serviceProvider.GetRequiredService<LoginViewModel>();
             Application.Current.MainPage = new LoginPage(loginViewModel);
+            
+            System.Diagnostics.Debug.WriteLine("[AppShell] ✅ Logged out and returned to LoginPage");
         }
     }
 }

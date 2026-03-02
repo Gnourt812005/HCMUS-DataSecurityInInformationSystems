@@ -45,13 +45,30 @@ namespace oracle_access_control.Models
         // Helper properties
         public string Icon => Type switch
         {
-            DatabaseObjectType.Table => "??",
-            DatabaseObjectType.View => "??",
-            DatabaseObjectType.Function => "??",
-            DatabaseObjectType.Procedure => "??",
-            _ => "??"
+            DatabaseObjectType.Table => "TB",           // Table
+            DatabaseObjectType.View => "VW",            // View
+            DatabaseObjectType.MaterializedView => "MV", // Materialized View
+            DatabaseObjectType.Sequence => "SQ",         // Sequence
+            DatabaseObjectType.Function => "FN",         // Function
+            DatabaseObjectType.Procedure => "PD",        // Procedure
+            DatabaseObjectType.Package => "PK",          // Package
+            _ => "A"
         };
 
-        public bool IsExecutable => Type == DatabaseObjectType.Function || Type == DatabaseObjectType.Procedure;
+        public string TypeDisplayName => Type switch
+        {
+            DatabaseObjectType.Table => "Table",
+            DatabaseObjectType.View => "View",
+            DatabaseObjectType.MaterializedView => "Materialized View",
+            DatabaseObjectType.Sequence => "Sequence",
+            DatabaseObjectType.Function => "Function",
+            DatabaseObjectType.Procedure => "Procedure",
+            DatabaseObjectType.Package => "Package",
+            _ => "Unknown"
+        };
+
+        public bool IsExecutable => Type == DatabaseObjectType.Function 
+                                  || Type == DatabaseObjectType.Procedure 
+                                  || Type == DatabaseObjectType.Package;
     }
 }
