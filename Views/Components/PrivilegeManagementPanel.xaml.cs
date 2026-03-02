@@ -14,8 +14,8 @@ namespace oracle_access_control.Views.Components
         public static readonly BindableProperty PrivilegesProperty =
             BindableProperty.Create(nameof(Privileges), typeof(ObservableCollection<PrivilegeItem>), typeof(PrivilegeManagementPanel), new ObservableCollection<PrivilegeItem>(), propertyChanged: OnPrivilegesChanged);
 
-        public static readonly BindableProperty CurrentPrivilegesProperty =
-            BindableProperty.Create(nameof(CurrentPrivileges), typeof(ObservableCollection<string>), typeof(PrivilegeManagementPanel), new ObservableCollection<string>());
+        public static readonly BindableProperty DisplayPrivilegesProperty =
+            BindableProperty.Create(nameof(DisplayPrivileges), typeof(ObservableCollection<string>), typeof(PrivilegeManagementPanel), new ObservableCollection<string>());
 
         public static readonly BindableProperty CurrentColumnsProperty =
             BindableProperty.Create(nameof(CurrentColumns), typeof(ObservableCollection<ColumnItem>), typeof(PrivilegeManagementPanel), new ObservableCollection<ColumnItem>());
@@ -84,10 +84,10 @@ namespace oracle_access_control.Views.Components
             set => SetValue(PrivilegesProperty, value);
         }
 
-        public ObservableCollection<string> CurrentPrivileges
+        public ObservableCollection<string> DisplayPrivileges
         {
-            get => (ObservableCollection<string>)GetValue(CurrentPrivilegesProperty);
-            set => SetValue(CurrentPrivilegesProperty, value);
+            get => (ObservableCollection<string>)GetValue(DisplayPrivilegesProperty);
+            set => SetValue(DisplayPrivilegesProperty, value);
         }
 
         public ObservableCollection<ColumnItem> CurrentColumns
