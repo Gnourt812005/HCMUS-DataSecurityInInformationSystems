@@ -19,6 +19,8 @@
         <!-- Header Section -->
         <components:PageHeaderView Grid.Row="0"
                                   Title="Role Management"
+                                  SearchText="{Binding SearchText}"
+                                  SearchCommand="{Binding SearchCommand}"
                                   SearchPlaceholder="Search roles..."
                                   CreateButtonText="Create New Role"
                                   CreateCommand="{Binding GoToCreateRoleCommand}">

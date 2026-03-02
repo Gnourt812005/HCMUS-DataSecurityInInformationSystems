@@ -18,6 +18,9 @@ namespace oracle_access_control.ViewModels
         private ObservableCollection<User> users = new();
 
         [ObservableProperty]
+        private string searchText = string.Empty;
+
+        [ObservableProperty]
         private int currentPage = 1;
 
         [ObservableProperty]
@@ -46,6 +49,14 @@ namespace oracle_access_control.ViewModels
         }
 
         [RelayCommand]
+        private async Task SearchAsync()
+        {
+            System.Diagnostics.Debug.WriteLine($"[UsersViewModel] SearchAsync called with: '{SearchText}'");
+            CurrentPage = 1; // Reset to first page
+            await LoadUsersAsync();
+        }
+
+        [RelayCommand]
         private async Task LoadUsersAsync()
         {
             System.Diagnostics.Debug.WriteLine("==========================================");
@@ -64,7 +75,12 @@ namespace oracle_access_control.ViewModels
                 System.Diagnostics.Debug.WriteLine("[UsersViewModel] IsBusy = true");
 
                 System.Diagnostics.Debug.WriteLine("[UsersViewModel] Calling UserService.GetUsersAsync...");
-                var (users, pagination) = await _userService.GetUsersAsync(CurrentPage, PageSize);
+                var (users, pagination) = await _userService.GetUsersAsync(
+                    search: string.IsNullOrWhiteSpace(SearchText) ? null : SearchText,
+                    roleName: null,
+                    page: CurrentPage,
+                    pageSize: PageSize
+                );
 
                 System.Diagnostics.Debug.WriteLine($"[UsersViewModel] Received {users.Count} users from service");
 

@@ -15,16 +15,20 @@ namespace oracle_access_control.Services
             System.Diagnostics.Debug.WriteLine("[UserService] Instance created");
         }
 
-        public async Task<(List<User> Users, PaginationInfo Pagination)> GetUsersAsync(int page = 1, int pageSize = 20)
+        public async Task<(List<User> Users, PaginationInfo Pagination)> GetUsersAsync(
+            string? search = null,
+            string? roleName = null,
+            int page = 1,
+            int pageSize = 20)
         {
             System.Diagnostics.Debug.WriteLine("==========================================");
-            System.Diagnostics.Debug.WriteLine($"[UserService] GetUsersAsync called - Page: {page}, Size: {pageSize}");
+            System.Diagnostics.Debug.WriteLine($"[UserService] GetUsersAsync called - Search: '{search}', Role: '{roleName}', Page: {page}, Size: {pageSize}");
             
             var connection = _oracleService.GetConnection();
             
             if (connection == null || connection.State != ConnectionState.Open)
             {
-                System.Diagnostics.Debug.WriteLine("[UserService] ? ERROR: Database connection is not open!");
+                System.Diagnostics.Debug.WriteLine("[UserService] ERROR: Database connection is not open!");
                 throw new InvalidOperationException("Database connection is not open");
             }
 
@@ -39,6 +43,8 @@ namespace oracle_access_control.Services
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
                 cursorParam.Direction = ParameterDirection.Output;
                 
+                cmd.Parameters.Add("p_search", OracleDbType.Varchar2).Value = (object?)search ?? DBNull.Value;
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = (object?)roleName ?? DBNull.Value;
                 cmd.Parameters.Add("p_page", OracleDbType.Int32).Value = page;
                 cmd.Parameters.Add("p_size", OracleDbType.Int32).Value = pageSize;
 
@@ -77,13 +83,13 @@ namespace oracle_access_control.Services
 
                 pagination.TotalItems = totalCount;
                 
-                System.Diagnostics.Debug.WriteLine($"[UserService] ? Fetched {users.Count} users");
+                System.Diagnostics.Debug.WriteLine($"[UserService] Fetched {users.Count} users");
                 System.Diagnostics.Debug.WriteLine($"[UserService] Pagination - Current: {pagination.CurrentPage}, Total Pages: {pagination.TotalPages}, Total Items: {pagination.TotalItems}");
                 System.Diagnostics.Debug.WriteLine("==========================================");
             }
             catch (OracleException ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[UserService] ? Oracle Error: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[UserService] Oracle Error: {ex.Message}");
                 throw new InvalidOperationException($"Failed to get users: {ex.Message}", ex);
             }
 

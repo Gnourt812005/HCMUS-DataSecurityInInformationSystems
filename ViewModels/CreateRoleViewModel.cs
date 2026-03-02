@@ -140,12 +140,18 @@ namespace oracle_access_control.ViewModels
         {
             try
             {
-                var (availableUsers, _) = await _roleService.GetRoleDetailAsync();
+                // Load all users (not filtered by role)
+                var (users, _) = await _userService.GetUsersAsync(
+                    search: null,
+                    roleName: null,
+                    page: 1,
+                    pageSize: 1000
+                );
 
                 AvailableUsers.Clear();
-                foreach (var user in availableUsers)
+                foreach (var user in users)
                 {
-                    AvailableUsers.Add(user);
+                    AvailableUsers.Add(user.Username);
                 }
             }
             catch (Exception ex)

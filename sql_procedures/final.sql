@@ -18,6 +18,8 @@ AS
     
     PROCEDURE sp_GetUsers(
         p_cursor OUT SYS_REFCURSOR,
+        p_search IN VARCHAR2 DEFAULT NULL,
+        p_role_name IN VARCHAR2 DEFAULT NULL,
         p_page IN NUMBER DEFAULT 1,
         p_size IN NUMBER DEFAULT 20
     );
@@ -54,14 +56,16 @@ AS
     
     PROCEDURE sp_GetRoles(
         p_cursor OUT SYS_REFCURSOR,
+        p_search IN VARCHAR2 DEFAULT NULL,
         p_page IN NUMBER DEFAULT 1,
         p_size IN NUMBER DEFAULT 20
     );
     
-    PROCEDURE sp_GetRoleDetail(
+    PROCEDURE sp_GetRoleInfo(
         p_role_name IN VARCHAR2,
-        p_users_no_role OUT SYS_REFCURSOR,
-        p_role_users OUT SYS_REFCURSOR
+        p_info OUT SYS_REFCURSOR,
+        p_sys_privs OUT SYS_REFCURSOR,
+        p_obj_privs OUT SYS_REFCURSOR
     );
     
     PROCEDURE sp_CreateRole(
@@ -176,45 +180,73 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     -- =============================================================================
     
     /**
-     * Get paginated list of database users
+     * Get paginated list of database users (with optional role filter)
      * @param p_cursor - Output cursor with user data
+     * @param p_search - Optional search term
+     * @param p_role_name - Optional role filter (NULL = all users, provided = users with that role)
      * @param p_page - Page number (1-based, default 1)
      * @param p_size - Number of records per page (default 20)
      */
     PROCEDURE sp_GetUsers(
         p_cursor OUT SYS_REFCURSOR,
+        p_search IN VARCHAR2 DEFAULT NULL,
+        p_role_name IN VARCHAR2 DEFAULT NULL,
         p_page IN NUMBER DEFAULT 1,
         p_size IN NUMBER DEFAULT 20
     ) AS
         v_offset NUMBER;
+        v_search_pattern VARCHAR2(200);
         v_error_msg VARCHAR2(4000);
     BEGIN
-        -- Calculate offset for pagination
         v_offset := (p_page - 1) * p_size;
         
-        -- Open cursor with paginated results
-        OPEN p_cursor FOR
-            SELECT * FROM (
-                SELECT 
-                    u.username,
-                    u.created,
-                    u.default_tablespace,
-                    u.profile,
-                    u.account_status,
-                    ROW_NUMBER() OVER (ORDER BY u.username) AS rn,
-                    COUNT(*) OVER () AS total_count
-                FROM dba_users u
-                WHERE u.oracle_maintained = 'N'  -- Exclude Oracle system users
-                   OR u.username IN (SELECT username FROM dba_users WHERE oracle_maintained = 'Y' AND username NOT IN ('SYS', 'SYSTEM', 'ANONYMOUS', 'DBSNMP'))
-            )
-            WHERE rn > v_offset AND rn <= (v_offset + p_size)
-            ORDER BY username;
+        IF p_search IS NOT NULL AND LENGTH(TRIM(p_search)) > 0 THEN
+            v_search_pattern := '%' || UPPER(TRIM(p_search)) || '%';
+        END IF;
+        
+        -- If role_name is provided, get users WITH that role
+        IF p_role_name IS NOT NULL THEN
+            OPEN p_cursor FOR
+                SELECT * FROM (
+                    SELECT 
+                        rp.grantee AS username,
+                        u.created,
+                        u.default_tablespace,
+                        u.profile,
+                        u.account_status,
+                        ROW_NUMBER() OVER (ORDER BY rp.grantee) AS rn,
+                        COUNT(*) OVER () AS total_count
+                    FROM dba_role_privs rp
+                    JOIN dba_users u ON rp.grantee = u.username
+                    WHERE rp.granted_role = p_role_name
+                      AND rp.grantee NOT IN ('SYS', 'SYSTEM')
+                      AND (v_search_pattern IS NULL OR UPPER(rp.grantee) LIKE v_search_pattern)
+                )
+                WHERE rn > v_offset AND rn <= (v_offset + p_size)
+                ORDER BY username;
+        ELSE
+            -- If role_name is NULL, get ALL users
+            OPEN p_cursor FOR
+                SELECT * FROM (
+                    SELECT 
+                        u.username,
+                        u.created,
+                        u.default_tablespace,
+                        u.profile,
+                        u.account_status,
+                        ROW_NUMBER() OVER (ORDER BY u.username) AS rn,
+                        COUNT(*) OVER () AS total_count
+                    FROM dba_users u
+                    WHERE u.oracle_maintained = 'N'
+                      AND (v_search_pattern IS NULL OR UPPER(u.username) LIKE v_search_pattern)
+                )
+                WHERE rn > v_offset AND rn <= (v_offset + p_size)
+                ORDER BY username;
+        END IF;
             
     EXCEPTION
         WHEN OTHERS THEN
-            -- Capture error message into variable
             v_error_msg := SQLERRM;
-            -- Return error in cursor
             OPEN p_cursor FOR
                 SELECT 
                     'ERROR' AS status,
@@ -397,19 +429,27 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     /**
      * Get paginated list of database roles
      * @param p_cursor - Output cursor with role data
+     * @param p_search - Optional search term (searches role name)
      * @param p_page - Page number (1-based, default 1)
      * @param p_size - Number of records per page (default 20)
      */
     PROCEDURE sp_GetRoles(
         p_cursor OUT SYS_REFCURSOR,
+        p_search IN VARCHAR2 DEFAULT NULL,
         p_page IN NUMBER DEFAULT 1,
         p_size IN NUMBER DEFAULT 20
     ) AS
         v_offset NUMBER;
+        v_search_pattern VARCHAR2(200);
         v_error_msg VARCHAR2(4000);
     BEGIN
         -- Calculate offset for pagination
         v_offset := (p_page - 1) * p_size;
+        
+        -- Prepare search pattern if provided
+        IF p_search IS NOT NULL AND LENGTH(TRIM(p_search)) > 0 THEN
+            v_search_pattern := '%' || UPPER(TRIM(p_search)) || '%';
+        END IF;
         
         -- Open cursor with paginated results
         OPEN p_cursor FOR
@@ -431,6 +471,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                 JOIN sys.user$ u ON r.role = u.name
                 WHERE u.type# = 0  -- 0 = role, 1 = user
                   AND r.oracle_maintained = 'N'
+                  AND (v_search_pattern IS NULL OR UPPER(r.role) LIKE v_search_pattern)
             )
             WHERE rn > v_offset AND rn <= (v_offset + p_size)
             ORDER BY role;
@@ -448,36 +489,66 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     END sp_GetRoles;
     
     /**
-     * Get detailed information about a specific role
-     * @param p_role_name - Role name to query
-     * @param p_users_no_role - Cursor with users who don't have this role
-     * @param p_role_users - Cursor with users who have this role
+     * Get role information with privileges
+     * @param p_role_name - Role name
+     * @param p_info - Basic role info cursor
+     * @param p_sys_privs - System privileges cursor
+     * @param p_obj_privs - Object privileges cursor
      */
-    PROCEDURE sp_GetRoleDetail(
+    PROCEDURE sp_GetRoleInfo(
         p_role_name IN VARCHAR2,
-        p_users_no_role OUT SYS_REFCURSOR,
-        p_role_users OUT SYS_REFCURSOR
+        p_info OUT SYS_REFCURSOR,
+        p_sys_privs OUT SYS_REFCURSOR,
+        p_obj_privs OUT SYS_REFCURSOR
     ) AS
+        v_error_msg VARCHAR2(4000);
     BEGIN
-        -- Users who don't have any role
-        OPEN p_users_no_role FOR
-            SELECT username
-            FROM dba_users
-            WHERE oracle_maintained = 'N'
-              AND username NOT IN (SELECT grantee FROM dba_role_privs);
+        -- Basic role information
+        OPEN p_info FOR
+            SELECT 
+                r.role,
+                u.ctime AS created,
+                CASE WHEN r.password_required = 'YES' THEN 1 ELSE 0 END AS has_password,
+                (SELECT COUNT(DISTINCT grantee)
+                 FROM dba_role_privs
+                 WHERE granted_role = r.role
+                   AND grantee NOT IN ('SYS', 'SYSTEM')) AS user_count,
+                (SELECT COUNT(*)
+                 FROM dba_sys_privs
+                 WHERE grantee = r.role) AS sys_priv_count,
+                (SELECT COUNT(*)
+                 FROM dba_tab_privs
+                 WHERE grantee = r.role) AS obj_priv_count
+            FROM dba_roles r
+            JOIN sys.user$ u ON r.role = u.name
+            WHERE r.role = p_role_name
+              AND u.type# = 0;
         
-        -- Users who have this specific role
-        OPEN p_role_users FOR
-            SELECT grantee AS username
-            FROM dba_role_privs
-            WHERE granted_role = p_role_name
-              AND grantee NOT IN ('SYS', 'SYSTEM');
-              
+        -- System privileges
+        OPEN p_sys_privs FOR
+            SELECT privilege, admin_option
+            FROM dba_sys_privs
+            WHERE grantee = p_role_name
+            ORDER BY privilege;
+        
+        -- Object privileges
+        OPEN p_obj_privs FOR
+            SELECT 
+                owner,
+                table_name,
+                privilege,
+                grantable
+            FROM dba_tab_privs
+            WHERE grantee = p_role_name
+            ORDER BY owner, table_name, privilege;
+            
     EXCEPTION
         WHEN OTHERS THEN
-            OPEN p_users_no_role FOR SELECT NULL AS username FROM DUAL WHERE 1=0;
-            OPEN p_role_users FOR SELECT NULL AS username FROM DUAL WHERE 1=0;
-    END sp_GetRoleDetail;
+            v_error_msg := SQLERRM;
+            OPEN p_info FOR SELECT 'ERROR' AS status, v_error_msg AS error_message FROM DUAL;
+            OPEN p_sys_privs FOR SELECT NULL AS privilege FROM DUAL WHERE 1=0;
+            OPEN p_obj_privs FOR SELECT NULL AS privilege FROM DUAL WHERE 1=0;
+    END sp_GetRoleInfo;
     
     /**
      * Create a new database role
