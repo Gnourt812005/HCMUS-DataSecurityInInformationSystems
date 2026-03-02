@@ -55,6 +55,7 @@ namespace oracle_access_control.ViewModels
         [NotifyPropertyChangedFor(nameof(IsColumnPermissionsEnabled))]
         private DatabaseObject? _selectedDatabaseObject;
 
+        // WITH GRANT OPTION features 
         [ObservableProperty]
         private bool _hasAnyPrivilegesSelected;
 
@@ -63,6 +64,39 @@ namespace oracle_access_control.ViewModels
 
         [ObservableProperty]
         private ObservableCollection<PrivilegeItem> _grantOptionPrivileges = new();
+
+        // Pagination properties for database objects
+        [ObservableProperty]
+        private string _objectSearchText = string.Empty;
+
+        [ObservableProperty]
+        private int _objectsCurrentPage = 1;
+
+        [ObservableProperty]
+        private int _objectsTotalPages = 1;
+
+        // Filter properties for database objects 
+        [ObservableProperty]
+        private string _selectedObjectType = "All Types";
+
+        [ObservableProperty]
+        private ObservableCollection<string> _objectTypes = new()
+        {
+            "All Types",
+            "TABLE",
+            "VIEW",
+            "MATERIALIZED VIEW",
+            "SEQUENCE",
+            "PROCEDURE",
+            "FUNCTION",
+            "PACKAGE"
+        };
+
+        [ObservableProperty]
+        private bool _showSystemObjects = false;
+
+        // Dictionary: Key = ObjectName, Value = (Privileges, Columns, IsColumnLevel)
+        private Dictionary<string, (List<string> Privileges, List<string> Columns, bool IsColumnLevel)> _pendingGrants = new();
 
         private Dictionary<string, List<string>> _existingPrivileges = new();
 
@@ -469,10 +503,23 @@ namespace oracle_access_control.ViewModels
         {
             try
             {
-                var dbObjects = await _metadataService.GetAllDatabaseObjectsAsync();
+                // Determine object type filter (null if "All Types" selected)
+                string? typeFilter = SelectedObjectType == "All Types" ? null : SelectedObjectType;
+                
+                // Determine scope ("USER" or "ALL")
+                string scope = ShowSystemObjects ? "ALL" : "USER";
+                
+                // Load database objects with pagination and filters
+                var (objects, pagination) = await _metadataService.GetAllDatabaseObjectsAsync(
+                    ObjectSearchText,
+                    typeFilter,
+                    scope,
+                    ObjectsCurrentPage,
+                    50
+                );
 
                 DatabaseObjects.Clear();
-                foreach (var obj in dbObjects)
+                foreach (var obj in objects)
                 {
                     obj.PropertyChanged += (s, e) =>
                     {
@@ -488,6 +535,11 @@ namespace oracle_access_control.ViewModels
 
                     DatabaseObjects.Add(obj);
                 }
+
+                // UPDATE PAGINATION PROPERTIES ← THIS IS THE FIX!
+                ObjectsTotalPages = pagination.TotalPages;
+                
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Updated pagination: Page {ObjectsCurrentPage}/{ObjectsTotalPages} (Type: {typeFilter ?? "All"}, Scope: {scope})");
 
                 Privileges = new ObservableCollection<PrivilegeItem>
                 {
@@ -640,6 +692,55 @@ namespace oracle_access_control.ViewModels
             {
                 IsBusy = false;
             }
+        }
+
+        // =============================================================================
+        // PAGINATION COMMANDS FOR DATABASE OBJECTS
+        // =============================================================================
+        
+        [RelayCommand]
+        private async Task SearchObjectsAsync()
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] SearchObjects called with: '{ObjectSearchText}'");
+            ObjectsCurrentPage = 1; // Reset to page 1 when searching
+            await LoadPrivilegesData();
+        }
+
+        [RelayCommand]
+        private async Task NextObjectsPageAsync()
+        {
+            if (ObjectsCurrentPage < ObjectsTotalPages)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] NextPage: {ObjectsCurrentPage} → {ObjectsCurrentPage + 1}");
+                ObjectsCurrentPage++;
+                await LoadPrivilegesData();
+            }
+        }
+
+        [RelayCommand]
+        private async Task PreviousObjectsPageAsync()
+        {
+            if (ObjectsCurrentPage > 1)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] PreviousPage: {ObjectsCurrentPage} → {ObjectsCurrentPage - 1}");
+                ObjectsCurrentPage--;
+                await LoadPrivilegesData();
+            }
+        }
+
+        // Property changed handlers for filters
+        partial void OnSelectedObjectTypeChanged(string value)
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Object type filter changed to: {value}");
+            ObjectsCurrentPage = 1; // Reset to page 1
+            _ = LoadPrivilegesData();
+        }
+
+        partial void OnShowSystemObjectsChanged(bool value)
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Show system objects changed to: {value}");
+            ObjectsCurrentPage = 1; // Reset to page 1
+            _ = LoadPrivilegesData();
         }
 
         // =============================================================================

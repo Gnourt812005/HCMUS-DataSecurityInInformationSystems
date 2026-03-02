@@ -10,6 +10,7 @@ namespace oracle_access_control.ViewModels
     public partial class CreateRoleViewModel : BaseViewModel
     {
         private readonly IRoleService _roleService;
+        private readonly IUserService _userService;
         private readonly IMetadataService _metadataService;
         private readonly IPrivilegeService _privilegeService;
 
@@ -35,9 +36,10 @@ namespace oracle_access_control.ViewModels
         public bool IsGeneralTabActive => SelectedTab == "General";
         public bool IsUsersTabActive => SelectedTab == "Users";
 
-        public CreateRoleViewModel(IRoleService roleService, IMetadataService metadataService, IPrivilegeService privilegeService)
+        public CreateRoleViewModel(IRoleService roleService, IUserService userService, IMetadataService metadataService, IPrivilegeService privilegeService)
         {
             _roleService = roleService;
+            _userService = userService;
             _metadataService = metadataService;
             _privilegeService = privilegeService;
 

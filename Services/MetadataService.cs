@@ -15,9 +15,16 @@ namespace oracle_access_control.Services
             System.Diagnostics.Debug.WriteLine("[MetadataService] Instance created");
         }
 
-        public async Task<List<DatabaseObject>> GetAllDatabaseObjectsAsync()
+        public async Task<(List<DatabaseObject> Objects, PaginationInfo Pagination)> GetAllDatabaseObjectsAsync(
+            string? searchTerm = null,
+            string? objectType = null,
+            string scope = "USER",
+            int page = 1,
+            int pageSize = 50)
         {
-            System.Diagnostics.Debug.WriteLine("[MetadataService] GetAllDatabaseObjectsAsync called");
+            System.Diagnostics.Debug.WriteLine("==========================================");
+            System.Diagnostics.Debug.WriteLine($"[MetadataService] GetAllDatabaseObjectsAsync called");
+            System.Diagnostics.Debug.WriteLine($"[MetadataService] Search: '{searchTerm}', Type: '{objectType}', Scope: '{scope}', Page: {page}, Size: {pageSize}");
             
             var connection = _oracleService.GetConnection();
             
@@ -25,6 +32,7 @@ namespace oracle_access_control.Services
                 throw new InvalidOperationException("Database connection is not open");
 
             var objects = new List<DatabaseObject>();
+            var pagination = new PaginationInfo { CurrentPage = page, PageSize = pageSize };
 
             try
             {
@@ -33,39 +41,70 @@ namespace oracle_access_control.Services
 
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
                 cursorParam.Direction = ParameterDirection.Output;
+                
+                cmd.Parameters.Add("p_search", OracleDbType.Varchar2).Value = (object?)searchTerm ?? DBNull.Value;
+                cmd.Parameters.Add("p_object_type", OracleDbType.Varchar2).Value = (object?)objectType ?? DBNull.Value;
+                cmd.Parameters.Add("p_scope", OracleDbType.Varchar2).Value = scope;
+                cmd.Parameters.Add("p_page", OracleDbType.Int32).Value = page;
+                cmd.Parameters.Add("p_size", OracleDbType.Int32).Value = pageSize;
 
                 System.Diagnostics.Debug.WriteLine("[MetadataService] Executing PKG_USER_ROLE_MGMT.sp_GetAllObjects...");
                 await cmd.ExecuteNonQueryAsync();
 
                 using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
                 
-                int count = 0;
+                int totalCount = 0;
+                
                 while (await reader.ReadAsync())
                 {
-                    count++;
+                    // Extract total_count from first row
+                    if (totalCount == 0 && !reader.IsDBNull(reader.GetOrdinal("total_count")))
+                    {
+                        totalCount = reader.GetInt32(reader.GetOrdinal("total_count"));
+                        System.Diagnostics.Debug.WriteLine($"[MetadataService] Total objects matching criteria: {totalCount}");
+                    }
                     
-                    var owner = reader.GetString(0);
-                    var objectName = reader.GetString(1);
-                    var objectType = reader.GetString(2);
+                    var owner = reader.GetString(reader.GetOrdinal("owner"));
+                    var objectName = reader.GetString(reader.GetOrdinal("object_name"));
+                    var objectTypeStr = reader.GetString(reader.GetOrdinal("object_type"));
 
                     var obj = new DatabaseObject
                     {
                         Name = $"{owner}.{objectName}",
-                        Type = objectType == "TABLE" ? DatabaseObjectType.Table : DatabaseObjectType.View
+                        Type = ParseObjectType(objectTypeStr)
                     };
                     
                     objects.Add(obj);
                 }
                 
-                System.Diagnostics.Debug.WriteLine($"[MetadataService] ? Fetched {objects.Count} database objects");
+                pagination.TotalItems = totalCount;
+                
+                System.Diagnostics.Debug.WriteLine($"[MetadataService] Fetched {objects.Count} database objects");
+                System.Diagnostics.Debug.WriteLine($"[MetadataService] Pagination - Current: {pagination.CurrentPage}, Total Pages: {pagination.TotalPages}, Total Items: {pagination.TotalItems}");
+                System.Diagnostics.Debug.WriteLine("==========================================");
             }
             catch (OracleException ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[MetadataService] ? Failed to get objects: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[MetadataService] Failed to get objects: {ex.Message}");
                 throw new InvalidOperationException($"Failed to get database objects: {ex.Message}", ex);
             }
 
-            return objects;
+            return (objects, pagination);
+        }
+
+        private DatabaseObjectType ParseObjectType(string typeStr)
+        {
+            return typeStr switch
+            {
+                "TABLE" => DatabaseObjectType.Table,
+                "VIEW" => DatabaseObjectType.View,
+                "MATERIALIZED VIEW" => DatabaseObjectType.MaterializedView,
+                "SEQUENCE" => DatabaseObjectType.Sequence,
+                "PROCEDURE" => DatabaseObjectType.Procedure,
+                "FUNCTION" => DatabaseObjectType.Function,
+                "PACKAGE" => DatabaseObjectType.Package,
+                _ => DatabaseObjectType.Table
+            };
         }
 
         public async Task<List<TableColumn>> GetTableColumnsAsync(string tableName)

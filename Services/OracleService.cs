@@ -17,11 +17,23 @@ namespace oracle_access_control.Services
         public void InitializeConnection(OracleConnectionConfig config)
         {
             System.Diagnostics.Debug.WriteLine("[OracleService] InitializeConnection called");
+            System.Diagnostics.Debug.WriteLine($"[OracleService] Connecting as: {config.Username} (IsSysDba: {config.IsSysDba})");
             
-            if (_connection != null && _connection.State == ConnectionState.Open)
+            // close old connection before creating new one
+            if (_connection != null)
             {
-                System.Diagnostics.Debug.WriteLine("[OracleService] Connection already open, skipping initialization");
-                return;
+                System.Diagnostics.Debug.WriteLine($"[OracleService] Closing existing connection (User: {GetCurrentUser()})");
+                try
+                {
+                    if (_connection.State == ConnectionState.Open)
+                        _connection.Close();
+                    _connection.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[OracleService] Warning: Error closing old connection: {ex.Message}");
+                }
+                _connection = null;
             }
 
             var dbaMode = config.IsSysDba ? "DBA Privilege=SYSDBA;" : string.Empty;
@@ -30,7 +42,7 @@ namespace oracle_access_control.Services
             _connection = new OracleConnection(connectionString);
             _connection.Open();
             
-            System.Diagnostics.Debug.WriteLine($"[OracleService] ? Connection established. State: {_connection.State}");
+            System.Diagnostics.Debug.WriteLine($"[OracleService] ? New connection established. User: {GetCurrentUser()}, State: {_connection.State}");
         }
 
         /// <summary>
@@ -75,10 +87,61 @@ namespace oracle_access_control.Services
             
             if (_connection == null || _connection.State != ConnectionState.Open)
             {
-                System.Diagnostics.Debug.WriteLine("[OracleService] ?? WARNING: Connection is not open!");
+                System.Diagnostics.Debug.WriteLine("[OracleService] WARNING: Connection is not open!");
             }
             
             return _connection;
+        }
+
+        /// <summary>
+        /// Get current connected username for debugging
+        /// </summary>
+        private string GetCurrentUser()
+        {
+            try
+            {
+                if (_connection == null || _connection.State != ConnectionState.Open)
+                    return "N/A";
+
+                using var cmd = _connection.CreateCommand();
+                cmd.CommandText = "SELECT USER FROM DUAL";
+                var result = cmd.ExecuteScalar();
+                return result?.ToString() ?? "Unknown";
+            }
+            catch
+            {
+                return "Error";
+            }
+        }
+
+        /// <summary>
+        /// Close and dispose the current connection
+        /// </summary>
+        public void CloseConnection()
+        {
+            System.Diagnostics.Debug.WriteLine("[OracleService] CloseConnection called");
+            
+            if (_connection != null)
+            {
+                try
+                {
+                    if (_connection.State == ConnectionState.Open)
+                    {
+                        var user = GetCurrentUser();
+                        _connection.Close();
+                        System.Diagnostics.Debug.WriteLine($"[OracleService] ? Connection closed for user: {user}");
+                    }
+                    _connection.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[OracleService] Warning: Error closing connection: {ex.Message}");
+                }
+                finally
+                {
+                    _connection = null;
+                }
+            }
         }
     }
 }

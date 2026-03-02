@@ -227,6 +227,15 @@
                         GrantOptionPrivileges="{Binding GrantOptionPrivileges}"
                         GrantCommand="{Binding GrantPrivilegesCommand}"
                         RevokeCommand="{Binding RevokePrivilegesCommand}"
+                        ObjectSearchText="{Binding ObjectSearchText, Mode=TwoWay}"
+                        SearchObjectsCommand="{Binding SearchObjectsCommand}"
+                        ObjectsCurrentPage="{Binding ObjectsCurrentPage}"
+                        ObjectsTotalPages="{Binding ObjectsTotalPages}"
+                        NextObjectsPageCommand="{Binding NextObjectsPageCommand}"
+                        PreviousObjectsPageCommand="{Binding PreviousObjectsPageCommand}"
+                        ObjectTypes="{Binding ObjectTypes}"
+                        SelectedObjectType="{Binding SelectedObjectType, Mode=TwoWay}"
+                        ShowSystemObjects="{Binding ShowSystemObjects, Mode=TwoWay}"
                         HeightRequest="500"/>
                 </VerticalStackLayout>
             </VerticalStackLayout>

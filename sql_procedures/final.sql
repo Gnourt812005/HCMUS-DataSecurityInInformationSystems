@@ -145,7 +145,12 @@ AS
     -- ============= METADATA =============
     
     PROCEDURE sp_GetAllObjects(
-        p_cursor OUT SYS_REFCURSOR
+        p_cursor OUT SYS_REFCURSOR,
+        p_search IN VARCHAR2 DEFAULT NULL,
+        p_object_type IN VARCHAR2 DEFAULT NULL,
+        p_scope IN VARCHAR2 DEFAULT 'USER',
+        p_page IN NUMBER DEFAULT 1,
+        p_size IN NUMBER DEFAULT 50
     );
     
     PROCEDURE sp_GetColumns(
@@ -852,20 +857,69 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     -- =============================================================================
     
     /**
-     * Get all database objects (tables and views)
+     * Get paginated and searchable list of database objects
      * @param p_cursor - Output cursor with object data
+     * @param p_search - Optional search term (searches owner.object_name)
+     * @param p_object_type - Optional object type filter (TABLE, VIEW, etc.)
+     * @param p_scope - Scope filter: 'USER' = user objects only (oracle_maintained='N'), 'ALL' = include system
+     * @param p_page - Page number (1-based, default 1)
+     * @param p_size - Number of records per page (default 50)
      */
     PROCEDURE sp_GetAllObjects(
-        p_cursor OUT SYS_REFCURSOR
+        p_cursor OUT SYS_REFCURSOR,
+        p_search IN VARCHAR2 DEFAULT NULL,
+        p_object_type IN VARCHAR2 DEFAULT NULL,
+        p_scope IN VARCHAR2 DEFAULT 'USER',
+        p_page IN NUMBER DEFAULT 1,
+        p_size IN NUMBER DEFAULT 50
     ) AS
+        v_offset NUMBER;
+        v_search_pattern VARCHAR2(200);
         v_error_msg VARCHAR2(4000);
     BEGIN
+        -- Calculate offset for pagination
+        v_offset := (p_page - 1) * p_size;
+        
+        -- Prepare search pattern if provided
+        IF p_search IS NOT NULL AND LENGTH(TRIM(p_search)) > 0 THEN
+            v_search_pattern := '%' || UPPER(TRIM(p_search)) || '%';
+        END IF;
+        
+        -- Open cursor with paginated and searchable results
         OPEN p_cursor FOR
-            SELECT owner, object_name, object_type
-            FROM dba_objects
-            WHERE object_type IN ('TABLE', 'VIEW')
-              AND owner NOT IN ('SYS', 'SYSTEM', 'CTXSYS', 'MDSYS', 'OLAPSYS', 'WMSYS', 'XDB')
-            ORDER BY owner, object_name;
+            SELECT * FROM (
+                SELECT 
+                    owner,
+                    object_name,
+                    object_type,
+                    ROW_NUMBER() OVER (ORDER BY owner, object_type, object_name) AS rn,
+                    COUNT(*) OVER () AS total_count
+                FROM dba_objects
+                WHERE 
+                    -- Object Type Filter - Include all grantable types
+                    object_type IN (
+                        'TABLE', 'VIEW', 'MATERIALIZED VIEW',
+                        'SEQUENCE', 'PROCEDURE', 'FUNCTION', 'PACKAGE'
+                    )
+                    -- Apply specific type filter if provided
+                    AND (p_object_type IS NULL OR object_type = UPPER(p_object_type))
+                    
+                    -- Scope Filter - Use oracle_maintained column
+                    AND (
+                        (p_scope = 'USER' AND oracle_maintained = 'N')  -- User-created objects only
+                        OR (p_scope = 'ALL')                            -- All objects (user + system)
+                    )
+                    
+                    -- Search Filter
+                    AND (
+                        v_search_pattern IS NULL 
+                        OR UPPER(owner || '.' || object_name) LIKE v_search_pattern
+                        OR UPPER(object_name) LIKE v_search_pattern
+                        OR UPPER(owner) LIKE v_search_pattern
+                    )
+            )
+            WHERE rn > v_offset AND rn <= (v_offset + p_size)
+            ORDER BY owner, object_type, object_name;
             
     EXCEPTION
         WHEN OTHERS THEN
