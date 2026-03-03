@@ -1,5 +1,6 @@
 using Oracle.ManagedDataAccess.Client;
 using oracle_winform.Models;
+using oracle_winform.Types;
 using System.Data;
 
 namespace oracle_winform.Services

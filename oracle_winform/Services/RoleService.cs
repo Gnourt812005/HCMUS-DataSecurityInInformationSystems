@@ -1,6 +1,7 @@
 using Oracle.ManagedDataAccess.Client;
 using Oracle.ManagedDataAccess.Types;
 using oracle_winform.Models;
+using oracle_winform.Types;
 using System.Data;
 using System.Collections.ObjectModel;
 

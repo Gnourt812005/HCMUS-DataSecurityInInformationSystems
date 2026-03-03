@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace oracle_winform.Models
+namespace oracle_winform.Types
 {
     /// <summary>
     /// Wrapper class for grouping a privilege with its specific column selections.

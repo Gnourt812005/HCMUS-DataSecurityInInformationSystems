@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using oracle_winform.Models;
+using oracle_winform.Types;
 using oracle_winform.Services;
 using System.Collections.ObjectModel;
 
@@ -40,7 +40,6 @@ namespace oracle_winform.ViewModels
             System.Diagnostics.Debug.WriteLine("[UsersViewModel] Instance created");
         }
 
-        [RelayCommand]
         public async Task SearchAsync()
         {
             System.Diagnostics.Debug.WriteLine($"[UsersViewModel] SearchAsync called with: '{SearchText}'");
@@ -48,7 +47,6 @@ namespace oracle_winform.ViewModels
             await LoadUsersAsync();
         }
 
-        [RelayCommand]
         public async Task LoadUsersAsync()
         {
             System.Diagnostics.Debug.WriteLine($"[UsersViewModel] LoadUsersAsync - Page: {CurrentPage}, Size: {PageSize}");
@@ -88,7 +86,6 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        [RelayCommand]
         public async Task NextPageAsync()
         {
             if (CurrentPage < TotalPages)
@@ -98,7 +95,6 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        [RelayCommand]
         public async Task PreviousPageAsync()
         {
             if (CurrentPage > 1)
@@ -108,14 +104,12 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        [RelayCommand]
         public void GoToCreateUser()
         {
             System.Diagnostics.Debug.WriteLine("[UsersViewModel] CreateUserRequested event raised");
             CreateUserRequested?.Invoke(this, EventArgs.Empty);
         }
 
-        [RelayCommand]
         public void GoToUserDetail(User? user)
         {
             if (user == null)

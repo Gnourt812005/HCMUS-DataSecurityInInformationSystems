@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using oracle_winform.Models;
+using oracle_winform.Types;
 using oracle_winform.Services;
 using System.Collections.ObjectModel;
 
@@ -40,7 +40,6 @@ namespace oracle_winform.ViewModels
             System.Diagnostics.Debug.WriteLine("[RolesViewModel] Instance created");
         }
 
-        [RelayCommand]
         public async Task SearchAsync()
         {
             System.Diagnostics.Debug.WriteLine($"[RolesViewModel] SearchAsync called with: '{SearchText}'");
@@ -48,7 +47,6 @@ namespace oracle_winform.ViewModels
             await LoadRolesAsync();
         }
 
-        [RelayCommand]
         public async Task LoadRolesAsync()
         {
             System.Diagnostics.Debug.WriteLine("==========================================");
@@ -110,7 +108,6 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        [RelayCommand]
         public async Task NextPageAsync()
         {
             System.Diagnostics.Debug.WriteLine($"[RolesViewModel] NextPage clicked - Current: {CurrentPage}, Total: {TotalPages}");
@@ -127,7 +124,6 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        [RelayCommand]
         public async Task PreviousPageAsync()
         {
             System.Diagnostics.Debug.WriteLine($"[RolesViewModel] PreviousPage clicked - Current: {CurrentPage}");
@@ -144,14 +140,12 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        [RelayCommand]
         public void GoToCreateRole()
         {
             System.Diagnostics.Debug.WriteLine("[RolesViewModel] CreateRoleRequested event raised");
             CreateRoleRequested?.Invoke(this, EventArgs.Empty);
         }
 
-        [RelayCommand]
         public void GoToRoleDetail(Role? role)
         {
             if (role == null)

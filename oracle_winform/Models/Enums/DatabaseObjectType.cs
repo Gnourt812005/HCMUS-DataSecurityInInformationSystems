@@ -1,4 +1,4 @@
-namespace oracle_winform.Models
+namespace oracle_winform.Models.Enums
 {
     public enum DatabaseObjectType
     {

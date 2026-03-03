@@ -1,5 +1,6 @@
 using oracle_winform.ViewModels;
 using oracle_winform.Models;
+using oracle_winform.Types;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace oracle_winform.Forms

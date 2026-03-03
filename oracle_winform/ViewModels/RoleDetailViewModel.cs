@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using oracle_winform.Models;
+using oracle_winform.Models.Enums;
+using oracle_winform.Types;
 using oracle_winform.Services;
 using System.Collections.ObjectModel;
 

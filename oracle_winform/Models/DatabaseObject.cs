@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using System.Collections.ObjectModel;
+using oracle_winform.Models.Enums;
 
 namespace oracle_winform.Models
 {
@@ -8,7 +8,6 @@ namespace oracle_winform.Models
         private string _owner = string.Empty;
         private string _name = string.Empty;
         private DatabaseObjectType _type;
-        private ObservableCollection<ColumnItem> _columns = new();
         private bool _isSelected;
 
         public string Owner
@@ -34,12 +33,6 @@ namespace oracle_winform.Models
                     OnPropertyChanged(nameof(IsExecutable));
                 }
             }
-        }
-
-        public ObservableCollection<ColumnItem> Columns
-        {
-            get => _columns;
-            set => SetProperty(ref _columns, value);
         }
 
         public bool IsSelected

@@ -130,7 +130,7 @@ namespace oracle_winform.Components
             this.btnMoveRight.Location = new Point(220, 120);
             this.btnMoveRight.Name = "btnMoveRight";
             this.btnMoveRight.Size = new Size(60, 40);
-            this.btnMoveRight.Text = "?";
+            this.btnMoveRight.Text = "Assign";
             this.btnMoveRight.Click += BtnMoveRight_Click;
             
             // 
@@ -140,7 +140,7 @@ namespace oracle_winform.Components
             this.btnMoveLeft.Location = new Point(220, 170);
             this.btnMoveLeft.Name = "btnMoveLeft";
             this.btnMoveLeft.Size = new Size(60, 40);
-            this.btnMoveLeft.Text = "?";
+            this.btnMoveLeft.Text = "Revoke";
             this.btnMoveLeft.Click += BtnMoveLeft_Click;
             
             // 

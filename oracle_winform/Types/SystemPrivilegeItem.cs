@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace oracle_winform.Models
+namespace oracle_winform.Types
 {
     public partial class SystemPrivilegeItem : ObservableObject
     {

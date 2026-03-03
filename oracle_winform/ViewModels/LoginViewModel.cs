@@ -1,4 +1,5 @@
 using oracle_winform.Models;
+using oracle_winform.Types;
 using oracle_winform.Services;
 
 namespace oracle_winform.ViewModels
