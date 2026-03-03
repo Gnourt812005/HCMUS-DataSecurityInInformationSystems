@@ -1,0 +1,660 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using oracle_winform.Models;
+using oracle_winform.Services;
+using System.Collections.ObjectModel;
+
+namespace oracle_winform.ViewModels
+{
+    public partial class RoleDetailViewModel : BaseViewModel
+    {
+        private readonly IRoleService _roleService;
+        private readonly IUserService _userService;
+        private readonly IMetadataService _metadataService;
+        private readonly IPrivilegeService _privilegeService;
+        private bool _isLoading = false;
+
+        public event EventHandler<string>? ErrorOccurred;
+        public event EventHandler<string>? SuccessNotification;
+        public event EventHandler<string>? ValidationError;
+
+        [ObservableProperty]
+        private Role? _role;
+
+        [ObservableProperty]
+        private RoleInfo? _currentRoleInfo;
+
+        [ObservableProperty]
+        private string _password = string.Empty;
+
+        [ObservableProperty]
+        private bool _hasPassword = false;
+
+        [ObservableProperty]
+        private ObservableCollection<string> _availableUsers = new();
+
+        [ObservableProperty]
+        private ObservableCollection<string> _assignedUsers = new();
+
+        [ObservableProperty]
+        private ObservableCollection<DatabaseObject> _databaseObjects = new();
+
+        [ObservableProperty]
+        private ObservableCollection<PrivilegeItem> _privileges = new();
+
+        [ObservableProperty]
+        private ObservableCollection<ColumnItem> _currentColumns = new();
+
+        [ObservableProperty]
+        private ObservableCollection<ColumnPrivilegeGroup> _columnPrivilegeGroups = new();
+
+        [ObservableProperty]
+        private DatabaseObject? _selectedDatabaseObject;
+
+        [ObservableProperty]
+        private bool _hasAnyPrivilegesSelected;
+
+        [ObservableProperty]
+        private bool _showWithGrantOptions;
+
+        [ObservableProperty]
+        private ObservableCollection<PrivilegeItem> _grantOptionPrivileges = new();
+
+        [ObservableProperty]
+        private string _objectSearchText = string.Empty;
+
+        [ObservableProperty]
+        private int _objectsCurrentPage = 1;
+
+        [ObservableProperty]
+        private int _objectsTotalPages = 1;
+
+        [ObservableProperty]
+        private string _selectedObjectType = "All Types";
+
+        [ObservableProperty]
+        private ObservableCollection<string> _objectTypes = new()
+        {
+            "All Types", "TABLE", "VIEW", "MATERIALIZED VIEW",
+            "SEQUENCE", "PROCEDURE", "FUNCTION", "PACKAGE"
+        };
+
+        [ObservableProperty]
+        private bool _showSystemObjects = false;
+
+        [ObservableProperty]
+        private ObservableCollection<SystemPrivilegeItem> _systemPrivileges = new();
+
+        public bool IsColumnPermissionsEnabled =>
+            Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel) && SelectedDatabaseObject != null;
+
+        public RoleDetailViewModel(IRoleService roleService, IUserService userService, 
+            IMetadataService metadataService, IPrivilegeService privilegeService)
+        {
+            _roleService = roleService;
+            _userService = userService;
+            _metadataService = metadataService;
+            _privilegeService = privilegeService;
+            Title = "Role Details";
+        }
+
+        partial void OnRoleChanged(Role? value)
+        {
+            if (value != null)
+            {
+                Title = $"Role: {value.Name}";
+                HasPassword = value.HasPassword;
+            }
+        }
+
+        partial void OnSelectedDatabaseObjectChanged(DatabaseObject? value)
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] SelectedDatabaseObject changed to: {value?.Owner}.{value?.Name ?? "null"}");
+            
+            OnPropertyChanged(nameof(IsColumnPermissionsEnabled));
+
+            if (value != null)
+            {
+                // ? Update Privileges based on object type
+                var applicablePrivileges = GetPrivilegesForObjectType(value.Type);
+                Privileges.Clear();
+                foreach (var priv in applicablePrivileges)
+                {
+                    Privileges.Add(priv);
+                }
+                
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {Privileges.Count} privileges for {value.Type}");
+                
+                // Pass the fully qualified name (OWNER.TABLE_NAME)
+                string qualifiedName = string.IsNullOrEmpty(value.Owner) 
+                    ? value.Name 
+                    : $"{value.Owner}.{value.Name}";
+                
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loading columns for: {qualifiedName}");
+                _ = LoadTableColumnsAsync(qualifiedName);
+            }
+            else
+            {
+                Privileges.Clear();
+                CurrentColumns.Clear();
+                ColumnPrivilegeGroups.Clear();
+            }
+
+            foreach (var privilege in Privileges)
+            {
+                privilege.IsChecked = false;
+            }
+
+            UpdateColumnPrivilegeGroups();
+        }
+
+
+        partial void OnSelectedObjectTypeChanged(string value)
+        {
+            ObjectsCurrentPage = 1;
+        }
+
+        partial void OnShowSystemObjectsChanged(bool value)
+        {
+            ObjectsCurrentPage = 1;
+        }
+
+        partial void OnShowWithGrantOptionsChanged(bool value)
+        {
+            if (value) UpdateGrantOptionPrivileges();
+        }
+
+        public async Task LoadRoleDetailAsync()
+        {
+            if (Role == null || _isLoading) return;
+
+            try
+            {
+                IsBusy = true;
+                _isLoading = true;
+
+                await LoadRoleInfoAsync();
+                await LoadUsersDataAsync();
+                await LoadPrivilegesData();
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to load role details: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
+                _isLoading = false;
+            }
+        }
+
+        public async Task LoadUsersDataAsync()
+        {
+            if (Role == null) return;
+
+            try
+            {
+                var (allUsers, _) = await _userService.GetUsersAsync(null, null, 1, 1000);
+                var (assignedUsers, _) = await _userService.GetUsersAsync(null, Role.Name, 1, 1000);
+
+                var assignedUsernames = assignedUsers.Select(u => u.Username).ToHashSet();
+                var availableUsernames = allUsers.Where(u => !assignedUsernames.Contains(u.Username))
+                    .Select(u => u.Username).ToList();
+
+                AvailableUsers.Clear();
+                foreach (var username in availableUsernames)
+                {
+                    AvailableUsers.Add(username);
+                }
+
+                AssignedUsers.Clear();
+                foreach (var user in assignedUsers)
+                {
+                    AssignedUsers.Add(user.Username);
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to load users: {ex.Message}");
+            }
+        }
+
+        public async Task LoadPrivilegesData()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] LoadPrivilegesData - Page {ObjectsCurrentPage}, Type: {SelectedObjectType}, System: {ShowSystemObjects}");
+                
+                string? typeFilter = SelectedObjectType == "All Types" ? null : SelectedObjectType;
+                string scope = ShowSystemObjects ? "ALL" : "USER";
+
+                var (objects, pagination) = await _metadataService.GetAllDatabaseObjectsAsync(
+                    ObjectSearchText, typeFilter, scope, ObjectsCurrentPage, 50);
+
+                DatabaseObjects.Clear();
+                foreach (var obj in objects)
+                {
+                    obj.PropertyChanged += (s, e) =>
+                    {
+                        if (e.PropertyName == nameof(DatabaseObject.IsSelected) && obj.IsSelected)
+                        {
+                            foreach (var other in DatabaseObjects.Where(o => o != obj && o.IsSelected))
+                            {
+                                other.IsSelected = false;
+                            }
+                            SelectedDatabaseObject = obj;
+                        }
+                    };
+                    DatabaseObjects.Add(obj);
+                }
+
+                ObjectsTotalPages = pagination.TotalPages;
+                
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {objects.Count} objects, Page {ObjectsCurrentPage}/{ObjectsTotalPages}");
+
+                // ? Privileges will be set dynamically when an object is selected
+                // Don't initialize here - let OnSelectedDatabaseObjectChanged handle it
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to load privileges: {ex.Message}");
+            }
+        }
+        public async Task SaveAllChangesAsync()
+        {
+            if (Role == null) return;
+
+            try
+            {
+                IsBusy = true;
+
+                await HandlePasswordChangesAsync();
+                await SaveUserAssignmentsAsync();
+                await SaveSystemPrivilegesAsync();
+                await LoadRoleDetailAsync();
+
+                SuccessNotification?.Invoke(this, "Changes saved successfully");
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to save changes: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+        public async Task DropRoleAsync()
+        {
+            if (Role == null) return;
+
+            try
+            {
+                IsBusy = true;
+                await _roleService.DeleteRoleAsync(Role.Name);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public async Task GrantPrivilegesAsync(DatabaseObject dbObject, List<PrivilegeItem> privileges, bool withGrantOption)
+        {
+            if (Role == null) return;
+
+            try
+            {
+                IsBusy = true;
+                int grantCount = 0;
+
+                var selectedPrivileges = privileges.Select(p => p.Name).ToList();
+                var privilegesWithGrant = withGrantOption ? selectedPrivileges : new List<string>();
+
+                foreach (var privilege in selectedPrivileges)
+                {
+                    bool withGrant = privilegesWithGrant.Contains(privilege);
+                    await _privilegeService.GrantObjectPrivilegeAsync(Role.Name, dbObject.Name, privilege, withGrant);
+                    grantCount++;
+                }
+
+                await LoadRoleInfoAsync();
+                SuccessNotification?.Invoke(this, $"Granted {grantCount} privilege(s)");
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to grant privileges: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public async Task RevokePrivilegesAsync(DatabaseObject dbObject, List<PrivilegeItem> privileges)
+        {
+            if (Role == null) return;
+
+            try
+            {
+                IsBusy = true;
+                int revokeCount = 0;
+
+                foreach (var privilege in privileges)
+                {
+                    await _privilegeService.RevokeObjectPrivilegeAsync(Role.Name, dbObject.Name, privilege.Name);
+                    revokeCount++;
+                }
+
+                await LoadRoleInfoAsync();
+
+                foreach (var privilege in Privileges.Where(p => privileges.Any(pr => pr.Name == p.Name)))
+                {
+                    privilege.IsChecked = false;
+                }
+
+                SuccessNotification?.Invoke(this, $"Revoked {revokeCount} privilege(s)");
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to revoke privileges: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public async Task SaveSystemPrivilegesAsync()
+        {
+            if (Role == null) return;
+
+            try
+            {
+                IsBusy = true;
+                int grantCount = 0, revokeCount = 0;
+
+                var currentRoleInfo = await _roleService.GetRoleInfoAsync(Role.Name);
+                var currentGranted = currentRoleInfo.SystemPrivileges.Select(p => p.Privilege).ToHashSet();
+
+                foreach (var privilege in SystemPrivileges)
+                {
+                    bool wasGranted = currentGranted.Contains(privilege.Name);
+                    bool isGranted = privilege.IsGranted;
+
+                    if (isGranted && !wasGranted)
+                    {
+                        await _privilegeService.GrantSystemPrivilegeAsync(Role.Name, privilege.Name, privilege.WithAdmin);
+                        grantCount++;
+                    }
+                    else if (!isGranted && wasGranted)
+                    {
+                        await _privilegeService.RevokeSystemPrivilegeAsync(Role.Name, privilege.Name);
+                        revokeCount++;
+                    }
+                    else if (isGranted && wasGranted)
+                    {
+                        var current = currentRoleInfo.SystemPrivileges.First(p => p.Privilege == privilege.Name);
+                        bool currentWithAdmin = current.AdminOption == "YES";
+
+                        if (privilege.WithAdmin != currentWithAdmin)
+                        {
+                            await _privilegeService.RevokeSystemPrivilegeAsync(Role.Name, privilege.Name);
+                            await _privilegeService.GrantSystemPrivilegeAsync(Role.Name, privilege.Name, privilege.WithAdmin);
+                            grantCount++;
+                        }
+                    }
+                }
+
+                if (grantCount > 0 || revokeCount > 0)
+                {
+                    await LoadRoleInfoAsync();
+                    SuccessNotification?.Invoke(this, $"System privileges updated: +{grantCount}, -{revokeCount}");
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to save system privileges: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public async Task SaveUserAssignmentsAsync()
+        {
+            if (Role == null) return;
+
+            var (assignedUsersFromDb, _) = await _userService.GetUsersAsync(null, Role.Name, 1, 1000);
+            var assignedUsernamesFromDb = assignedUsersFromDb.Select(u => u.Username).ToList();
+
+            var usersToGrant = AssignedUsers.Except(assignedUsernamesFromDb).ToList();
+            var usersToRevoke = assignedUsernamesFromDb.Except(AssignedUsers).ToList();
+
+            foreach (var username in usersToGrant)
+            {
+                await _privilegeService.GrantRoleToUserAsync(username, Role.Name, false);
+            }
+
+            foreach (var username in usersToRevoke)
+            {
+                await _privilegeService.RevokeRoleFromUserAsync(username, Role.Name);
+            }
+        }
+
+        private async Task LoadRoleInfoAsync()
+        {
+            if (Role == null) return;
+
+            try
+            {
+                CurrentRoleInfo = await _roleService.GetRoleInfoAsync(Role.Name);
+                await LoadSystemPrivilegesAsync();
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to load role info: {ex.Message}");
+            }
+        }
+
+        private async Task LoadSystemPrivilegesAsync()
+        {
+            try
+            {
+                var privilegeList = new List<(string Name, string Description)>
+                {
+                    ("CREATE SESSION", "Connect to database"),
+                    ("CREATE TABLE", "Create tables"),
+                    ("CREATE VIEW", "Create views"),
+                    ("CREATE PROCEDURE", "Create procedures"),
+                    ("CREATE SEQUENCE", "Create sequences"),
+                    ("CREATE USER", "Create users"),
+                    ("ALTER USER", "Modify users"),
+                    ("DROP USER", "Drop users"),
+                    ("CREATE ROLE", "Create roles"),
+                    ("DROP ANY ROLE", "Drop any role"),
+                    ("GRANT ANY ROLE", "Grant any role"),
+                    ("CREATE ANY TABLE", "Create tables in any schema"),
+                    ("DROP ANY TABLE", "Drop any table"),
+                    ("SELECT ANY TABLE", "Query any table"),
+                    ("INSERT ANY TABLE", "Insert into any table"),
+                    ("UPDATE ANY TABLE", "Update any table"),
+                    ("DELETE ANY TABLE", "Delete from any table")
+                };
+
+                SystemPrivileges.Clear();
+                var grantedPrivileges = CurrentRoleInfo?.SystemPrivileges ?? new List<SystemPrivilege>();
+
+                foreach (var (name, description) in privilegeList)
+                {
+                    var granted = grantedPrivileges.FirstOrDefault(p => p.Privilege == name);
+                    SystemPrivileges.Add(new SystemPrivilegeItem
+                    {
+                        Name = name,
+                        Description = description,
+                        IsGranted = granted != null,
+                        WithAdmin = granted?.AdminOption == "YES"
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to load system privileges: {ex.Message}");
+            }
+        }
+
+        private void UpdateHasAnyPrivilegesSelected()
+        {
+            HasAnyPrivilegesSelected = Privileges?.Any(p => p.IsChecked) ?? false;
+        }
+
+        private void UpdateColumnPrivilegeGroups()
+        {
+            ColumnPrivilegeGroups.Clear();
+            if (Privileges == null || SelectedDatabaseObject == null) return;
+
+            var enabledPrivileges = Privileges.Where(p => p.IsChecked && p.SupportsColumnLevel).ToList();
+
+            foreach (var priv in enabledPrivileges)
+            {
+                ColumnPrivilegeGroups.Add(new ColumnPrivilegeGroup
+                {
+                    PrivilegeName = priv.Name,
+                    Columns = GetColumnsForPrivilege(priv.Name)
+                });
+            }
+        }
+
+        public ObservableCollection<ColumnItem> GetColumnsForPrivilege(string privilegeName)
+        {
+            var result = new ObservableCollection<ColumnItem>();
+            foreach (var column in CurrentColumns)
+            {
+                result.Add(new ColumnItem { Name = column.Name, IsChecked = false });
+            }
+            return result;
+        }
+
+        private void UpdateGrantOptionPrivileges()
+        {
+            GrantOptionPrivileges.Clear();
+            foreach (var priv in Privileges.Where(p => p.IsChecked))
+            {
+                GrantOptionPrivileges.Add(new PrivilegeItem { Name = priv.Name });
+            }
+        }
+
+        private async Task LoadTableColumnsAsync(string tableName)
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loading columns for: {tableName}");
+                
+                IsBusy = true;
+                var columns = await _metadataService.GetTableColumnsAsync(tableName);
+                
+                CurrentColumns.Clear();
+                foreach (var column in columns)
+                {
+                    CurrentColumns.Add(new ColumnItem { Name = column.Name });
+                }
+                
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {CurrentColumns.Count} columns");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Error loading columns: {ex.Message}");
+                ErrorOccurred?.Invoke(this, $"Failed to load columns: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private async Task<bool> HandlePasswordChangesAsync()
+        {
+            if (Role == null) return false;
+
+            try
+            {
+                if (HasPassword && !string.IsNullOrWhiteSpace(Password))
+                {
+                    if (!ValidatePassword(Password, out string validationError))
+                    {
+                        ValidationError?.Invoke(this, validationError);
+                        return false;
+                    }
+
+                    await _roleService.UpdateRolePasswordAsync(Role.Name, Password);
+                    Password = string.Empty;
+                    Role.HasPassword = true;
+                    return true;
+                }
+                else if (!HasPassword && Role.HasPassword)
+                {
+                    await _roleService.UpdateRolePasswordAsync(Role.Name, null);
+                    Role.HasPassword = false;
+                    return true;
+                }
+
+                return false;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Failed to update password: {ex.Message}", ex);
+            }
+        }
+
+        private bool ValidatePassword(string password, out string errorMessage)
+        {
+            errorMessage = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                errorMessage = "Password cannot be empty";
+                return false;
+            }
+
+            if (password.Length < 6)
+            {
+                errorMessage = "Password must be at least 6 characters";
+                return false;
+            }
+
+            return true;
+        }
+
+        private List<PrivilegeItem> GetPrivilegesForObjectType(DatabaseObjectType objectType)
+        {
+            return objectType switch
+            {
+                DatabaseObjectType.Table or DatabaseObjectType.View or DatabaseObjectType.MaterializedView => new()
+                {
+                    new() { Name = "SELECT", SupportsColumnLevel = true },
+                    new() { Name = "INSERT", SupportsColumnLevel = true },
+                    new() { Name = "UPDATE", SupportsColumnLevel = true },
+                    new() { Name = "DELETE" },
+                    new() { Name = "ALTER" },
+                    new() { Name = "INDEX" },
+                    new() { Name = "REFERENCES", SupportsColumnLevel = true }
+                },
+                DatabaseObjectType.Sequence => new()
+                {
+                    new() { Name = "SELECT" },
+                    new() { Name = "ALTER" }
+                },
+                DatabaseObjectType.Function or DatabaseObjectType.Procedure or DatabaseObjectType.Package => new()
+                {
+                    new() { Name = "EXECUTE" }
+                },
+                _ => new()
+            };
+        }
+    }
+}
+
