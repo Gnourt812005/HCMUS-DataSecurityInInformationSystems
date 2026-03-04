@@ -17,294 +17,315 @@ namespace oracle_winform.Forms
 
         private void InitializeComponent()
         {
-            this.pnlHeader = new Panel();
-            this.lblTitle = new Label();
-            this.btnSave = new Button();
-            this.btnDrop = new Button();
-            this.tabControl = new TabControl();
-            this.tabGeneral = new TabPage();
-            this.lblCreatedLabel = new Label();
-            this.lblCreatedValue = new Label();
-            this.lblUsersLabel = new Label();
-            this.lblUsersValue = new Label();
-            this.lblSysPrivsLabel = new Label();
-            this.lblSysPrivsValue = new Label();
-            this.lblObjPrivsLabel = new Label();
-            this.lblObjPrivsValue = new Label();
-            this.chkHasPassword = new CheckBox();
-            this.txtPassword = new TextBox();
-            this.tabUsers = new TabPage();
-            this.dualListBoxUsers = new Components.DualListBox();
-            this.tabObjectPrivileges = new TabPage();
-            this.privilegePanel = new Components.PrivilegeManagementPanel();
-            this.tabSystemPrivileges = new TabPage();
-            this.systemPrivilegePanel = new Components.SystemPrivilegePanel();
-            
-            this.pnlHeader.SuspendLayout();
-            this.tabControl.SuspendLayout();
-            this.tabGeneral.SuspendLayout();
-            this.tabUsers.SuspendLayout();
-            this.tabObjectPrivileges.SuspendLayout();
-            this.tabSystemPrivileges.SuspendLayout();
-            this.SuspendLayout();
-            
+            pnlHeader = new Panel();
+            btnBack = new Button();
+            lblTitle = new Label();
+            btnSave = new Button();
+            btnDrop = new Button();
+            tabControl = new TabControl();
+            tabGeneral = new TabPage();
+            lblCreatedLabel = new Label();
+            lblCreatedValue = new Label();
+            lblUsersLabel = new Label();
+            lblUsersValue = new Label();
+            lblSysPrivsLabel = new Label();
+            lblSysPrivsValue = new Label();
+            lblObjPrivsLabel = new Label();
+            lblObjPrivsValue = new Label();
+            chkHasPassword = new CheckBox();
+            txtPassword = new TextBox();
+            tabUsers = new TabPage();
+            dualListBoxUsers = new oracle_winform.Components.DualListBox();
+            tabObjectPrivileges = new TabPage();
+            privilegePanel = new oracle_winform.Components.PrivilegeManagementPanel();
+            tabSystemPrivileges = new TabPage();
+            systemPrivilegePanel = new oracle_winform.Components.SystemPrivilegePanel();
+            pnlHeader.SuspendLayout();
+            tabControl.SuspendLayout();
+            tabGeneral.SuspendLayout();
+            tabUsers.SuspendLayout();
+            tabObjectPrivileges.SuspendLayout();
+            tabSystemPrivileges.SuspendLayout();
+            SuspendLayout();
             // 
             // pnlHeader
             // 
-            this.pnlHeader.BackColor = Color.FromArgb(240, 240, 240);
-            this.pnlHeader.Controls.Add(this.lblTitle);
-            this.pnlHeader.Controls.Add(this.btnSave);
-            this.pnlHeader.Controls.Add(this.btnDrop);
-            this.pnlHeader.Dock = DockStyle.Top;
-            this.pnlHeader.Location = new Point(0, 0);
-            this.pnlHeader.Name = "pnlHeader";
-            this.pnlHeader.Size = new Size(1000, 60);
-            this.pnlHeader.TabIndex = 0;
-            
+            pnlHeader.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            pnlHeader.BackColor = Color.FromArgb(240, 240, 240);
+            pnlHeader.Controls.Add(btnBack);
+            pnlHeader.Controls.Add(lblTitle);
+            pnlHeader.Controls.Add(btnSave);
+            pnlHeader.Controls.Add(btnDrop);
+            pnlHeader.Location = new Point(0, 0);
+            pnlHeader.Name = "pnlHeader";
+            pnlHeader.Size = new Size(1000, 60);
+            pnlHeader.TabIndex = 0;
+            // 
+            // btnBack
+            // 
+            btnBack.BackColor = Color.FromArgb(108, 117, 125);
+            btnBack.FlatStyle = FlatStyle.Flat;
+            btnBack.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnBack.ForeColor = Color.White;
+            btnBack.Location = new Point(12, 13);
+            btnBack.Name = "btnBack";
+            btnBack.Size = new Size(65, 35);
+            btnBack.TabIndex = 9;
+            btnBack.Text = "Back";
+            btnBack.UseVisualStyleBackColor = false;
+            btnBack.Click += btnBack_Click;
             // 
             // lblTitle
             // 
-            this.lblTitle.AutoSize = true;
-            this.lblTitle.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
-            this.lblTitle.ForeColor = Color.Black;
-            this.lblTitle.Location = new Point(20, 15);
-            this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new Size(150, 30);
-            this.lblTitle.Text = "Role Details";
-            
+            lblTitle.AutoSize = true;
+            lblTitle.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+            lblTitle.ForeColor = Color.Black;
+            lblTitle.Location = new Point(83, 17);
+            lblTitle.Name = "lblTitle";
+            lblTitle.Size = new Size(134, 30);
+            lblTitle.TabIndex = 0;
+            lblTitle.Text = "Role Details";
             // 
             // btnSave
             // 
-            this.btnSave.BackColor = Color.FromArgb(13, 110, 253);
-            this.btnSave.FlatStyle = FlatStyle.Flat;
-            this.btnSave.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            this.btnSave.ForeColor = Color.White;
-            this.btnSave.Location = new Point(720, 12);
-            this.btnSave.Name = "btnSave";
-            this.btnSave.Size = new Size(120, 35);
-            this.btnSave.Text = "Save Changes";
-            this.btnSave.Click += new EventHandler(this.BtnSave_Click);
-            
+            btnSave.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnSave.BackColor = Color.FromArgb(13, 110, 253);
+            btnSave.FlatStyle = FlatStyle.Flat;
+            btnSave.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            btnSave.ForeColor = Color.White;
+            btnSave.Location = new Point(720, 12);
+            btnSave.Name = "btnSave";
+            btnSave.Size = new Size(120, 35);
+            btnSave.TabIndex = 1;
+            btnSave.Text = "Save Changes";
+            btnSave.UseVisualStyleBackColor = false;
+            btnSave.Click += BtnSave_Click;
             // 
             // btnDrop
             // 
-            this.btnDrop.BackColor = Color.FromArgb(220, 53, 69);
-            this.btnDrop.FlatStyle = FlatStyle.Flat;
-            this.btnDrop.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            this.btnDrop.ForeColor = Color.White;
-            this.btnDrop.Location = new Point(860, 12);
-            this.btnDrop.Name = "btnDrop";
-            this.btnDrop.Size = new Size(120, 35);
-            this.btnDrop.Text = "Drop Role";
-            this.btnDrop.Click += new EventHandler(this.BtnDrop_Click);
-            
+            btnDrop.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnDrop.BackColor = Color.FromArgb(220, 53, 69);
+            btnDrop.FlatStyle = FlatStyle.Flat;
+            btnDrop.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            btnDrop.ForeColor = Color.White;
+            btnDrop.Location = new Point(860, 12);
+            btnDrop.Name = "btnDrop";
+            btnDrop.Size = new Size(120, 35);
+            btnDrop.TabIndex = 2;
+            btnDrop.Text = "Drop Role";
+            btnDrop.UseVisualStyleBackColor = false;
+            btnDrop.Click += BtnDrop_Click;
             // 
             // tabControl
             // 
-            this.tabControl.Controls.Add(this.tabGeneral);
-            this.tabControl.Controls.Add(this.tabUsers);
-            this.tabControl.Controls.Add(this.tabObjectPrivileges);
-            this.tabControl.Controls.Add(this.tabSystemPrivileges);
-            this.tabControl.Dock = DockStyle.Fill;
-            this.tabControl.Location = new Point(0, 60);
-            this.tabControl.Name = "tabControl";
-            this.tabControl.SelectedIndex = 0;
-            this.tabControl.Size = new Size(1000, 640);
-            
+            tabControl.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            tabControl.Controls.Add(tabGeneral);
+            tabControl.Controls.Add(tabUsers);
+            tabControl.Controls.Add(tabObjectPrivileges);
+            tabControl.Controls.Add(tabSystemPrivileges);
+            tabControl.Location = new Point(0, 60);
+            tabControl.Name = "tabControl";
+            tabControl.SelectedIndex = 0;
+            tabControl.Size = new Size(1000, 640);
+            tabControl.TabIndex = 0;
             // 
             // tabGeneral
             // 
-            this.tabGeneral.BackColor = Color.White;
-            this.tabGeneral.Controls.Add(this.lblCreatedLabel);
-            this.tabGeneral.Controls.Add(this.lblCreatedValue);
-            this.tabGeneral.Controls.Add(this.lblUsersLabel);
-            this.tabGeneral.Controls.Add(this.lblUsersValue);
-            this.tabGeneral.Controls.Add(this.lblSysPrivsLabel);
-            this.tabGeneral.Controls.Add(this.lblSysPrivsValue);
-            this.tabGeneral.Controls.Add(this.lblObjPrivsLabel);
-            this.tabGeneral.Controls.Add(this.lblObjPrivsValue);
-            this.tabGeneral.Controls.Add(this.chkHasPassword);
-            this.tabGeneral.Controls.Add(this.txtPassword);
-            this.tabGeneral.Location = new Point(4, 24);
-            this.tabGeneral.Name = "tabGeneral";
-            this.tabGeneral.Padding = new Padding(30);
-            this.tabGeneral.Size = new Size(992, 612);
-            this.tabGeneral.Text = "General";
-            
+            tabGeneral.AutoScroll = true;
+            tabGeneral.BackColor = Color.White;
+            tabGeneral.Controls.Add(lblCreatedLabel);
+            tabGeneral.Controls.Add(lblCreatedValue);
+            tabGeneral.Controls.Add(lblUsersLabel);
+            tabGeneral.Controls.Add(lblUsersValue);
+            tabGeneral.Controls.Add(lblSysPrivsLabel);
+            tabGeneral.Controls.Add(lblSysPrivsValue);
+            tabGeneral.Controls.Add(lblObjPrivsLabel);
+            tabGeneral.Controls.Add(lblObjPrivsValue);
+            tabGeneral.Controls.Add(chkHasPassword);
+            tabGeneral.Controls.Add(txtPassword);
+            tabGeneral.Location = new Point(4, 24);
+            tabGeneral.Name = "tabGeneral";
+            tabGeneral.Padding = new Padding(30);
+            tabGeneral.Size = new Size(992, 612);
+            tabGeneral.TabIndex = 0;
+            tabGeneral.Text = "General";
             // 
             // lblCreatedLabel
             // 
-            this.lblCreatedLabel.AutoSize = true;
-            this.lblCreatedLabel.ForeColor = Color.Gray;
-            this.lblCreatedLabel.Location = new Point(30, 30);
-            this.lblCreatedLabel.Name = "lblCreatedLabel";
-            this.lblCreatedLabel.Size = new Size(60, 15);
-            this.lblCreatedLabel.Text = "Created:";
-            
+            lblCreatedLabel.AutoSize = true;
+            lblCreatedLabel.ForeColor = Color.Gray;
+            lblCreatedLabel.Location = new Point(30, 30);
+            lblCreatedLabel.Name = "lblCreatedLabel";
+            lblCreatedLabel.Size = new Size(51, 15);
+            lblCreatedLabel.TabIndex = 0;
+            lblCreatedLabel.Text = "Created:";
             // 
             // lblCreatedValue
             // 
-            this.lblCreatedValue.AutoSize = true;
-            this.lblCreatedValue.ForeColor = Color.Black;
-            this.lblCreatedValue.Location = new Point(250, 30);
-            this.lblCreatedValue.Name = "lblCreatedValue";
-            this.lblCreatedValue.Size = new Size(100, 15);
-            
+            lblCreatedValue.AutoSize = true;
+            lblCreatedValue.ForeColor = Color.Black;
+            lblCreatedValue.Location = new Point(250, 30);
+            lblCreatedValue.Name = "lblCreatedValue";
+            lblCreatedValue.Size = new Size(0, 15);
+            lblCreatedValue.TabIndex = 1;
             // 
             // lblUsersLabel
             // 
-            this.lblUsersLabel.AutoSize = true;
-            this.lblUsersLabel.ForeColor = Color.Gray;
-            this.lblUsersLabel.Location = new Point(30, 60);
-            this.lblUsersLabel.Name = "lblUsersLabel";
-            this.lblUsersLabel.Size = new Size(100, 15);
-            this.lblUsersLabel.Text = "Users Granted:";
-            
+            lblUsersLabel.AutoSize = true;
+            lblUsersLabel.ForeColor = Color.Gray;
+            lblUsersLabel.Location = new Point(30, 60);
+            lblUsersLabel.Name = "lblUsersLabel";
+            lblUsersLabel.Size = new Size(83, 15);
+            lblUsersLabel.TabIndex = 2;
+            lblUsersLabel.Text = "Users Granted:";
             // 
             // lblUsersValue
             // 
-            this.lblUsersValue.AutoSize = true;
-            this.lblUsersValue.ForeColor = Color.Black;
-            this.lblUsersValue.Location = new Point(250, 60);
-            this.lblUsersValue.Name = "lblUsersValue";
-            this.lblUsersValue.Size = new Size(50, 15);
-            
+            lblUsersValue.AutoSize = true;
+            lblUsersValue.ForeColor = Color.Black;
+            lblUsersValue.Location = new Point(250, 60);
+            lblUsersValue.Name = "lblUsersValue";
+            lblUsersValue.Size = new Size(0, 15);
+            lblUsersValue.TabIndex = 3;
             // 
             // lblSysPrivsLabel
             // 
-            this.lblSysPrivsLabel.AutoSize = true;
-            this.lblSysPrivsLabel.ForeColor = Color.Gray;
-            this.lblSysPrivsLabel.Location = new Point(30, 90);
-            this.lblSysPrivsLabel.Name = "lblSysPrivsLabel";
-            this.lblSysPrivsLabel.Size = new Size(120, 15);
-            this.lblSysPrivsLabel.Text = "System Privileges:";
-            
+            lblSysPrivsLabel.AutoSize = true;
+            lblSysPrivsLabel.ForeColor = Color.Gray;
+            lblSysPrivsLabel.Location = new Point(30, 90);
+            lblSysPrivsLabel.Name = "lblSysPrivsLabel";
+            lblSysPrivsLabel.Size = new Size(101, 15);
+            lblSysPrivsLabel.TabIndex = 4;
+            lblSysPrivsLabel.Text = "System Privileges:";
             // 
             // lblSysPrivsValue
             // 
-            this.lblSysPrivsValue.AutoSize = true;
-            this.lblSysPrivsValue.ForeColor = Color.Black;
-            this.lblSysPrivsValue.Location = new Point(250, 90);
-            this.lblSysPrivsValue.Name = "lblSysPrivsValue";
-            this.lblSysPrivsValue.Size = new Size(50, 15);
-            
+            lblSysPrivsValue.AutoSize = true;
+            lblSysPrivsValue.ForeColor = Color.Black;
+            lblSysPrivsValue.Location = new Point(250, 90);
+            lblSysPrivsValue.Name = "lblSysPrivsValue";
+            lblSysPrivsValue.Size = new Size(0, 15);
+            lblSysPrivsValue.TabIndex = 5;
             // 
             // lblObjPrivsLabel
             // 
-            this.lblObjPrivsLabel.AutoSize = true;
-            this.lblObjPrivsLabel.ForeColor = Color.Gray;
-            this.lblObjPrivsLabel.Location = new Point(30, 120);
-            this.lblObjPrivsLabel.Name = "lblObjPrivsLabel";
-            this.lblObjPrivsLabel.Size = new Size(120, 15);
-            this.lblObjPrivsLabel.Text = "Object Privileges:";
-            
+            lblObjPrivsLabel.AutoSize = true;
+            lblObjPrivsLabel.ForeColor = Color.Gray;
+            lblObjPrivsLabel.Location = new Point(30, 120);
+            lblObjPrivsLabel.Name = "lblObjPrivsLabel";
+            lblObjPrivsLabel.Size = new Size(98, 15);
+            lblObjPrivsLabel.TabIndex = 6;
+            lblObjPrivsLabel.Text = "Object Privileges:";
             // 
             // lblObjPrivsValue
             // 
-            this.lblObjPrivsValue.AutoSize = true;
-            this.lblObjPrivsValue.ForeColor = Color.Black;
-            this.lblObjPrivsValue.Location = new Point(250, 120);
-            this.lblObjPrivsValue.Name = "lblObjPrivsValue";
-            this.lblObjPrivsValue.Size = new Size(50, 15);
-            
+            lblObjPrivsValue.AutoSize = true;
+            lblObjPrivsValue.ForeColor = Color.Black;
+            lblObjPrivsValue.Location = new Point(250, 120);
+            lblObjPrivsValue.Name = "lblObjPrivsValue";
+            lblObjPrivsValue.Size = new Size(0, 15);
+            lblObjPrivsValue.TabIndex = 7;
             // 
             // chkHasPassword
             // 
-            this.chkHasPassword.AutoSize = true;
-            this.chkHasPassword.ForeColor = Color.Black;
-            this.chkHasPassword.Location = new Point(30, 160);
-            this.chkHasPassword.Name = "chkHasPassword";
-            this.chkHasPassword.Size = new Size(140, 19);
-            this.chkHasPassword.Text = "Password Required";
-            this.chkHasPassword.CheckedChanged += new EventHandler(this.ChkHasPassword_CheckedChanged);
-            
+            chkHasPassword.AutoSize = true;
+            chkHasPassword.ForeColor = Color.Black;
+            chkHasPassword.Location = new Point(30, 160);
+            chkHasPassword.Name = "chkHasPassword";
+            chkHasPassword.Size = new Size(126, 19);
+            chkHasPassword.TabIndex = 8;
+            chkHasPassword.Text = "Password Required";
+            chkHasPassword.CheckedChanged += ChkHasPassword_CheckedChanged;
             // 
             // txtPassword
             // 
-            this.txtPassword.BackColor = Color.White;
-            this.txtPassword.ForeColor = Color.Black;
-            this.txtPassword.Location = new Point(250, 158);
-            this.txtPassword.Name = "txtPassword";
-            this.txtPassword.PasswordChar = '?';
-            this.txtPassword.Size = new Size(300, 23);
-            this.txtPassword.Visible = false;
-            
+            txtPassword.BackColor = Color.White;
+            txtPassword.ForeColor = Color.Black;
+            txtPassword.Location = new Point(250, 158);
+            txtPassword.Name = "txtPassword";
+            txtPassword.PasswordChar = '?';
+            txtPassword.Size = new Size(300, 23);
+            txtPassword.TabIndex = 9;
+            txtPassword.Visible = false;
             // 
             // tabUsers
             // 
-            this.tabUsers.BackColor = Color.White;
-            this.tabUsers.Controls.Add(this.dualListBoxUsers);
-            this.tabUsers.Location = new Point(4, 24);
-            this.tabUsers.Name = "tabUsers";
-            this.tabUsers.Padding = new Padding(20);
-            this.tabUsers.Size = new Size(992, 612);
-            this.tabUsers.Text = "Users";
-            
+            tabUsers.BackColor = Color.White;
+            tabUsers.Controls.Add(dualListBoxUsers);
+            tabUsers.Location = new Point(4, 24);
+            tabUsers.Name = "tabUsers";
+            tabUsers.Padding = new Padding(20);
+            tabUsers.Size = new Size(192, 72);
+            tabUsers.TabIndex = 1;
+            tabUsers.Text = "Users";
             // 
             // dualListBoxUsers
             // 
-            this.dualListBoxUsers.Dock = DockStyle.Fill;
-            this.dualListBoxUsers.Location = new Point(20, 20);
-            this.dualListBoxUsers.Name = "dualListBoxUsers";
-            
+            dualListBoxUsers.Dock = DockStyle.Fill;
+            dualListBoxUsers.Location = new Point(20, 20);
+            dualListBoxUsers.Name = "dualListBoxUsers";
+            dualListBoxUsers.Size = new Size(152, 32);
+            dualListBoxUsers.TabIndex = 0;
             // 
             // tabObjectPrivileges
             // 
-            this.tabObjectPrivileges.BackColor = Color.White;
-            this.tabObjectPrivileges.Controls.Add(this.privilegePanel);
-            this.tabObjectPrivileges.Location = new Point(4, 24);
-            this.tabObjectPrivileges.Name = "tabObjectPrivileges";
-            this.tabObjectPrivileges.Padding = new Padding(20);
-            this.tabObjectPrivileges.Size = new Size(992, 612);
-            this.tabObjectPrivileges.Text = "Object Privileges";
-            
+            tabObjectPrivileges.BackColor = Color.White;
+            tabObjectPrivileges.Controls.Add(privilegePanel);
+            tabObjectPrivileges.Location = new Point(4, 24);
+            tabObjectPrivileges.Name = "tabObjectPrivileges";
+            tabObjectPrivileges.Padding = new Padding(20);
+            tabObjectPrivileges.Size = new Size(992, 612);
+            tabObjectPrivileges.TabIndex = 2;
+            tabObjectPrivileges.Text = "Object Privileges";
             // 
             // privilegePanel
             // 
-            this.privilegePanel.Dock = DockStyle.Fill;
-            this.privilegePanel.Location = new Point(20, 20);
-            this.privilegePanel.Name = "privilegePanel";
-            
+            privilegePanel.Dock = DockStyle.Fill;
+            privilegePanel.Location = new Point(20, 20);
+            privilegePanel.Name = "privilegePanel";
+            privilegePanel.Size = new Size(952, 572);
+            privilegePanel.TabIndex = 0;
             // 
             // tabSystemPrivileges
             // 
-            this.tabSystemPrivileges.BackColor = Color.White;
-            this.tabSystemPrivileges.Controls.Add(this.systemPrivilegePanel);
-            this.tabSystemPrivileges.Location = new Point(4, 24);
-            this.tabSystemPrivileges.Name = "tabSystemPrivileges";
-            this.tabSystemPrivileges.Padding = new Padding(20);
-            this.tabSystemPrivileges.Size = new Size(992, 612);
-            this.tabSystemPrivileges.Text = "System Privileges";
-            
+            tabSystemPrivileges.BackColor = Color.White;
+            tabSystemPrivileges.Controls.Add(systemPrivilegePanel);
+            tabSystemPrivileges.Location = new Point(4, 24);
+            tabSystemPrivileges.Name = "tabSystemPrivileges";
+            tabSystemPrivileges.Padding = new Padding(20);
+            tabSystemPrivileges.Size = new Size(192, 72);
+            tabSystemPrivileges.TabIndex = 3;
+            tabSystemPrivileges.Text = "System Privileges";
             // 
             // systemPrivilegePanel
             // 
-            this.systemPrivilegePanel.Dock = DockStyle.Fill;
-            this.systemPrivilegePanel.Location = new Point(20, 20);
-            this.systemPrivilegePanel.Name = "systemPrivilegePanel";
-            
+            systemPrivilegePanel.Dock = DockStyle.Fill;
+            systemPrivilegePanel.Location = new Point(20, 20);
+            systemPrivilegePanel.Name = "systemPrivilegePanel";
+            systemPrivilegePanel.Size = new Size(152, 32);
+            systemPrivilegePanel.TabIndex = 0;
             // 
             // RoleDetailForm
             // 
-            this.AutoScaleDimensions = new SizeF(7F, 15F);
-            this.AutoScaleMode = AutoScaleMode.Font;
-            this.BackColor = Color.White;
-            this.ClientSize = new Size(1000, 700);
-            this.Controls.Add(this.tabControl);
-            this.Controls.Add(this.pnlHeader);
-            this.Name = "RoleDetailForm";
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.Text = "Role Details";
-            
-            this.pnlHeader.ResumeLayout(false);
-            this.pnlHeader.PerformLayout();
-            this.tabControl.ResumeLayout(false);
-            this.tabGeneral.ResumeLayout(false);
-            this.tabGeneral.PerformLayout();
-            this.tabUsers.ResumeLayout(false);
-            this.tabObjectPrivileges.ResumeLayout(false);
-            this.tabSystemPrivileges.ResumeLayout(false);
-            this.ResumeLayout(false);
+            AutoScaleDimensions = new SizeF(7F, 15F);
+            AutoScaleMode = AutoScaleMode.Font;
+            BackColor = Color.White;
+            ClientSize = new Size(1000, 700);
+            Controls.Add(tabControl);
+            Controls.Add(pnlHeader);
+            MinimumSize = new Size(900, 600);
+            Name = "RoleDetailForm";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "Role Details";
+            pnlHeader.ResumeLayout(false);
+            pnlHeader.PerformLayout();
+            tabControl.ResumeLayout(false);
+            tabGeneral.ResumeLayout(false);
+            tabGeneral.PerformLayout();
+            tabUsers.ResumeLayout(false);
+            tabObjectPrivileges.ResumeLayout(false);
+            tabSystemPrivileges.ResumeLayout(false);
+            ResumeLayout(false);
         }
 
         #endregion
@@ -331,5 +352,6 @@ namespace oracle_winform.Forms
         private Components.PrivilegeManagementPanel privilegePanel;
         private TabPage tabSystemPrivileges;
         private Components.SystemPrivilegePanel systemPrivilegePanel;
+        private Button btnBack;
     }
 }

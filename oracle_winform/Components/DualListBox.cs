@@ -6,13 +6,6 @@ namespace oracle_winform.Components
 {
     public partial class DualListBox : UserControl
     {
-        private ListBox lstAvailable;
-        private ListBox lstAssigned;
-        private Button btnMoveRight;
-        private Button btnMoveLeft;
-        private Label lblAvailable;
-        private Label lblAssigned;
-
         private ObservableCollection<string> _availableItems = new();
         private ObservableCollection<string> _assignedItems = new();
 
@@ -22,7 +15,6 @@ namespace oracle_winform.Components
             get => _availableItems;
             set
             {
-                // Unsubscribe from old collection
                 if (_availableItems != null)
                 {
                     _availableItems.CollectionChanged -= OnAvailableItemsChanged;
@@ -30,7 +22,6 @@ namespace oracle_winform.Components
 
                 _availableItems = value;
 
-                // Subscribe to new collection
                 if (_availableItems != null)
                 {
                     _availableItems.CollectionChanged += OnAvailableItemsChanged;
@@ -45,7 +36,6 @@ namespace oracle_winform.Components
             get => _assignedItems;
             set
             {
-                // Unsubscribe from old collection
                 if (_assignedItems != null)
                 {
                     _assignedItems.CollectionChanged -= OnAssignedItemsChanged;
@@ -53,7 +43,6 @@ namespace oracle_winform.Components
 
                 _assignedItems = value;
 
-                // Subscribe to new collection
                 if (_assignedItems != null)
                 {
                     _assignedItems.CollectionChanged += OnAssignedItemsChanged;
@@ -89,92 +78,12 @@ namespace oracle_winform.Components
             }
         }
 
+        // ✅ NEW: Event to notify parent when items change
+        public event EventHandler? ItemsChanged;
+
         public DualListBox()
         {
             InitializeComponent();
-        }
-
-        private void InitializeComponent()
-        {
-            this.lblAvailable = new Label();
-            this.lstAvailable = new ListBox();
-            this.btnMoveRight = new Button();
-            this.btnMoveLeft = new Button();
-            this.lblAssigned = new Label();
-            this.lstAssigned = new ListBox();
-            
-            this.SuspendLayout();
-            
-            // 
-            // lblAvailable
-            // 
-            this.lblAvailable.AutoSize = true;
-            this.lblAvailable.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            this.lblAvailable.Location = new Point(10, 10);
-            this.lblAvailable.Name = "lblAvailable";
-            this.lblAvailable.Size = new Size(80, 19);
-            this.lblAvailable.Text = _availableTitle;
-            
-            // 
-            // lstAvailable
-            // 
-            this.lstAvailable.Location = new Point(10, 35);
-            this.lstAvailable.Name = "lstAvailable";
-            this.lstAvailable.SelectionMode = SelectionMode.MultiExtended;
-            this.lstAvailable.Size = new Size(200, 300);
-            
-            // 
-            // btnMoveRight
-            // 
-            this.btnMoveRight.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            this.btnMoveRight.Location = new Point(220, 120);
-            this.btnMoveRight.Name = "btnMoveRight";
-            this.btnMoveRight.Size = new Size(60, 40);
-            this.btnMoveRight.Text = "Assign";
-            this.btnMoveRight.Click += BtnMoveRight_Click;
-            
-            // 
-            // btnMoveLeft
-            // 
-            this.btnMoveLeft.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            this.btnMoveLeft.Location = new Point(220, 170);
-            this.btnMoveLeft.Name = "btnMoveLeft";
-            this.btnMoveLeft.Size = new Size(60, 40);
-            this.btnMoveLeft.Text = "Revoke";
-            this.btnMoveLeft.Click += BtnMoveLeft_Click;
-            
-            // 
-            // lblAssigned
-            // 
-            this.lblAssigned.AutoSize = true;
-            this.lblAssigned.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            this.lblAssigned.Location = new Point(290, 10);
-            this.lblAssigned.Name = "lblAssigned";
-            this.lblAssigned.Size = new Size(80, 19);
-            this.lblAssigned.Text = _assignedTitle;
-            
-            // 
-            // lstAssigned
-            // 
-            this.lstAssigned.Location = new Point(290, 35);
-            this.lstAssigned.Name = "lstAssigned";
-            this.lstAssigned.SelectionMode = SelectionMode.MultiExtended;
-            this.lstAssigned.Size = new Size(200, 300);
-            
-            // 
-            // DualListBox
-            // 
-            this.Controls.Add(this.lblAvailable);
-            this.Controls.Add(this.lstAvailable);
-            this.Controls.Add(this.btnMoveRight);
-            this.Controls.Add(this.btnMoveLeft);
-            this.Controls.Add(this.lblAssigned);
-            this.Controls.Add(this.lstAssigned);
-            this.Name = "DualListBox";
-            this.Size = new Size(500, 350);
-            
-            this.ResumeLayout(false);
-            this.PerformLayout();
         }
 
         private void OnAvailableItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -187,13 +96,6 @@ namespace oracle_winform.Components
             RefreshAssigned();
         }
 
-        private void SetupBindings()
-        {
-            // Initial setup - will be refreshed when collections are assigned
-            RefreshAvailable();
-            RefreshAssigned();
-        }
-
         private void BtnMoveRight_Click(object? sender, EventArgs e)
         {
             var selectedItems = lstAvailable.SelectedItems.Cast<string>().ToList();
@@ -203,6 +105,9 @@ namespace oracle_winform.Components
                 AvailableItems.Remove(item);
                 AssignedItems.Add(item);
             }
+            
+            // ✅ Notify parent of changes
+            ItemsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void BtnMoveLeft_Click(object? sender, EventArgs e)
@@ -214,18 +119,41 @@ namespace oracle_winform.Components
                 AssignedItems.Remove(item);
                 AvailableItems.Add(item);
             }
+            
+            // ✅ Notify parent of changes
+            ItemsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void RefreshAvailable()
         {
+            if (lstAvailable.InvokeRequired)
+            {
+                lstAvailable.Invoke(() => RefreshAvailable());
+                return;
+            }
+
             lstAvailable.DataSource = null;
             lstAvailable.DataSource = AvailableItems;
         }
 
         private void RefreshAssigned()
         {
+            if (lstAssigned.InvokeRequired)
+            {
+                lstAssigned.Invoke(() => RefreshAssigned());
+                return;
+            }
+
             lstAssigned.DataSource = null;
             lstAssigned.DataSource = AssignedItems;
+        }
+
+        /// <summary>
+        /// Gets current state as two separate lists
+        /// </summary>
+        public (List<string> Available, List<string> Assigned) GetCurrentState()
+        {
+            return (AvailableItems.ToList(), AssignedItems.ToList());
         }
     }
 }

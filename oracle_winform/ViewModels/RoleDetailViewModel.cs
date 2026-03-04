@@ -252,9 +252,6 @@ namespace oracle_winform.ViewModels
                 ObjectsTotalPages = pagination.TotalPages;
                 
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {objects.Count} objects, Page {ObjectsCurrentPage}/{ObjectsTotalPages}");
-
-                // ? Privileges will be set dynamically when an object is selected
-                // Don't initialize here - let OnSelectedDatabaseObjectChanged handle it
             }
             catch (Exception ex)
             {
@@ -271,7 +268,6 @@ namespace oracle_winform.ViewModels
 
                 await HandlePasswordChangesAsync();
                 await SaveUserAssignmentsAsync();
-                await SaveSystemPrivilegesAsync();
                 await LoadRoleDetailAsync();
 
                 SuccessNotification?.Invoke(this, "Changes saved successfully");
@@ -369,56 +365,82 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        public async Task SaveSystemPrivilegesAsync()
+        public async Task GrantSystemPrivilegesAsync(List<SystemPrivilegeItem> privileges, bool withAdminOption)
         {
-            if (Role == null) return;
+            if (Role == null || privileges.Count == 0) return;
 
             try
             {
                 IsBusy = true;
-                int grantCount = 0, revokeCount = 0;
+                int grantCount = 0;
 
-                var currentRoleInfo = await _roleService.GetRoleInfoAsync(Role.Name);
-                var currentGranted = currentRoleInfo.SystemPrivileges.Select(p => p.Privilege).ToHashSet();
-
-                foreach (var privilege in SystemPrivileges)
+                foreach (var privilege in privileges)
                 {
-                    bool wasGranted = currentGranted.Contains(privilege.Name);
-                    bool isGranted = privilege.IsGranted;
+                    // Chỉ grant những privilege chưa được granted hoặc cần update admin option
+                    var existing = SystemPrivileges.FirstOrDefault(p => p.Name == privilege.Name);
 
-                    if (isGranted && !wasGranted)
+                    if (existing == null || !existing.IsGranted || existing.WithAdmin != withAdminOption)
                     {
-                        await _privilegeService.GrantSystemPrivilegeAsync(Role.Name, privilege.Name, privilege.WithAdmin);
+                        await _privilegeService.GrantSystemPrivilegeAsync(Role.Name, privilege.Name, withAdminOption);
                         grantCount++;
-                    }
-                    else if (!isGranted && wasGranted)
-                    {
-                        await _privilegeService.RevokeSystemPrivilegeAsync(Role.Name, privilege.Name);
-                        revokeCount++;
-                    }
-                    else if (isGranted && wasGranted)
-                    {
-                        var current = currentRoleInfo.SystemPrivileges.First(p => p.Privilege == privilege.Name);
-                        bool currentWithAdmin = current.AdminOption == "YES";
 
-                        if (privilege.WithAdmin != currentWithAdmin)
-                        {
-                            await _privilegeService.RevokeSystemPrivilegeAsync(Role.Name, privilege.Name);
-                            await _privilegeService.GrantSystemPrivilegeAsync(Role.Name, privilege.Name, privilege.WithAdmin);
-                            grantCount++;
-                        }
+                        System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Granted {privilege.Name} to {Role.Name} (WithAdmin: {withAdminOption})");
                     }
                 }
 
-                if (grantCount > 0 || revokeCount > 0)
+                // Reload data
+                await LoadRoleInfoAsync();
+
+                if (grantCount > 0)
                 {
-                    await LoadRoleInfoAsync();
-                    SuccessNotification?.Invoke(this, $"System privileges updated: +{grantCount}, -{revokeCount}");
+                    SuccessNotification?.Invoke(this, $"Granted {grantCount} system privilege(s) successfully");
                 }
             }
             catch (Exception ex)
             {
-                ErrorOccurred?.Invoke(this, $"Failed to save system privileges: {ex.Message}");
+                ErrorOccurred?.Invoke(this, $"Failed to grant system privileges: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public async Task RevokeSystemPrivilegesAsync(List<SystemPrivilegeItem> privileges)
+        {
+            if (Role == null || privileges.Count == 0) return;
+
+            try
+            {
+                IsBusy = true;
+                int revokeCount = 0;
+
+                foreach (var privilege in privileges)
+                {
+                    // Chỉ revoke những privilege đang được granted
+                    var existing = SystemPrivileges.FirstOrDefault(p => p.Name == privilege.Name && p.IsGranted);
+
+                    if (existing != null)
+                    {
+                        await _privilegeService.RevokeSystemPrivilegeAsync(Role.Name, privilege.Name);
+                        revokeCount++;
+
+                        System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Revoked {privilege.Name} from {Role.Name}");
+                    }
+                }
+
+                // Reload data
+                await LoadRoleInfoAsync();
+
+                if (revokeCount > 0)
+                {
+                    SuccessNotification?.Invoke(this, $"Revoked {revokeCount} system privilege(s) successfully");
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to revoke system privileges: {ex.Message}");
                 throw;
             }
             finally
@@ -507,11 +529,6 @@ namespace oracle_winform.ViewModels
             {
                 ErrorOccurred?.Invoke(this, $"Failed to load system privileges: {ex.Message}");
             }
-        }
-
-        private void UpdateHasAnyPrivilegesSelected()
-        {
-            HasAnyPrivilegesSelected = Privileges?.Any(p => p.IsChecked) ?? false;
         }
 
         private void UpdateColumnPrivilegeGroups()

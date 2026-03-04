@@ -36,9 +36,9 @@ namespace oracle_winform
                     var currentUser = loginForm.Username;
                     var homeForm = new HomeForm(ServiceProvider, currentUser);
                     
-                    var homeResult = homeForm.ShowDialog();
-                    
-                    if (homeResult != DialogResult.OK)
+                    Application.Run(homeForm);
+
+                    if (homeForm.DialogResult != DialogResult.OK)
                     {
                         break; // Exit application
                     }

@@ -8,26 +8,6 @@ namespace oracle_winform.Components
 {
     public partial class PrivilegeManagementPanel : UserControl
     {
-        private Panel pnlLeft;
-        private Panel pnlRight;
-        private Label lblObjects;
-        private ComboBox cboObjectType;
-        private CheckBox chkShowSystemObjects;
-        private TextBox txtSearch;
-        private Button btnSearch;
-        private ListBox lstObjects;
-        private Button btnPrevious;
-        private Button btnNext;
-        private Label lblPageInfo;
-        
-        private Label lblPrivileges;
-        private CheckedListBox chkPrivileges;
-        private Label lblColumns;
-        private CheckedListBox chkColumns;
-        private CheckBox chkWithGrantOption;
-        private Button btnGrant;
-        private Button btnRevoke;
-
         private ObservableCollection<DatabaseObject> _databaseObjects = new();
         private ObservableCollection<PrivilegeItem> _privileges = new();
 
@@ -100,7 +80,7 @@ namespace oracle_winform.Components
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int CurrentPage { get; set; } = 1;
-        
+
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int TotalPages { get; set; } = 1;
 
@@ -108,211 +88,6 @@ namespace oracle_winform.Components
         {
             InitializeComponent();
             InitializeObjectTypes();
-        }
-
-        private void InitializeComponent()
-        {
-            this.pnlLeft = new Panel();
-            this.pnlRight = new Panel();
-            this.lblObjects = new Label();
-            this.cboObjectType = new ComboBox();
-            this.chkShowSystemObjects = new CheckBox();
-            this.txtSearch = new TextBox();
-            this.btnSearch = new Button();
-            this.lstObjects = new ListBox();
-            this.btnPrevious = new Button();
-            this.btnNext = new Button();
-            this.lblPageInfo = new Label();
-            
-            this.lblPrivileges = new Label();
-            this.chkPrivileges = new CheckedListBox();
-            this.lblColumns = new Label();
-            this.chkColumns = new CheckedListBox();
-            this.chkWithGrantOption = new CheckBox();
-            this.btnGrant = new Button();
-            this.btnRevoke = new Button();
-
-            this.SuspendLayout();
-
-            // 
-            // pnlLeft (Left side - Objects)
-            // 
-            this.pnlLeft.BorderStyle = BorderStyle.FixedSingle;
-            this.pnlLeft.Location = new Point(0, 0);
-            this.pnlLeft.Size = new Size(300, 550);
-            this.pnlLeft.Padding = new Padding(10);
-            
-            // 
-            // lblObjects
-            // 
-            this.lblObjects.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            this.lblObjects.Location = new Point(10, 10);
-            this.lblObjects.Size = new Size(280, 20);
-            this.lblObjects.Text = "Database Objects";
-
-            // 
-            // cboObjectType
-            // 
-            this.cboObjectType.DropDownStyle = ComboBoxStyle.DropDownList;
-            this.cboObjectType.Location = new Point(10, 35);
-            this.cboObjectType.Size = new Size(200, 23);
-            this.cboObjectType.SelectedIndexChanged += CboObjectType_SelectedIndexChanged;
-
-            // 
-            // chkShowSystemObjects
-            // 
-            this.chkShowSystemObjects.Location = new Point(220, 35);
-            this.chkShowSystemObjects.Size = new Size(70, 23);
-            this.chkShowSystemObjects.Text = "System";
-            this.chkShowSystemObjects.CheckedChanged += ChkShowSystemObjects_CheckedChanged;
-
-            // 
-            // txtSearch
-            // 
-            this.txtSearch.Location = new Point(10, 65);
-            this.txtSearch.Size = new Size(200, 23);
-            this.txtSearch.PlaceholderText = "Search...";
-            this.txtSearch.KeyDown += TxtSearch_KeyDown;
-
-            // 
-            // btnSearch
-            // 
-            this.btnSearch.Location = new Point(220, 65);
-            this.btnSearch.Size = new Size(70, 23);
-            this.btnSearch.Text = "";
-            this.btnSearch.Click += BtnSearch_Click;
-
-            // 
-            // lstObjects
-            // 
-            this.lstObjects.Location = new Point(10, 95);
-            this.lstObjects.Size = new Size(280, 380);
-            this.lstObjects.SelectedIndexChanged += LstObjects_SelectedIndexChanged;
-
-            // 
-            // btnPrevious
-            // 
-            this.btnPrevious.Location = new Point(10, 485);
-            this.btnPrevious.Size = new Size(60, 25);
-            this.btnPrevious.Text = "?";
-            this.btnPrevious.Click += BtnPrevious_Click;
-
-            // 
-            // lblPageInfo
-            // 
-            this.lblPageInfo.Location = new Point(80, 485);
-            this.lblPageInfo.Size = new Size(140, 25);
-            this.lblPageInfo.TextAlign = ContentAlignment.MiddleCenter;
-            this.lblPageInfo.Text = "Page 1 / 1";
-
-            // 
-            // btnNext
-            // 
-            this.btnNext.Location = new Point(230, 485);
-            this.btnNext.Size = new Size(60, 25);
-            this.btnNext.Text = "?";
-            this.btnNext.Click += BtnNext_Click;
-
-            // Add controls to left panel
-            this.pnlLeft.Controls.AddRange(new Control[]
-            {
-                lblObjects, cboObjectType, chkShowSystemObjects,
-                txtSearch, btnSearch, lstObjects,
-                btnPrevious, lblPageInfo, btnNext
-            });
-
-            // 
-            // pnlRight (Right side - Privileges)
-            // 
-            this.pnlRight.BorderStyle = BorderStyle.FixedSingle;
-            this.pnlRight.Location = new Point(310, 0);
-            this.pnlRight.Size = new Size(540, 550);
-            this.pnlRight.Padding = new Padding(10);
-
-            // 
-            // lblPrivileges
-            // 
-            this.lblPrivileges.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            this.lblPrivileges.Location = new Point(10, 10);
-            this.lblPrivileges.Size = new Size(250, 20);
-            this.lblPrivileges.Text = "Object-Level Privileges";
-
-            // 
-            // chkPrivileges
-            // 
-            this.chkPrivileges.CheckOnClick = true;
-            this.chkPrivileges.Location = new Point(10, 35);
-            this.chkPrivileges.Size = new Size(250, 200);
-            this.chkPrivileges.ItemCheck += ChkPrivileges_ItemCheck;
-
-            // 
-            // lblColumns
-            // 
-            this.lblColumns.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            this.lblColumns.Location = new Point(270, 10);
-            this.lblColumns.Size = new Size(260, 20);
-            this.lblColumns.Text = "Column-Level (SELECT/INSERT/UPDATE)";
-
-            // 
-            // chkColumns
-            // 
-            this.chkColumns.CheckOnClick = true;
-            this.chkColumns.Location = new Point(270, 35);
-            this.chkColumns.Size = new Size(260, 200);
-            this.chkColumns.Enabled = false; 
-            this.chkColumns.BackColor = Color.White;
-            
-            System.Diagnostics.Debug.WriteLine($"[PrivilegeManagementPanel] chkColumns initialized at {this.chkColumns.Location}, size {this.chkColumns.Size}, enabled: {this.chkColumns.Enabled}");
-
-            // 
-            // chkWithGrantOption
-            // 
-            this.chkWithGrantOption.Location = new Point(10, 250);
-            this.chkWithGrantOption.Size = new Size(250, 23);
-            this.chkWithGrantOption.Text = "With Grant Option";
-
-            // 
-            // btnGrant
-            // 
-            this.btnGrant.BackColor = Color.FromArgb(13, 110, 253);
-            this.btnGrant.FlatStyle = FlatStyle.Flat;
-            this.btnGrant.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            this.btnGrant.ForeColor = Color.White;
-            this.btnGrant.Location = new Point(10, 500);
-            this.btnGrant.Size = new Size(250, 35);
-            this.btnGrant.Text = "Grant Privileges";
-            this.btnGrant.Click += BtnGrant_Click;
-
-            // 
-            // btnRevoke
-            // 
-            this.btnRevoke.BackColor = Color.FromArgb(220, 53, 69);
-            this.btnRevoke.FlatStyle = FlatStyle.Flat;
-            this.btnRevoke.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            this.btnRevoke.ForeColor = Color.White;
-            this.btnRevoke.Location = new Point(280, 500);
-            this.btnRevoke.Size = new Size(250, 35);
-            this.btnRevoke.Text = "Revoke Privileges";
-            this.btnRevoke.Click += BtnRevoke_Click;
-
-            // Add controls to right panel
-            this.pnlRight.Controls.AddRange(new Control[]
-            {
-                lblPrivileges, chkPrivileges,
-                lblColumns, chkColumns,
-                chkWithGrantOption,
-                btnGrant, btnRevoke
-            });
-
-            // 
-            // PrivilegeManagementPanel
-            // 
-            this.Controls.Add(this.pnlLeft);
-            this.Controls.Add(this.pnlRight);
-            this.Name = "PrivilegeManagementPanel";
-            this.Size = new Size(860, 550);
-
-            this.ResumeLayout(false);
         }
 
         private void InitializeObjectTypes()
@@ -365,11 +140,228 @@ namespace oracle_winform.Components
             }
         }
 
+        // ==================== PUBLIC API ====================
+
+        /// <summary>
+        /// Updates page info and button states
+        /// </summary>
+        public void UpdatePageInfo(int currentPage, int totalPages)
+        {
+            CurrentPage = currentPage;
+            TotalPages = totalPages;
+            lblPageInfo.Text = $"Page {currentPage} / {totalPages}";
+            btnPrevious.Enabled = currentPage > 1;
+            btnNext.Enabled = currentPage < totalPages;
+        }
+
+        /// <summary>
+        /// Updates the columns list from ColumnItem collection
+        /// </summary>
+        public void UpdateColumns(List<ColumnItem> columns)
+        {
+            if (chkColumns.InvokeRequired)
+            {
+                chkColumns.Invoke(() => UpdateColumns(columns));
+                return;
+            }
+
+            chkColumns.Items.Clear();
+            foreach (var col in columns)
+            {
+                chkColumns.Items.Add(col.Name, false);
+            }
+            UpdateColumnEnabledState();
+        }
+
+        /// <summary>
+        /// Updates the columns list for column-level privileges (overload)
+        /// </summary>
+        public void UpdateColumns(List<string> columnNames)
+        {
+            if (chkColumns.InvokeRequired)
+            {
+                chkColumns.Invoke(() => UpdateColumns(columnNames));
+                return;
+            }
+
+            chkColumns.Items.Clear();
+            foreach (var colName in columnNames)
+            {
+                chkColumns.Items.Add(colName, false);
+            }
+            UpdateColumnEnabledState();
+        }
+
+        /// <summary>
+        /// ✅ FIXED: Returns List<PrivilegeItem> instead of List<string>
+        /// Gets the list of checked PrivilegeItem objects with selected columns
+        /// </summary>
+        public List<PrivilegeItem> GetCheckedPrivileges()
+        {
+            var checkedItems = new List<PrivilegeItem>();
+            var selectedColumns = GetSelectedColumns();
+
+            for (int i = 0; i < chkPrivileges.CheckedItems.Count; i++)
+            {
+                string privilegeName = chkPrivileges.CheckedItems[i].ToString() ?? string.Empty;
+
+                // Find the corresponding PrivilegeItem from Privileges collection
+                var originalPriv = Privileges.FirstOrDefault(p => p.Name == privilegeName);
+
+                if (originalPriv != null)
+                {
+                    // Create a copy with selected columns info
+                    var privCopy = new PrivilegeItem
+                    {
+                        Name = originalPriv.Name,
+                        IsChecked = true,
+                        SupportsColumnLevel = originalPriv.SupportsColumnLevel,
+                        GrantedColumns = selectedColumns.Count > 0 ? selectedColumns : null
+                    };
+
+                    checkedItems.Add(privCopy);
+                }
+            }
+
+            return checkedItems;
+        }
+
+        /// <summary>
+        /// Gets the list of selected privilege names (for display)
+        /// </summary>
+        public List<string> GetSelectedPrivilegeNames()
+        {
+            return chkPrivileges.CheckedItems.Cast<string>().ToList();
+        }
+
+        /// <summary>
+        /// Gets the list of selected column names
+        /// </summary>
+        public List<string> GetSelectedColumns()
+        {
+            return chkColumns.CheckedItems.Cast<string>().ToList();
+        }
+
+        /// <summary>
+        /// Returns whether "With Grant Option" is checked
+        /// </summary>
+        public bool GetWithGrantOption()
+        {
+            return chkWithGrantOption.Checked;
+        }
+
+        /// <summary>
+        /// Gets the currently selected object type
+        /// </summary>
+        public string GetSelectedObjectType()
+        {
+            return cboObjectType.SelectedItem?.ToString() ?? "All Types";
+        }
+
+        /// <summary>
+        /// Returns whether system objects should be shown
+        /// </summary>
+        public bool GetShowSystemObjects()
+        {
+            return chkShowSystemObjects.Checked;
+        }
+
+        /// <summary>
+        /// Gets the search text
+        /// </summary>
+        public string GetSearchText()
+        {
+            return txtSearch.Text;
+        }
+
+        /// <summary>
+        /// Clears all selections
+        /// </summary>
+        public void ClearSelections()
+        {
+            for (int i = 0; i < chkPrivileges.Items.Count; i++)
+            {
+                chkPrivileges.SetItemChecked(i, false);
+            }
+
+            for (int i = 0; i < chkColumns.Items.Count; i++)
+            {
+                chkColumns.SetItemChecked(i, false);
+            }
+
+            chkWithGrantOption.Checked = false;
+        }
+
+        /// <summary>
+        /// Resets the panel to initial state
+        /// </summary>
+        public void Reset()
+        {
+            ClearSelections();
+            txtSearch.Clear();
+            cboObjectType.SelectedIndex = 0;
+            chkShowSystemObjects.Checked = false;
+            lstObjects.ClearSelected();
+            SelectedObject = null;
+        }
+
+        private void UpdateColumnEnabledState()
+        {
+            var hasColumnLevelPriv = Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel);
+
+            if (chkColumns.Items.Count > 0)
+            {
+                chkColumns.Enabled = hasColumnLevelPriv;
+            }
+            else
+            {
+                chkColumns.Enabled = false;
+            }
+        }
+
+        public void SetCurrentGrantedPrivileges(List<string> grantedPrivileges)
+        {
+            if (lblCurrentPrivilegesValue.InvokeRequired)
+            {
+                lblCurrentPrivilegesValue.Invoke(() => SetCurrentGrantedPrivileges(grantedPrivileges));
+                return;
+            }
+
+            if (SelectedObject == null)
+            {
+                lblCurrentPrivilegesValue.Text = "Select an object to view current privileges...";
+                lblCurrentPrivilegesValue.ForeColor = Color.Gray;
+                return;
+            }
+
+            if (grantedPrivileges == null || grantedPrivileges.Count == 0)
+            {
+                lblCurrentPrivilegesValue.Text = $"Object: {SelectedObject.Owner}.{SelectedObject.Name}\n\n❌ No privileges granted to this role yet.";
+                lblCurrentPrivilegesValue.ForeColor = Color.Gray;
+            }
+            else
+            {
+                var privText = string.Join("\n✓ ", grantedPrivileges);
+                lblCurrentPrivilegesValue.Text = $"Object: {SelectedObject.Owner}.{SelectedObject.Name}\n\n✓ {privText}";
+                lblCurrentPrivilegesValue.ForeColor = Color.FromArgb(0, 100, 0);
+            }
+
+            System.Diagnostics.Debug.WriteLine($"[PrivilegeManagementPanel] Updated current privileges: {grantedPrivileges?.Count ?? 0} privileges");
+        }
+
+        public void ClearCurrentPrivileges()
+        {
+            lblCurrentPrivilegesValue.Text = "Select an object to view current privileges...";
+            lblCurrentPrivilegesValue.ForeColor = Color.Gray;
+        }
+
+        // Event Handlers
         private void LstObjects_SelectedIndexChanged(object? sender, EventArgs e)
         {
             if (lstObjects.SelectedIndex >= 0 && lstObjects.SelectedIndex < DatabaseObjects.Count)
             {
                 SelectedObject = DatabaseObjects[lstObjects.SelectedIndex];
+                ClearCurrentPrivileges();
             }
         }
 
@@ -379,32 +371,17 @@ namespace oracle_winform.Components
             {
                 var priv = Privileges[e.Index];
                 priv.IsChecked = (e.NewValue == CheckState.Checked);
-
-                // ? Update column enabled state based on privilege type
                 this.BeginInvoke(() => UpdateColumnEnabledState());
-            }
-        }
-        private void UpdateColumnEnabledState()
-        {
-            // Only enable columns if:
-            // 1. A table/view is selected (has columns)
-            // 2. AND at least one column-level privilege is checked
-            var hasColumnLevelPriv = Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel);
-            
-            if (chkColumns.Items.Count > 0)
-            {
-                chkColumns.Enabled = hasColumnLevelPriv;
-                System.Diagnostics.Debug.WriteLine($"[PrivilegeManagementPanel] Columns enabled: {chkColumns.Enabled} (hasColumnLevelPriv: {hasColumnLevelPriv})");
-            }
-            else
-            {
-                chkColumns.Enabled = false;
             }
         }
 
         private void CboObjectType_SelectedIndexChanged(object? sender, EventArgs e)
         {
-            ObjectTypeChanged?.Invoke(this, cboObjectType.SelectedItem?.ToString() ?? "All Types");
+            var selectedType = cboObjectType.SelectedItem?.ToString();
+            if (selectedType != null)
+            {
+                ObjectTypeChanged?.Invoke(this, selectedType);
+            }
         }
 
         private void ChkShowSystemObjects_CheckedChanged(object? sender, EventArgs e)
@@ -445,80 +422,5 @@ namespace oracle_winform.Components
         {
             RevokeRequested?.Invoke(this, EventArgs.Empty);
         }
-
-        public List<PrivilegeItem> GetCheckedPrivileges()
-        {
-            return Privileges.Where(p => p.IsChecked).ToList();
-        }
-
-        public List<string> GetCheckedColumns()
-        {
-            return chkColumns.CheckedItems.Cast<string>().ToList();
-        }
-
-        public bool GetWithGrantOption()
-        {
-            return chkWithGrantOption.Checked;
-        }
-
-        public string GetSearchText()
-        {
-            return txtSearch.Text;
-        }
-
-        public string GetSelectedObjectType()
-        {
-            return cboObjectType.SelectedItem?.ToString() ?? "All Types";
-        }
-
-        public bool GetShowSystemObjects()
-        {
-            return chkShowSystemObjects.Checked;
-        }
-
-        public void UpdatePaginationInfo(int currentPage, int totalPages)
-        {
-            if (lblPageInfo.InvokeRequired)
-            {
-                lblPageInfo.Invoke(() => UpdatePaginationInfo(currentPage, totalPages));
-                return;
-            }
-
-            CurrentPage = currentPage;
-            TotalPages = totalPages;
-            lblPageInfo.Text = $"Page {currentPage} / {totalPages}";
-            btnPrevious.Enabled = currentPage > 1;
-            btnNext.Enabled = currentPage < totalPages;
-        }
-
-        public void UpdateColumns(ObservableCollection<ColumnItem> columns)
-        {
-            if (chkColumns.InvokeRequired)
-            {
-                chkColumns.Invoke(() => UpdateColumns(columns));
-                return;
-            }
-
-            System.Diagnostics.Debug.WriteLine($"[PrivilegeManagementPanel] UpdateColumns called with {columns.Count} columns");
-            
-            chkColumns.Items.Clear();
-            
-            if (columns != null && columns.Count > 0)
-            {
-                foreach (var col in columns)
-                {
-                    chkColumns.Items.Add(col.Name);
-                }
-                
-                UpdateColumnEnabledState();
-                
-                System.Diagnostics.Debug.WriteLine($"[PrivilegeManagementPanel] Columns loaded, count: {columns.Count}");
-            }
-            else
-            {
-                chkColumns.Enabled = false;
-            }
-        }
     }
 }
-
