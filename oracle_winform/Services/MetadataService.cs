@@ -72,7 +72,8 @@ namespace oracle_winform.Services
 
                     var obj = new DatabaseObject
                     {
-                        Name = $"{owner}.{objectName}",
+                        Owner = owner,
+                        Name = objectName,
                         Type = ParseObjectType(objectTypeStr)
                     };
                     

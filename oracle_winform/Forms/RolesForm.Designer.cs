@@ -118,6 +118,7 @@ namespace oracle_winform.Forms
             colName.HeaderText = "Role Name";
             colName.Name = "colName";
             colName.ReadOnly = true;
+            colName.FillWeight = 40F;
             // 
             // colUsers
             // 

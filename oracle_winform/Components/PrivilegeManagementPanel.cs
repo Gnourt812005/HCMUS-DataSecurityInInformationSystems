@@ -361,7 +361,6 @@ namespace oracle_winform.Components
             if (lstObjects.SelectedIndex >= 0 && lstObjects.SelectedIndex < DatabaseObjects.Count)
             {
                 SelectedObject = DatabaseObjects[lstObjects.SelectedIndex];
-                ClearCurrentPrivileges();
             }
         }
 

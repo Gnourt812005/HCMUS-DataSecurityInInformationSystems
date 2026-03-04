@@ -86,6 +86,12 @@ namespace oracle_winform.ViewModels
         [ObservableProperty]
         private ObservableCollection<SystemPrivilegeItem> _systemPrivileges = new();
 
+        [ObservableProperty]
+        private List<string> _displayObjectCurrentPrivilege = new();
+
+        [ObservableProperty]
+        private List<string> _displaySystemCurrentPrivilege = new();
+
         public bool IsColumnPermissionsEnabled =>
             Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel) && SelectedDatabaseObject != null;
 
@@ -116,7 +122,7 @@ namespace oracle_winform.ViewModels
 
             if (value != null)
             {
-                // ? Update Privileges based on object type
+                // Update Privileges based on object type
                 var applicablePrivileges = GetPrivilegesForObjectType(value.Type);
                 Privileges.Clear();
                 foreach (var priv in applicablePrivileges)
@@ -133,12 +139,16 @@ namespace oracle_winform.ViewModels
                 
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loading columns for: {qualifiedName}");
                 _ = LoadTableColumnsAsync(qualifiedName);
+
+                LoadCurrentObjectPrivilegesFromCache(value);
             }
             else
             {
                 Privileges.Clear();
                 CurrentColumns.Clear();
                 ColumnPrivilegeGroups.Clear();
+                DisplayObjectCurrentPrivilege.Clear();
+                OnPropertyChanged(nameof(DisplayObjectCurrentPrivilege));
             }
 
             foreach (var privilege in Privileges)
@@ -673,6 +683,44 @@ namespace oracle_winform.ViewModels
                 },
                 _ => new()
             };
+        }
+
+        public void LoadCurrentObjectPrivilegesFromCache(DatabaseObject dbObject)
+        {
+            if (CurrentRoleInfo == null || dbObject == null)
+            {
+                DisplayObjectCurrentPrivilege.Clear();
+                return;
+            }
+
+            try
+            {
+                // Filter object privileges từ CurrentRoleInfo
+                var currentPrivileges = CurrentRoleInfo.ObjectPrivileges
+                    .Where(p => p.Owner.Equals(dbObject.Owner, StringComparison.OrdinalIgnoreCase) &&
+                               p.TableName.Equals(dbObject.Name, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                DisplayObjectCurrentPrivilege.Clear();
+
+                foreach (var priv in currentPrivileges)
+                {
+                    string privDisplay = priv.Privilege;
+                    if (priv.Grantable == "YES")
+                    {
+                        privDisplay += " (WITH GRANT OPTION)";
+                    }
+                    DisplayObjectCurrentPrivilege.Add(privDisplay);
+                }
+
+                // Trigger property changed để UI update
+                OnPropertyChanged(nameof(DisplayObjectCurrentPrivilege));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Error loading current privileges: {ex.Message}");
+                DisplayObjectCurrentPrivilege.Clear();
+            }
         }
     }
 }
