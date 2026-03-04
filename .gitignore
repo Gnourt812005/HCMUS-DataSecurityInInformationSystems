@@ -363,4 +363,7 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # Env 
-.env
+.env.idea/
+bin/
+obj/
+.DS_Store

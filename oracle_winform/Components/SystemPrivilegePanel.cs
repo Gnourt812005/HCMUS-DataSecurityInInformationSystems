@@ -1,0 +1,138 @@
+using oracle_winform.Models;
+using oracle_winform.Types;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Collections.Specialized;
+
+namespace oracle_winform.Components
+{
+    public partial class SystemPrivilegePanel : UserControl
+    {
+        private ObservableCollection<SystemPrivilegeItem> _systemPrivileges = new();
+
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public ObservableCollection<SystemPrivilegeItem> SystemPrivileges
+        {
+            get => _systemPrivileges;
+            set
+            {
+                if (_systemPrivileges != null)
+                {
+                    _systemPrivileges.CollectionChanged -= OnSystemPrivilegesChanged;
+                }
+
+                _systemPrivileges = value;
+
+                if (_systemPrivileges != null)
+                {
+                    _systemPrivileges.CollectionChanged += OnSystemPrivilegesChanged;
+                    RefreshPrivilegesList();
+                }
+            }
+        }
+
+        public event EventHandler<SystemPrivilegeItem>? PrivilegeCheckedChanged;
+        public event EventHandler? GrantRequested;
+        public event EventHandler? RevokeRequested;
+
+        public SystemPrivilegePanel()
+        {
+            InitializeComponent();
+        }
+
+        private void OnSystemPrivilegesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            RefreshPrivilegesList();
+        }
+
+        private void RefreshPrivilegesList()
+        {
+            if (chkSystemPrivileges.InvokeRequired)
+            {
+                chkSystemPrivileges.Invoke(() => RefreshPrivilegesList());
+                return;
+            }
+
+            chkSystemPrivileges.Items.Clear();
+
+            foreach (var priv in SystemPrivileges)
+            {
+                chkSystemPrivileges.Items.Add(priv.Name, priv.IsGranted);
+            }
+
+            System.Diagnostics.Debug.WriteLine($"[SystemPrivilegePanel] Loaded {SystemPrivileges.Count} system privileges");
+        }
+
+        private void ChkSystemPrivileges_ItemCheck(object? sender, ItemCheckEventArgs e)
+        {
+            if (e.Index >= 0 && e.Index < chkSystemPrivileges.Items.Count)
+            {
+                string privilegeName = chkSystemPrivileges.Items[e.Index].ToString() ?? string.Empty;
+
+                var privilege = SystemPrivileges.FirstOrDefault(p => p.Name == privilegeName);
+
+                if (privilege != null)
+                {
+                    privilege.IsGranted = (e.NewValue == CheckState.Checked);
+                    PrivilegeCheckedChanged?.Invoke(this, privilege);
+
+                    System.Diagnostics.Debug.WriteLine($"[SystemPrivilegePanel] {privilegeName} = {privilege.IsGranted}");
+                }
+            }
+        }
+
+        private void GrantBtn_Click(object sender, EventArgs e)
+        {
+            GrantRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void RevokeBtn_Click(object sender, EventArgs e)
+        {
+            GrantRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        // ==================== PUBLIC API ====================
+
+        /// <summary>
+        /// ✅ NEW: Gets the list of checked system privileges
+        /// </summary>
+        public List<SystemPrivilegeItem> GetCheckedPrivileges()
+        {
+            return SystemPrivileges.Where(p => p.IsGranted).ToList();
+        }
+
+        /// <summary>
+        /// ✅ NEW: Gets whether "With Admin Option" is checked
+        /// </summary>
+        public bool GetWithAdminOption()
+        {
+            return chkWithAdminOption.Checked;
+        }
+
+        /// <summary>
+        /// ✅ NEW: Sets the check state for specific privileges
+        /// </summary>
+        public void SetCheckedPrivileges(List<string> privilegeNames)
+        {
+            foreach (var priv in SystemPrivileges)
+            {
+                priv.IsGranted = privilegeNames.Contains(priv.Name);
+            }
+            RefreshPrivilegesList();
+        }
+
+        /// <summary>
+        /// ✅ NEW: Clears all selections
+        /// </summary>
+        public void ClearSelections()
+        {
+            for (int i = 0; i < chkSystemPrivileges.Items.Count; i++)
+            {
+                chkSystemPrivileges.SetItemChecked(i, false);
+            }
+            chkWithAdminOption.Checked = false;
+        }
+    }
+}
+
+
