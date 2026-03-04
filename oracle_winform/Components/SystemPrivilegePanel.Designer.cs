@@ -32,8 +32,8 @@ namespace oracle_winform.Components
             chkSystemPrivileges = new CheckedListBox();
             pnlWithAdmin = new Panel();
             chkWithAdminOption = new CheckBox();
-            btnSave = new Button();
-            pnlWithAdmin.SuspendLayout();
+            GrantBtn = new Button();
+            RevokeBtn = new Button();
             SuspendLayout();
             // 
             // lblTitle
@@ -42,7 +42,7 @@ namespace oracle_winform.Components
             lblTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             lblTitle.Location = new Point(10, 10);
             lblTitle.Name = "lblTitle";
-            lblTitle.Size = new Size(151, 21);
+            lblTitle.Size = new Size(144, 21);
             lblTitle.TabIndex = 0;
             lblTitle.Text = "System Privileges";
             // 
@@ -52,56 +52,70 @@ namespace oracle_winform.Components
             chkSystemPrivileges.FormattingEnabled = true;
             chkSystemPrivileges.Location = new Point(10, 40);
             chkSystemPrivileges.Name = "chkSystemPrivileges";
-            chkSystemPrivileges.Size = new Size(450, 256);
+            chkSystemPrivileges.Size = new Size(450, 292);
             chkSystemPrivileges.TabIndex = 1;
             chkSystemPrivileges.ItemCheck += ChkSystemPrivileges_ItemCheck;
             // 
             // pnlWithAdmin
             // 
             pnlWithAdmin.BorderStyle = BorderStyle.FixedSingle;
-            pnlWithAdmin.Controls.Add(chkWithAdminOption);
-            pnlWithAdmin.Location = new Point(470, 40);
+            pnlWithAdmin.Location = new Point(466, 65);
             pnlWithAdmin.Name = "pnlWithAdmin";
-            pnlWithAdmin.Size = new Size(200, 256);
+            pnlWithAdmin.Size = new Size(250, 267);
             pnlWithAdmin.TabIndex = 2;
             // 
             // chkWithAdminOption
             // 
             chkWithAdminOption.AutoSize = true;
-            chkWithAdminOption.Location = new Point(10, 10);
+            chkWithAdminOption.Location = new Point(466, 40);
             chkWithAdminOption.Name = "chkWithAdminOption";
-            chkWithAdminOption.Size = new Size(134, 19);
+            chkWithAdminOption.Size = new Size(130, 19);
             chkWithAdminOption.TabIndex = 0;
             chkWithAdminOption.Text = "With Admin Option";
             chkWithAdminOption.UseVisualStyleBackColor = true;
             // 
-            // btnSave
+            // GrantBtn
             // 
-            btnSave.BackColor = Color.FromArgb(13, 110, 253);
-            btnSave.FlatAppearance.BorderSize = 0;
-            btnSave.FlatStyle = FlatStyle.Flat;
-            btnSave.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnSave.ForeColor = Color.White;
-            btnSave.Location = new Point(10, 310);
-            btnSave.Name = "btnSave";
-            btnSave.Size = new Size(660, 40);
-            btnSave.TabIndex = 3;
-            btnSave.Text = "Save System Privileges";
-            btnSave.UseVisualStyleBackColor = false;
-            btnSave.Click += BtnSave_Click;
+            GrantBtn.BackColor = Color.Blue;
+            GrantBtn.FlatAppearance.BorderSize = 0;
+            GrantBtn.FlatStyle = FlatStyle.Flat;
+            GrantBtn.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            GrantBtn.ForeColor = Color.White;
+            GrantBtn.Location = new Point(10, 339);
+            GrantBtn.Name = "GrantBtn";
+            GrantBtn.Size = new Size(306, 40);
+            GrantBtn.TabIndex = 5;
+            GrantBtn.Text = "Grant Privileges";
+            GrantBtn.UseVisualStyleBackColor = false;
+            GrantBtn.Click += GrantBtn_Click;
+            // 
+            // RevokeBtn
+            // 
+            RevokeBtn.BackColor = Color.Red;
+            RevokeBtn.FlatAppearance.BorderSize = 0;
+            RevokeBtn.FlatStyle = FlatStyle.Flat;
+            RevokeBtn.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            RevokeBtn.ForeColor = Color.White;
+            RevokeBtn.Location = new Point(410, 339);
+            RevokeBtn.Name = "RevokeBtn";
+            RevokeBtn.Size = new Size(306, 40);
+            RevokeBtn.TabIndex = 6;
+            RevokeBtn.Text = "Revoke Privileges";
+            RevokeBtn.UseVisualStyleBackColor = false;
+            RevokeBtn.Click += RevokeBtn_Click;
             // 
             // SystemPrivilegePanel
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            Controls.Add(btnSave);
+            Controls.Add(chkWithAdminOption);
+            Controls.Add(RevokeBtn);
+            Controls.Add(GrantBtn);
             Controls.Add(pnlWithAdmin);
             Controls.Add(chkSystemPrivileges);
             Controls.Add(lblTitle);
             Name = "SystemPrivilegePanel";
-            Size = new Size(680, 360);
-            pnlWithAdmin.ResumeLayout(false);
-            pnlWithAdmin.PerformLayout();
+            Size = new Size(724, 393);
             ResumeLayout(false);
             PerformLayout();
         }
@@ -112,6 +126,7 @@ namespace oracle_winform.Components
         private CheckedListBox chkSystemPrivileges;
         private Panel pnlWithAdmin;
         private CheckBox chkWithAdminOption;
-        private Button btnSave;
+        private Button GrantBtn;
+        private Button RevokeBtn;
     }
 }

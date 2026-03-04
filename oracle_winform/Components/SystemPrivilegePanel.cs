@@ -32,7 +32,8 @@ namespace oracle_winform.Components
         }
 
         public event EventHandler<SystemPrivilegeItem>? PrivilegeCheckedChanged;
-        public event EventHandler? SaveRequested;
+        public event EventHandler? GrantRequested;
+        public event EventHandler? RevokeRequested;
 
         public SystemPrivilegePanel()
         {
@@ -53,12 +54,12 @@ namespace oracle_winform.Components
             }
 
             chkSystemPrivileges.Items.Clear();
-            
+
             foreach (var priv in SystemPrivileges)
             {
                 chkSystemPrivileges.Items.Add(priv.Name, priv.IsGranted);
             }
-            
+
             System.Diagnostics.Debug.WriteLine($"[SystemPrivilegePanel] Loaded {SystemPrivileges.Count} system privileges");
         }
 
@@ -67,17 +68,27 @@ namespace oracle_winform.Components
             if (e.Index >= 0 && e.Index < chkSystemPrivileges.Items.Count)
             {
                 string privilegeName = chkSystemPrivileges.Items[e.Index].ToString() ?? string.Empty;
-                
+
                 var privilege = SystemPrivileges.FirstOrDefault(p => p.Name == privilegeName);
-                
+
                 if (privilege != null)
                 {
                     privilege.IsGranted = (e.NewValue == CheckState.Checked);
                     PrivilegeCheckedChanged?.Invoke(this, privilege);
-                    
+
                     System.Diagnostics.Debug.WriteLine($"[SystemPrivilegePanel] {privilegeName} = {privilege.IsGranted}");
                 }
             }
+        }
+
+        private void GrantBtn_Click(object sender, EventArgs e)
+        {
+            GrantRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void RevokeBtn_Click(object sender, EventArgs e)
+        {
+            GrantRequested?.Invoke(this, EventArgs.Empty);
         }
 
         // ==================== PUBLIC API ====================
@@ -120,11 +131,6 @@ namespace oracle_winform.Components
                 chkSystemPrivileges.SetItemChecked(i, false);
             }
             chkWithAdminOption.Checked = false;
-        }
-
-        private void BtnSave_Click(object? sender, EventArgs e)
-        {
-            SaveRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 }

@@ -80,7 +80,7 @@ namespace oracle_winform.Components
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int CurrentPage { get; set; } = 1;
-        
+
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int TotalPages { get; set; } = 1;
 
@@ -200,14 +200,14 @@ namespace oracle_winform.Components
         {
             var checkedItems = new List<PrivilegeItem>();
             var selectedColumns = GetSelectedColumns();
-            
+
             for (int i = 0; i < chkPrivileges.CheckedItems.Count; i++)
             {
                 string privilegeName = chkPrivileges.CheckedItems[i].ToString() ?? string.Empty;
-                
+
                 // Find the corresponding PrivilegeItem from Privileges collection
                 var originalPriv = Privileges.FirstOrDefault(p => p.Name == privilegeName);
-                
+
                 if (originalPriv != null)
                 {
                     // Create a copy with selected columns info
@@ -216,13 +216,13 @@ namespace oracle_winform.Components
                         Name = originalPriv.Name,
                         IsChecked = true,
                         SupportsColumnLevel = originalPriv.SupportsColumnLevel,
-                        ColumnNames = selectedColumns.Count > 0 ? selectedColumns : null
+                        GrantedColumns = selectedColumns.Count > 0 ? selectedColumns : null
                     };
-                    
+
                     checkedItems.Add(privCopy);
                 }
             }
-            
+
             return checkedItems;
         }
 
@@ -319,12 +319,49 @@ namespace oracle_winform.Components
             }
         }
 
+        public void SetCurrentGrantedPrivileges(List<string> grantedPrivileges)
+        {
+            if (lblCurrentPrivilegesValue.InvokeRequired)
+            {
+                lblCurrentPrivilegesValue.Invoke(() => SetCurrentGrantedPrivileges(grantedPrivileges));
+                return;
+            }
+
+            if (SelectedObject == null)
+            {
+                lblCurrentPrivilegesValue.Text = "Select an object to view current privileges...";
+                lblCurrentPrivilegesValue.ForeColor = Color.Gray;
+                return;
+            }
+
+            if (grantedPrivileges == null || grantedPrivileges.Count == 0)
+            {
+                lblCurrentPrivilegesValue.Text = $"Object: {SelectedObject.Owner}.{SelectedObject.Name}\n\n❌ No privileges granted to this role yet.";
+                lblCurrentPrivilegesValue.ForeColor = Color.Gray;
+            }
+            else
+            {
+                var privText = string.Join("\n✓ ", grantedPrivileges);
+                lblCurrentPrivilegesValue.Text = $"Object: {SelectedObject.Owner}.{SelectedObject.Name}\n\n✓ {privText}";
+                lblCurrentPrivilegesValue.ForeColor = Color.FromArgb(0, 100, 0);
+            }
+
+            System.Diagnostics.Debug.WriteLine($"[PrivilegeManagementPanel] Updated current privileges: {grantedPrivileges?.Count ?? 0} privileges");
+        }
+
+        public void ClearCurrentPrivileges()
+        {
+            lblCurrentPrivilegesValue.Text = "Select an object to view current privileges...";
+            lblCurrentPrivilegesValue.ForeColor = Color.Gray;
+        }
+
         // Event Handlers
         private void LstObjects_SelectedIndexChanged(object? sender, EventArgs e)
         {
             if (lstObjects.SelectedIndex >= 0 && lstObjects.SelectedIndex < DatabaseObjects.Count)
             {
                 SelectedObject = DatabaseObjects[lstObjects.SelectedIndex];
+                ClearCurrentPrivileges();
             }
         }
 

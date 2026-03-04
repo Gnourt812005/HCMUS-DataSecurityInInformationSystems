@@ -19,8 +19,9 @@ namespace oracle_winform.Forms
         private EventHandler? _nextPageRequestedHandler;
         private EventHandler? _previousPageRequestedHandler;
         private EventHandler<DatabaseObject>? _objectSelectedHandler;
-        private EventHandler? _saveRequestedHandler;
         private EventHandler? _dualListBoxChangedHandler;
+        private EventHandler? _grantSystemPrivHandler;
+        private EventHandler? _revokeSystemPrivHandler;
 
         public RoleDetailForm(RoleDetailViewModel viewModel, IServiceProvider serviceProvider, Role role)
         {
@@ -142,7 +143,8 @@ namespace oracle_winform.Forms
             _nextPageRequestedHandler = async (s, e) => await OnPrivilegePanelNextPageAsync();
             _previousPageRequestedHandler = async (s, e) => await OnPrivilegePanelPreviousPageAsync();
             _objectSelectedHandler = OnPrivilegePanelObjectSelected;
-            _saveRequestedHandler = async (s, e) => await OnSaveSystemPrivilegesAsync();
+            _grantSystemPrivHandler = async (s, e) => await OnGrantSystemPrivilegesAsync();
+            _revokeSystemPrivHandler = async (s, e) => await OnRevokeSystemPrivilegesAsync();
 
             // Subscribe
             privilegePanel.GrantRequested += _grantRequestedHandler;
@@ -154,7 +156,8 @@ namespace oracle_winform.Forms
             privilegePanel.PreviousPageRequested += _previousPageRequestedHandler;
             privilegePanel.ObjectSelected += _objectSelectedHandler;
 
-            systemPrivilegePanel.SaveRequested += _saveRequestedHandler;
+            systemPrivilegePanel.GrantRequested += _grantSystemPrivHandler;
+            systemPrivilegePanel.RevokeRequested += _revokeSystemPrivHandler;
         }
 
         private async Task OnPrivilegePanelSearchAsync()
@@ -204,7 +207,7 @@ namespace oracle_winform.Forms
             _viewModel.CurrentColumns.CollectionChanged += (s, e) =>
             {
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailForm] CurrentColumns changed, count: {_viewModel.CurrentColumns.Count}");
-                
+
                 if (privilegePanel.InvokeRequired)
                     privilegePanel.Invoke(() => privilegePanel.UpdateColumns(_viewModel.CurrentColumns.ToList()));
                 else
@@ -215,42 +218,43 @@ namespace oracle_winform.Forms
         private async void LoadData()
         {
             System.Diagnostics.Debug.WriteLine("[RoleDetailForm] LoadData - START");
-            
+
             try
             {
                 await _viewModel.LoadRoleDetailAsync();
                 await _viewModel.LoadUsersDataAsync();
-                
+
                 UpdateGeneralTabInfo();
                 RefreshAllComponents();
-                
+
                 _isDirty = false; // Reset dirty flag after initial load
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load data: {ex.Message}", "Error", 
+                MessageBox.Show($"Failed to load data: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            
+
             System.Diagnostics.Debug.WriteLine("[RoleDetailForm] LoadData - END");
         }
 
         private void RefreshAllComponents()
         {
             System.Diagnostics.Debug.WriteLine("[RoleDetailForm] RefreshAllComponents");
-            
+
             RefreshDualListBox();
-            
+
             if (_viewModel.SystemPrivileges.Count > 0)
             {
                 systemPrivilegePanel.SystemPrivileges = _viewModel.SystemPrivileges;
             }
-            
+
             if (_viewModel.DatabaseObjects.Count > 0)
             {
                 privilegePanel.DatabaseObjects = _viewModel.DatabaseObjects;
                 privilegePanel.Privileges = _viewModel.Privileges;
                 privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
+                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.CurrentRoleInfo.ObjectPrivileges);
             }
         }
 
@@ -273,22 +277,19 @@ namespace oracle_winform.Forms
 
         private async void BtnSave_Click(object? sender, EventArgs e)
         {
-            if (!ValidateChanges())
-                return;
-
             btnSave.Enabled = false;
             btnSave.Text = "Saving...";
 
             try
             {
                 await SaveChangesAsync();
-                MessageBox.Show("Changes saved successfully!", "Success", 
+                MessageBox.Show("Changes saved successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 _isDirty = false;
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to save changes: {ex.Message}", "Error", 
+                MessageBox.Show($"Failed to save changes: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
@@ -296,31 +297,6 @@ namespace oracle_winform.Forms
                 btnSave.Enabled = true;
                 btnSave.Text = "Save Changes";
             }
-        }
-
-        /// <summary>
-        /// ✅ NEW: Validation before save
-        /// </summary>
-        private bool ValidateChanges()
-        {
-            // Validate password if required
-            if (chkHasPassword.Checked && string.IsNullOrWhiteSpace(txtPassword.Text))
-            {
-                MessageBox.Show("Password is required when 'Has Password' is checked.", 
-                    "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtPassword.Focus();
-                return false;
-            }
-
-            if (chkHasPassword.Checked && txtPassword.Text.Length < 6)
-            {
-                MessageBox.Show("Password must be at least 6 characters long.", 
-                    "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtPassword.Focus();
-                return false;
-            }
-
-            return true;
         }
 
         private async Task SaveChangesAsync()
@@ -341,14 +317,14 @@ namespace oracle_winform.Forms
                 try
                 {
                     await _viewModel.DropRoleAsync();
-                    MessageBox.Show("Role dropped successfully!", "Success", 
+                    MessageBox.Show("Role dropped successfully!", "Success",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                     _isDirty = false;
                     this.Close();
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Failed to drop role: {ex.Message}", "Error", 
+                    MessageBox.Show($"Failed to drop role: {ex.Message}", "Error",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
@@ -364,29 +340,29 @@ namespace oracle_winform.Forms
 
                 if (checkedPrivileges.Count == 0)
                 {
-                    MessageBox.Show("Please select at least one privilege", "Info", 
+                    MessageBox.Show("Please select at least one privilege", "Info",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
                 if (privilegePanel.SelectedObject == null)
                 {
-                    MessageBox.Show("Please select a database object", "Info", 
+                    MessageBox.Show("Please select a database object", "Info",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
                 await _viewModel.GrantPrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges, withGrantOption);
-                MessageBox.Show("Privileges granted successfully!", "Success", 
+                MessageBox.Show("Privileges granted successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
-                
+
                 // Refresh after grant
                 await _viewModel.LoadPrivilegesData();
                 privilegePanel.ClearSelections();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to grant privileges: {ex.Message}", "Error", 
+                MessageBox.Show($"Failed to grant privileges: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -400,14 +376,14 @@ namespace oracle_winform.Forms
 
                 if (checkedPrivileges.Count == 0)
                 {
-                    MessageBox.Show("Please select at least one privilege to revoke", "Info", 
+                    MessageBox.Show("Please select at least one privilege to revoke", "Info",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
                 if (privilegePanel.SelectedObject == null)
                 {
-                    MessageBox.Show("Please select a database object", "Info", 
+                    MessageBox.Show("Please select a database object", "Info",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
@@ -421,9 +397,9 @@ namespace oracle_winform.Forms
                 if (result == DialogResult.Yes)
                 {
                     await _viewModel.RevokePrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges);
-                    MessageBox.Show("Privileges revoked successfully!", "Success", 
+                    MessageBox.Show("Privileges revoked successfully!", "Success",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    
+
                     // Refresh after revoke
                     await _viewModel.LoadPrivilegesData();
                     privilegePanel.ClearSelections();
@@ -431,28 +407,76 @@ namespace oracle_winform.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to revoke privileges: {ex.Message}", "Error", 
+                MessageBox.Show($"Failed to revoke privileges: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private async Task OnSaveSystemPrivilegesAsync()
+        private async Task OnGrantSystemPrivilegesAsync()
         {
             try
             {
-                // ✅ FIXED: Get data from component
                 var checkedPrivileges = systemPrivilegePanel.GetCheckedPrivileges();
                 var withAdminOption = systemPrivilegePanel.GetWithAdminOption();
 
-                System.Diagnostics.Debug.WriteLine($"[RoleDetailForm] Saving {checkedPrivileges.Count} system privileges, WithAdmin: {withAdminOption}");
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege to grant", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
 
-                await _viewModel.SaveSystemPrivilegesAsync();
-                MessageBox.Show("System privileges saved successfully!", "Success", 
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailForm] Granting {checkedPrivileges.Count} system privileges, WithAdmin: {withAdminOption}");
+
+                await _viewModel.GrantSystemPrivilegesAsync(checkedPrivileges, withAdminOption);
+
+                MessageBox.Show($"Granted {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                // Refresh
+                systemPrivilegePanel.ClearSelections();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to save system privileges: {ex.Message}", "Error", 
+                MessageBox.Show($"Failed to grant system privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async Task OnRevokeSystemPrivilegesAsync()
+        {
+            try
+            {
+                var checkedPrivileges = systemPrivilegePanel.GetCheckedPrivileges();
+
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege to revoke", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                var result = MessageBox.Show(
+                    $"Are you sure you want to revoke {checkedPrivileges.Count} system privilege(s)?",
+                    "Confirm Revoke",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+
+                if (result != DialogResult.Yes) return;
+
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailForm] Revoking {checkedPrivileges.Count} system privileges");
+
+                await _viewModel.RevokeSystemPrivilegesAsync(checkedPrivileges);
+
+                MessageBox.Show($"Revoked {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                // Refresh
+                systemPrivilegePanel.ClearSelections();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to revoke system privileges: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -477,7 +501,7 @@ namespace oracle_winform.Forms
 
             // Unsubscribe all events
             CleanupEventHandlers();
-            
+
             base.OnFormClosing(e);
         }
 
@@ -485,36 +509,44 @@ namespace oracle_winform.Forms
         {
             if (_grantRequestedHandler != null)
                 privilegePanel.GrantRequested -= _grantRequestedHandler;
-            
+
             if (_revokeRequestedHandler != null)
                 privilegePanel.RevokeRequested -= _revokeRequestedHandler;
-            
+
             if (_searchRequestedHandler != null)
                 privilegePanel.SearchRequested -= _searchRequestedHandler;
-            
+
             if (_objectTypeChangedHandler != null)
                 privilegePanel.ObjectTypeChanged -= _objectTypeChangedHandler;
-            
+
             if (_showSystemObjectsChangedHandler != null)
                 privilegePanel.ShowSystemObjectsChanged -= _showSystemObjectsChangedHandler;
-            
+
             if (_nextPageRequestedHandler != null)
                 privilegePanel.NextPageRequested -= _nextPageRequestedHandler;
-            
+
             if (_previousPageRequestedHandler != null)
                 privilegePanel.PreviousPageRequested -= _previousPageRequestedHandler;
-            
+
             if (_objectSelectedHandler != null)
                 privilegePanel.ObjectSelected -= _objectSelectedHandler;
-            
-            if (_saveRequestedHandler != null)
-                systemPrivilegePanel.SaveRequested -= _saveRequestedHandler;
-            
+
             if (_dualListBoxChangedHandler != null)
                 dualListBoxUsers.ItemsChanged -= _dualListBoxChangedHandler;
 
+            if (_grantSystemPrivHandler != null)
+                systemPrivilegePanel.GrantRequested -= _grantSystemPrivHandler;
+
+            if (_revokeSystemPrivHandler != null)
+                systemPrivilegePanel.RevokeRequested -= _revokeSystemPrivHandler;
+
             if (_viewModel != null)
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+
+        private void btnBack_Click(object sender, EventArgs e)
+        {
+            this.Close();
         }
     }
 }

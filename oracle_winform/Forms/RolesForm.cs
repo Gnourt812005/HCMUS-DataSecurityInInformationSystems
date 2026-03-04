@@ -130,11 +130,33 @@ namespace oracle_winform.Forms
 
         private void OnRoleDetailRequested(object? sender, Role role)
         {
-            var viewModel = _serviceProvider.GetRequiredService<RoleDetailViewModel>();
-            var detailForm = new RoleDetailForm(viewModel, _serviceProvider, role);
-            detailForm.ShowDialog();
+            try
+            {
+                var viewModel = _serviceProvider.GetRequiredService<RoleDetailViewModel>();
+                var detailForm = new RoleDetailForm(viewModel, _serviceProvider, role);
 
-            _ = _viewModel.LoadRolesAsync();
+                detailForm.Owner = this;
+
+                detailForm.FormClosed += (s, args) =>
+                {
+                    this.Show();
+                    this.Activate();
+
+                    _ = _viewModel.LoadRolesAsync();
+                };
+
+                detailForm.Shown += (s, args) =>
+                {
+                    this.Hide();
+                };
+
+                detailForm.Show();
+            }
+            catch (Exception ex)
+            {
+                this.Show();
+                OnErrorOccurred(this, $"Failed to open role detail: {ex.Message}");
+            }
         }
 
         private void OnErrorOccurred(object? sender, string errorMessage)
