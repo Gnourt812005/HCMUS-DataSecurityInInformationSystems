@@ -62,9 +62,6 @@ namespace oracle_winform.Forms
             SetupCollectionChangedHandlers();
         }
 
-        /// <summary>
-        /// ✅ NEW: Two-way binding for DualListBox
-        /// </summary>
         private void SetupDualListBoxBinding()
         {
             // ViewModel → Component
@@ -200,6 +197,11 @@ namespace oracle_winform.Forms
         {
             System.Diagnostics.Debug.WriteLine($"[RoleDetailForm] Object selected: {obj.Name}");
             _viewModel.SelectedDatabaseObject = obj;
+
+            if (privilegePanel.InvokeRequired)
+                privilegePanel.Invoke(() => privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege));
+            else
+                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
         }
 
         private void SetupColumnsUpdateListener()
@@ -254,7 +256,7 @@ namespace oracle_winform.Forms
                 privilegePanel.DatabaseObjects = _viewModel.DatabaseObjects;
                 privilegePanel.Privileges = _viewModel.Privileges;
                 privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
-                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.CurrentRoleInfo.ObjectPrivileges);
+                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
             }
         }
 
@@ -334,7 +336,6 @@ namespace oracle_winform.Forms
         {
             try
             {
-                // ✅ FIXED: Returns List<PrivilegeItem> now
                 var checkedPrivileges = privilegePanel.GetCheckedPrivileges();
                 var withGrantOption = privilegePanel.GetWithGrantOption();
 
@@ -356,6 +357,12 @@ namespace oracle_winform.Forms
                 MessageBox.Show("Privileges granted successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
+                if (privilegePanel.SelectedObject != null)
+                {
+                    _viewModel.LoadCurrentObjectPrivilegesFromCache(privilegePanel.SelectedObject);
+                    privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                }
+
                 // Refresh after grant
                 await _viewModel.LoadPrivilegesData();
                 privilegePanel.ClearSelections();
@@ -371,7 +378,6 @@ namespace oracle_winform.Forms
         {
             try
             {
-                // ✅ FIXED: Returns List<PrivilegeItem> now
                 var checkedPrivileges = privilegePanel.GetCheckedPrivileges();
 
                 if (checkedPrivileges.Count == 0)
@@ -399,6 +405,12 @@ namespace oracle_winform.Forms
                     await _viewModel.RevokePrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges);
                     MessageBox.Show("Privileges revoked successfully!", "Success",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    if (privilegePanel.SelectedObject != null)
+                    {
+                        _viewModel.LoadCurrentObjectPrivilegesFromCache(privilegePanel.SelectedObject);
+                        privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                    }
 
                     // Refresh after revoke
                     await _viewModel.LoadPrivilegesData();
@@ -481,9 +493,9 @@ namespace oracle_winform.Forms
             }
         }
 
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            // ✅ Prompt if data is dirty
             if (_isDirty && e.CloseReason == CloseReason.UserClosing)
             {
                 var result = MessageBox.Show(
@@ -499,12 +511,81 @@ namespace oracle_winform.Forms
                 }
             }
 
-            // Unsubscribe all events
-            CleanupEventHandlers();
+            if (!e.Cancel)
+            {
+                // Unsubscribe all events FIRST
+                CleanupEventHandlers();
+
+                // Hide form immediately to prevent rendering issues
+                this.Hide();
+            }
 
             base.OnFormClosing(e);
         }
 
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            System.Diagnostics.Debug.WriteLine("[RoleDetailForm] Form closed - final cleanup");
+
+            // ✅ Final cleanup after form is closed
+            ResetPanels();
+
+            base.OnFormClosed(e);
+        }
+
+        private void ResetPanels()
+        {
+            System.Diagnostics.Debug.WriteLine("[RoleDetailForm] Resetting panels...");
+
+            try
+            {
+                // ✅ Clear ViewModel collections
+                if (_viewModel != null)
+                {
+                    _viewModel.DatabaseObjects?.Clear();
+                    _viewModel.Privileges?.Clear();
+                    _viewModel.SystemPrivileges?.Clear();
+                    _viewModel.CurrentColumns?.Clear();
+                    _viewModel.AvailableUsers?.Clear();
+                    _viewModel.AssignedUsers?.Clear();
+                    _viewModel.DisplayObjectCurrentPrivilege?.Clear();
+                    _viewModel.SelectedDatabaseObject = null;
+                }
+
+                // ✅ Reset privilege panel
+                if (privilegePanel != null && !privilegePanel.IsDisposed)
+                {
+                    privilegePanel.Reset();
+                    privilegePanel.ClearCurrentPrivileges();
+                }
+
+                // ✅ Reset system privilege panel
+                if (systemPrivilegePanel != null && !systemPrivilegePanel.IsDisposed)
+                {
+                    try
+                    {
+                        systemPrivilegePanel.ClearSelections();
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[RoleDetailForm] Warning: Could not reset systemPrivilegePanel: {ex.Message}");
+                    }
+                }
+
+                // ✅ Reset DualListBox
+                if (dualListBoxUsers != null && !dualListBoxUsers.IsDisposed)
+                {
+                    dualListBoxUsers.AvailableItems = new System.Collections.ObjectModel.ObservableCollection<string>();
+                    dualListBoxUsers.AssignedItems = new System.Collections.ObjectModel.ObservableCollection<string>();
+                }
+
+                System.Diagnostics.Debug.WriteLine("[RoleDetailForm] ✅ Panels reset successfully");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailForm] ❌ Error resetting panels: {ex.Message}");
+            }
+        }
         private void CleanupEventHandlers()
         {
             if (_grantRequestedHandler != null)

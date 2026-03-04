@@ -308,7 +308,6 @@ namespace oracle_winform.Components
         private CheckedListBox chkPrivileges;
         private Label lblColumns;
         private CheckedListBox chkColumns;
-        // ✅ NEW
         private Panel pnlCurrentPrivileges;
         private Label lblCurrentPrivilegesTitle;
         private Label lblCurrentPrivilegesValue;
