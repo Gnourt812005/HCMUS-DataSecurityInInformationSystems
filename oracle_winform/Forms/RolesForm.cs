@@ -27,25 +27,18 @@ namespace oracle_winform.Forms
             _bindingSource.DataSource = _viewModel.Roles;
             dgvRoles.DataSource = _bindingSource;
 
-            // Bind Search TextBox
-            txtSearch.DataBindings.Add("Text", _viewModel, nameof(_viewModel.SearchText), false, DataSourceUpdateMode.OnPropertyChanged);
-
-            // Bind Page Info Label and refresh grid when data changes
+            // Listen to pagination changes to update UI
             _viewModel.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(_viewModel.CurrentPage) || e.PropertyName == nameof(_viewModel.TotalPages))
+                if (e.PropertyName == nameof(_viewModel.CurrentPage) ||
+                    e.PropertyName == nameof(_viewModel.TotalPages) ||
+                    e.PropertyName == nameof(_viewModel.TotalRoles))
                 {
                     UpdatePageInfo();
                 }
-                
-                // Refresh DataGridView when Roles collection changes
-                if (e.PropertyName == nameof(_viewModel.Roles))
-                {
-                    _bindingSource.ResetBindings(false);
-                }
             };
 
-            // Listen to collection changes
+            // Listen to collection changes - đủ để update DataGridView
             _viewModel.Roles.CollectionChanged += (s, e) =>
             {
                 _bindingSource.ResetBindings(false);
@@ -65,16 +58,14 @@ namespace oracle_winform.Forms
             await _viewModel.LoadRolesAsync();
         }
 
-        private async void BtnSearch_Click(object sender, EventArgs e)
-        {
-            await _viewModel.SearchAsync();
-        }
-
         private async void TxtSearch_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
+
+                // Đọc giá trị trực tiếp và set vào ViewModel
+                _viewModel.SearchText = txtSearch.Text;
                 await _viewModel.SearchAsync();
             }
         }
@@ -94,6 +85,11 @@ namespace oracle_winform.Forms
             _viewModel.GoToCreateRole();
         }
 
+        private void BtnBack_Click(object? sender, EventArgs e)
+        {
+            this.Close();  // Đóng form → trigger FormClosed → HomeForm.Show()
+        }
+
         private void DgvRoles_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex >= 0)
@@ -106,26 +102,19 @@ namespace oracle_winform.Forms
         private async void OnCreateRoleRequested(object? sender, EventArgs e)
         {
             using var dialog = new CreateRoleDialog();
-            
+
             if (dialog.ShowDialog() == DialogResult.OK)
             {
                 try
                 {
-                    // Create the role
                     var createdRole = await _viewModel.CreateRoleAsync(dialog.RoleName, dialog.Password);
-                    
+
                     MessageBox.Show(
                         $"Role '{createdRole.Name}' created successfully!\n\nYou can now grant privileges in the Role Detail page.",
                         "Success",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
 
-                    // Open RoleDetailForm to configure privileges
-                    var viewModel = _serviceProvider.GetRequiredService<RoleDetailViewModel>();
-                    var detailForm = new RoleDetailForm(viewModel, _serviceProvider, createdRole);
-                    detailForm.ShowDialog();
-                    
-                    // Refresh list after closing detail form
                     await _viewModel.LoadRolesAsync();
                 }
                 catch (Exception ex)
@@ -144,8 +133,7 @@ namespace oracle_winform.Forms
             var viewModel = _serviceProvider.GetRequiredService<RoleDetailViewModel>();
             var detailForm = new RoleDetailForm(viewModel, _serviceProvider, role);
             detailForm.ShowDialog();
-            
-            // Refresh list after closing detail form
+
             _ = _viewModel.LoadRolesAsync();
         }
 

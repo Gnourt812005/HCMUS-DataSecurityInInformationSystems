@@ -37,7 +37,7 @@ namespace oracle_winform.Forms
                 {
                     UpdatePageInfo();
                 }
-                
+
                 if (e.PropertyName == nameof(_viewModel.Users))
                 {
                     _bindingSource.ResetBindings(false);
@@ -105,18 +105,18 @@ namespace oracle_winform.Forms
         private async void OnCreateUserRequested(object? sender, EventArgs e)
         {
             using var dialog = new CreateUserDialog();
-            
+
             if (dialog.ShowDialog() == DialogResult.OK)
             {
                 try
                 {
                     // Create the user
                     var createdUser = await _viewModel.CreateUserAsync(
-                        dialog.Username, 
+                        dialog.Username,
                         dialog.Password,
                         dialog.DefaultTablespace,
                         dialog.TemporaryTablespace);
-                    
+
                     MessageBox.Show(
                         $"User '{createdUser.Username}' created successfully!",
                         "Success",
@@ -144,7 +144,7 @@ namespace oracle_winform.Forms
                 "Coming Soon",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
-            
+
             // TODO: Your teammate will implement UserDetailForm
             // var viewModel = _serviceProvider.GetRequiredService<UserDetailViewModel>();
             // var detailForm = new UserDetailForm(viewModel, _serviceProvider, user);
@@ -170,6 +170,11 @@ namespace oracle_winform.Forms
             _viewModel.UserDetailRequested -= OnUserDetailRequested;
             _viewModel.ErrorOccurred -= OnErrorOccurred;
             base.OnFormClosing(e);
+        }
+
+        private void btnBack_Click(object sender, EventArgs e)
+        {
+            this.Close();
         }
     }
 }

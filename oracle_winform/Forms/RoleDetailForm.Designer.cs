@@ -51,11 +51,11 @@ namespace oracle_winform.Forms
             // 
             // pnlHeader
             // 
+            this.pnlHeader.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             this.pnlHeader.BackColor = Color.FromArgb(240, 240, 240);
             this.pnlHeader.Controls.Add(this.lblTitle);
             this.pnlHeader.Controls.Add(this.btnSave);
             this.pnlHeader.Controls.Add(this.btnDrop);
-            this.pnlHeader.Dock = DockStyle.Top;
             this.pnlHeader.Location = new Point(0, 0);
             this.pnlHeader.Name = "pnlHeader";
             this.pnlHeader.Size = new Size(1000, 60);
@@ -75,6 +75,7 @@ namespace oracle_winform.Forms
             // 
             // btnSave
             // 
+            this.btnSave.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             this.btnSave.BackColor = Color.FromArgb(13, 110, 253);
             this.btnSave.FlatStyle = FlatStyle.Flat;
             this.btnSave.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
@@ -88,6 +89,7 @@ namespace oracle_winform.Forms
             // 
             // btnDrop
             // 
+            this.btnDrop.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             this.btnDrop.BackColor = Color.FromArgb(220, 53, 69);
             this.btnDrop.FlatStyle = FlatStyle.Flat;
             this.btnDrop.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
@@ -101,11 +103,11 @@ namespace oracle_winform.Forms
             // 
             // tabControl
             // 
+            this.tabControl.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             this.tabControl.Controls.Add(this.tabGeneral);
             this.tabControl.Controls.Add(this.tabUsers);
             this.tabControl.Controls.Add(this.tabObjectPrivileges);
             this.tabControl.Controls.Add(this.tabSystemPrivileges);
-            this.tabControl.Dock = DockStyle.Fill;
             this.tabControl.Location = new Point(0, 60);
             this.tabControl.Name = "tabControl";
             this.tabControl.SelectedIndex = 0;
@@ -114,6 +116,7 @@ namespace oracle_winform.Forms
             // 
             // tabGeneral
             // 
+            this.tabGeneral.AutoScroll = true;
             this.tabGeneral.BackColor = Color.White;
             this.tabGeneral.Controls.Add(this.lblCreatedLabel);
             this.tabGeneral.Controls.Add(this.lblCreatedValue);
@@ -292,6 +295,7 @@ namespace oracle_winform.Forms
             this.ClientSize = new Size(1000, 700);
             this.Controls.Add(this.tabControl);
             this.Controls.Add(this.pnlHeader);
+            this.MinimumSize = new Size(900, 600);
             this.Name = "RoleDetailForm";
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Text = "Role Details";

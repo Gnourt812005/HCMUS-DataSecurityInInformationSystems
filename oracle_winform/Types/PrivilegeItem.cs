@@ -7,6 +7,7 @@ namespace oracle_winform.Types
         private string _name = string.Empty;
         private bool _isChecked;
         private bool _supportsColumnLevel;
+        private List<string>? _columnNames;
 
         public string Name
         {
@@ -24,6 +25,12 @@ namespace oracle_winform.Types
         {
             get => _supportsColumnLevel;
             set => SetProperty(ref _supportsColumnLevel, value);
+        }
+
+        public List<string>? ColumnNames
+        {
+            get => _columnNames;
+            set => SetProperty(ref _columnNames, value);
         }
     }
 }
