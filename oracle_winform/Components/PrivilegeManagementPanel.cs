@@ -185,10 +185,9 @@ namespace oracle_winform.Components
             var panel = new Panel
             {
                 Width = flpPrivileges.Width - 40,
-                Height = 150,
+                Height = 115,
                 Visible = false,
-                Margin = new Padding(20, 0, 5, 10),
-                Padding = new Padding(5),
+                Margin = new Padding(15, 0, 5, 10),
                 BorderStyle = BorderStyle.None,
                 BackColor = Color.FromArgb(245, 245, 245)
             };
@@ -200,8 +199,8 @@ namespace oracle_winform.Components
                 MultiColumn = true,
                 ColumnWidth = 160,
                 BorderStyle = BorderStyle.FixedSingle,
-                Location = new Point(5, 28),
-                Width = panel.Width - 10,
+                Location = new Point(2, 2),
+                Width = panel.Width - 4,
                 Height = 115,
                 Tag = privilege.Name,
                 BackColor = Color.White
