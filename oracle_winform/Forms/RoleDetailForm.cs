@@ -84,6 +84,17 @@ namespace oracle_winform.Forms
             if (e.PropertyName == nameof(_viewModel.CurrentRoleInfo))
             {
                 UpdateGeneralTabInfo();
+
+                if (_viewModel.CurrentRoleInfo != null)
+                {
+                    _viewModel.LoadCurrentSystemPrivilegesFromCache();
+
+                    systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                }
+                else
+                {
+                    systemPrivilegePanel.ClearCurrentGrantedSystemPrivileges();
+                }
             }
             if (e.PropertyName == nameof(_viewModel.HasPassword))
             {
@@ -258,6 +269,15 @@ namespace oracle_winform.Forms
                 privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
                 privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
             }
+
+            if (_viewModel.CurrentRoleInfo != null)
+            {
+                systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+            }
+            else
+            {
+                systemPrivilegePanel.ClearCurrentGrantedSystemPrivileges();
+            }
         }
 
         private void UpdateGeneralTabInfo()
@@ -364,7 +384,7 @@ namespace oracle_winform.Forms
                 }
 
                 // Refresh after grant
-                await _viewModel.LoadPrivilegesData();
+                await _viewModel.LoadRoleDetailAsync();
                 privilegePanel.ClearSelections();
             }
             catch (Exception ex)
@@ -413,7 +433,7 @@ namespace oracle_winform.Forms
                     }
 
                     // Refresh after revoke
-                    await _viewModel.LoadPrivilegesData();
+                    await _viewModel.LoadRoleDetailAsync();
                     privilegePanel.ClearSelections();
                 }
             }
@@ -429,7 +449,7 @@ namespace oracle_winform.Forms
             try
             {
                 var checkedPrivileges = systemPrivilegePanel.GetCheckedPrivileges();
-                var withAdminOption = systemPrivilegePanel.GetWithAdminOption();
+                var withAdminOptions = systemPrivilegePanel.GetAdminOptionPrivileges();
 
                 if (checkedPrivileges.Count == 0)
                 {
@@ -438,12 +458,13 @@ namespace oracle_winform.Forms
                     return;
                 }
 
-                System.Diagnostics.Debug.WriteLine($"[RoleDetailForm] Granting {checkedPrivileges.Count} system privileges, WithAdmin: {withAdminOption}");
-
-                await _viewModel.GrantSystemPrivilegesAsync(checkedPrivileges, withAdminOption);
+                await _viewModel.GrantSystemPrivilegesAsync(checkedPrivileges, withAdminOptions);
 
                 MessageBox.Show($"Granted {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+
+                await _viewModel.LoadRoleDetailAsync();
 
                 // Refresh
                 systemPrivilegePanel.ClearSelections();
@@ -483,6 +504,8 @@ namespace oracle_winform.Forms
                 MessageBox.Show($"Revoked {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
+
+                await _viewModel.LoadRoleDetailAsync();
                 // Refresh
                 systemPrivilegePanel.ClearSelections();
             }

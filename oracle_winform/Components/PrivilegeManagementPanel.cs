@@ -503,13 +503,13 @@ namespace oracle_winform.Components
 
             if (grantedPrivileges == null || grantedPrivileges.Count == 0)
             {
-                lblCurrentPrivilegesValue.Text = $"Object: {SelectedObject.Owner}.{SelectedObject.Name}\n\n❌ No privileges granted to this role yet.";
+                lblCurrentPrivilegesValue.Text = "❌ No privileges granted to this object yet.";
                 lblCurrentPrivilegesValue.ForeColor = Color.Gray;
             }
             else
             {
                 var privText = string.Join("\n✓ ", grantedPrivileges);
-                lblCurrentPrivilegesValue.Text = $"Object: {SelectedObject.Owner}.{SelectedObject.Name}\n\n✓ {privText}";
+                lblCurrentPrivilegesValue.Text = $"✓ {privText}";
                 lblCurrentPrivilegesValue.ForeColor = Color.FromArgb(0, 100, 0);
             }
 
