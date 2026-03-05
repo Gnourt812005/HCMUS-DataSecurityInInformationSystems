@@ -721,7 +721,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
      * Grant column-level privilege
      * @param p_grantee - User or role to grant privilege to
      * @param p_table - Table name
-     * @param p_column - Column name
+     * @param p_column - A string of columns name
      * @param p_priv - Privilege (UPDATE, INSERT, REFERENCES)
      * @param p_status - Output status (SUCCESS/ERROR)
      * @param p_message - Output message
@@ -736,7 +736,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     ) AS
     BEGIN
         EXECUTE IMMEDIATE 'GRANT ' || p_priv ||
-                          ' (' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_column) || ') ' ||
+                          ' (' || p_column || ') ' ||
                           ' ON ' || DBMS_ASSERT.SQL_OBJECT_NAME(p_table) || 
                           ' TO ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
         

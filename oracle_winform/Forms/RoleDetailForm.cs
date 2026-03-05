@@ -337,7 +337,7 @@ namespace oracle_winform.Forms
             try
             {
                 var checkedPrivileges = privilegePanel.GetCheckedPrivileges();
-                var withGrantOption = privilegePanel.GetWithGrantOption();
+                var grantOptionPrivileges = privilegePanel.GetGrantOptionPrivileges();
 
                 if (checkedPrivileges.Count == 0)
                 {
@@ -353,7 +353,7 @@ namespace oracle_winform.Forms
                     return;
                 }
 
-                await _viewModel.GrantPrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges, withGrantOption);
+                await _viewModel.GrantPrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges, grantOptionPrivileges);
                 MessageBox.Show("Privileges granted successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 

@@ -307,7 +307,7 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        public async Task GrantPrivilegesAsync(DatabaseObject dbObject, List<PrivilegeItem> privileges, bool withGrantOption)
+        public async Task GrantPrivilegesAsync(DatabaseObject dbObject, List<PrivilegeItem> privileges, List<string> grantOptionPrivileges)
         {
             if (Role == null) return;
 
@@ -316,14 +316,42 @@ namespace oracle_winform.ViewModels
                 IsBusy = true;
                 int grantCount = 0;
 
-                var selectedPrivileges = privileges.Select(p => p.Name).ToList();
-                var privilegesWithGrant = withGrantOption ? selectedPrivileges : new List<string>();
+                // Tên object đầy đủ: OWNER.NAME (nếu có owner)
+                string objectName = string.IsNullOrEmpty(dbObject.Owner)
+                    ? dbObject.Name
+                    : $"{dbObject.Owner}.{dbObject.Name}";
 
-                foreach (var privilege in selectedPrivileges)
+                foreach (var privilege in privileges)
                 {
-                    bool withGrant = privilegesWithGrant.Contains(privilege);
-                    await _privilegeService.GrantObjectPrivilegeAsync(Role.Name, dbObject.Name, privilege, withGrant);
-                    grantCount++;
+                    // Privilege nào được chọn WITH GRANT OPTION?
+                    bool withGrant = grantOptionPrivileges.Contains(privilege.Name, StringComparer.OrdinalIgnoreCase);
+
+                    var columns = privilege.GrantedColumns ?? new List<string>();
+                    bool hasColumns = columns.Count > 0 && privilege.SupportsColumnLevel;
+
+                    if (!hasColumns)
+                    {
+                        // Không chọn cột → grant object-level
+                        await _privilegeService.GrantObjectPrivilegeAsync(
+                            Role.Name,
+                            objectName,
+                            privilege.Name,
+                            withGrant);
+
+                        grantCount++;
+                    }
+                    else
+                    {
+                        // Ghép các cột thành chuỗi phân cách bằng dấu phẩy
+                        string columnsPart = string.Join(", ", columns);
+                        await _privilegeService.GrantColumnPrivilegeAsync(
+                                Role.Name,
+                                objectName,
+                                columnsPart,
+                                privilege.Name/*,
+                                withGrant*/);
+                        grantCount++;
+                        }
                 }
 
                 await LoadRoleInfoAsync();
