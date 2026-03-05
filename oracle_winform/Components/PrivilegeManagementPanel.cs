@@ -10,6 +10,11 @@ namespace oracle_winform.Components
     {
         private ObservableCollection<DatabaseObject> _databaseObjects = new();
         private ObservableCollection<PrivilegeItem> _privileges = new();
+        
+        // Track dynamically created column CheckedListBoxes for each privilege
+        private Dictionary<string, CheckedListBox> _columnCheckBoxes = new();
+        private Dictionary<string, CheckBox> _privilegeCheckBoxes = new();
+        private Dictionary<string, Panel> _columnPanels = new();
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public ObservableCollection<DatabaseObject> DatabaseObjects
@@ -127,17 +132,151 @@ namespace oracle_winform.Components
 
         private void RefreshPrivilegesList()
         {
-            if (chkPrivileges.InvokeRequired)
+            if (flpPrivileges.InvokeRequired)
             {
-                chkPrivileges.Invoke(() => RefreshPrivilegesList());
+                flpPrivileges.Invoke(() => RefreshPrivilegesList());
                 return;
             }
 
-            chkPrivileges.Items.Clear();
+            // Clear existing controls
+            flpPrivileges.SuspendLayout();
+            flpPrivileges.Controls.Clear();
+            _privilegeCheckBoxes.Clear();
+            _columnCheckBoxes.Clear();
+            _columnPanels.Clear();
+
             foreach (var priv in Privileges)
             {
-                chkPrivileges.Items.Add(priv.Name, priv.IsChecked);
+                // Create CheckBox for privilege
+                var chkPrivilege = new CheckBox
+                {
+                    Text = priv.Name,
+                    Checked = priv.IsChecked,
+                    AutoSize = true,
+                    Font = new Font("Segoe UI", 10F, FontStyle.Regular),
+                    Margin = new Padding(5, 5, 5, 0),
+                    Width = 120,
+                    Tag = priv
+                };
+
+                // Wire up CheckedChanged event
+                chkPrivilege.CheckedChanged += ChkPrivilege_CheckedChanged;
+
+                flpPrivileges.Controls.Add(chkPrivilege);
+                _privilegeCheckBoxes[priv.Name] = chkPrivilege;
+
+                // If privilege supports column-level, prepare column panel (hidden initially)
+                if (priv.SupportsColumnLevel)
+                {
+                    var columnPanel = CreateColumnPanel(priv);
+                    flpPrivileges.Controls.Add(columnPanel);
+                    _columnPanels[priv.Name] = columnPanel;
+                    
+                    System.Diagnostics.Debug.WriteLine($"[RefreshPrivilegesList] Created column panel for {priv.Name}");
+                }
             }
+
+            flpPrivileges.ResumeLayout();
+            UpdateGrantOptionPrivilegesList();
+        }
+
+        private Panel CreateColumnPanel(PrivilegeItem privilege)
+        {
+            var panel = new Panel
+            {
+                Width = flpPrivileges.Width - 40,
+                Height = 150,
+                Visible = false,
+                Margin = new Padding(20, 0, 5, 10),
+                Padding = new Padding(5),
+                BorderStyle = BorderStyle.None,
+                BackColor = Color.FromArgb(245, 245, 245)
+            };
+
+            // CheckedListBox for columns
+            var chkColumns = new CheckedListBox
+            {
+                CheckOnClick = true,
+                MultiColumn = true,
+                ColumnWidth = 160,
+                BorderStyle = BorderStyle.FixedSingle,
+                Location = new Point(5, 28),
+                Width = panel.Width - 10,
+                Height = 115,
+                Tag = privilege.Name,
+                BackColor = Color.White
+            };
+
+            panel.Controls.Add(chkColumns);
+
+            _columnCheckBoxes[privilege.Name] = chkColumns;
+
+            System.Diagnostics.Debug.WriteLine($"[CreateColumnPanel] Created panel for {privilege.Name} with size {panel.Width}x{panel.Height}");
+
+            return panel;
+        }
+
+        private void ChkPrivilege_CheckedChanged(object? sender, EventArgs e)
+        {
+            if (sender is not CheckBox chk || chk.Tag is not PrivilegeItem priv)
+                return;
+
+            // Update privilege IsChecked state
+            priv.IsChecked = chk.Checked;
+
+            System.Diagnostics.Debug.WriteLine($"[ChkPrivilege_CheckedChanged] {priv.Name} checked: {chk.Checked}, SupportsColumnLevel: {priv.SupportsColumnLevel}");
+
+            // Show/hide column panel if privilege supports column-level
+            if (priv.SupportsColumnLevel && _columnPanels.TryGetValue(priv.Name, out var columnPanel))
+            {
+                columnPanel.Visible = chk.Checked;
+                
+                if (_columnCheckBoxes.TryGetValue(priv.Name, out var chkColumns))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[ChkPrivilege_CheckedChanged] Column CheckedListBox for {priv.Name} has {chkColumns.Items.Count} items");
+                }
+                
+                System.Diagnostics.Debug.WriteLine($"[ChkPrivilege_CheckedChanged] Panel for {priv.Name} visible: {columnPanel.Visible}");
+            }
+            else if (priv.SupportsColumnLevel)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ChkPrivilege_CheckedChanged] WARNING: Panel not found for {priv.Name}");
+            }
+
+            // Update grant option privileges list
+            UpdateGrantOptionPrivilegesList();
+        }
+
+        /// <summary>
+        /// Updates the grant option privileges CheckedListBox with currently selected privileges
+        /// </summary>
+        private void UpdateGrantOptionPrivilegesList()
+        {
+            if (chkGrantOptionPrivileges.InvokeRequired)
+            {
+                chkGrantOptionPrivileges.Invoke(() => UpdateGrantOptionPrivilegesList());
+                return;
+            }
+
+            // Save currently checked items
+            var previouslyChecked = chkGrantOptionPrivileges.CheckedItems.Cast<string>().ToHashSet();
+
+            chkGrantOptionPrivileges.Items.Clear();
+
+            // Add all checked privileges from main list
+            foreach (var kvp in _privilegeCheckBoxes)
+            {
+                if (kvp.Value.Checked)
+                {
+                    var privilegeName = kvp.Key;
+                    
+                    // Add to grant option list
+                    bool wasChecked = previouslyChecked.Contains(privilegeName);
+                    chkGrantOptionPrivileges.Items.Add(privilegeName, wasChecked);
+                }
+            }
+
+            System.Diagnostics.Debug.WriteLine($"[UpdateGrantOptionPrivilegesList] Updated with {chkGrantOptionPrivileges.Items.Count} privileges");
         }
 
         // ==================== PUBLIC API ====================
@@ -155,72 +294,87 @@ namespace oracle_winform.Components
         }
 
         /// <summary>
-        /// Updates the columns list from ColumnItem collection
+        /// Updates all column CheckedListBoxes with the same column list
         /// </summary>
         public void UpdateColumns(List<ColumnItem> columns)
         {
-            if (chkColumns.InvokeRequired)
+            if (flpPrivileges.InvokeRequired)
             {
-                chkColumns.Invoke(() => UpdateColumns(columns));
+                flpPrivileges.Invoke(() => UpdateColumns(columns));
                 return;
             }
 
-            chkColumns.Items.Clear();
-            foreach (var col in columns)
+            System.Diagnostics.Debug.WriteLine($"[UpdateColumns] Updating {_columnCheckBoxes.Count} column CheckedListBoxes with {columns.Count} columns");
+
+            foreach (var kvp in _columnCheckBoxes)
             {
-                chkColumns.Items.Add(col.Name, false);
+                kvp.Value.Items.Clear();
+                foreach (var col in columns)
+                {
+                    kvp.Value.Items.Add(col.Name, false);
+                }
+                System.Diagnostics.Debug.WriteLine($"[UpdateColumns] Added {columns.Count} columns to {kvp.Key}");
             }
-            UpdateColumnEnabledState();
         }
 
         /// <summary>
-        /// Updates the columns list for column-level privileges (overload)
+        /// Updates all column CheckedListBoxes (overload)
         /// </summary>
         public void UpdateColumns(List<string> columnNames)
         {
-            if (chkColumns.InvokeRequired)
+            if (flpPrivileges.InvokeRequired)
             {
-                chkColumns.Invoke(() => UpdateColumns(columnNames));
+                flpPrivileges.Invoke(() => UpdateColumns(columnNames));
                 return;
             }
 
-            chkColumns.Items.Clear();
-            foreach (var colName in columnNames)
+            System.Diagnostics.Debug.WriteLine($"[UpdateColumns] Updating {_columnCheckBoxes.Count} column CheckedListBoxes with {columnNames.Count} columns");
+
+            foreach (var kvp in _columnCheckBoxes)
             {
-                chkColumns.Items.Add(colName, false);
+                kvp.Value.Items.Clear();
+                foreach (var colName in columnNames)
+                {
+                    kvp.Value.Items.Add(colName, false);
+                }
+                System.Diagnostics.Debug.WriteLine($"[UpdateColumns] Added {columnNames.Count} columns to {kvp.Key}");
             }
-            UpdateColumnEnabledState();
         }
 
         /// <summary>
-        /// ✅ FIXED: Returns List<PrivilegeItem> instead of List<string>
-        /// Gets the list of checked PrivilegeItem objects with selected columns
+        /// Gets the list of checked PrivilegeItem objects with their selected columns
         /// </summary>
         public List<PrivilegeItem> GetCheckedPrivileges()
         {
             var checkedItems = new List<PrivilegeItem>();
-            var selectedColumns = GetSelectedColumns();
 
-            for (int i = 0; i < chkPrivileges.CheckedItems.Count; i++)
+            foreach (var kvp in _privilegeCheckBoxes)
             {
-                string privilegeName = chkPrivileges.CheckedItems[i].ToString() ?? string.Empty;
+                var chk = kvp.Value;
+                if (!chk.Checked)
+                    continue;
 
-                // Find the corresponding PrivilegeItem from Privileges collection
-                var originalPriv = Privileges.FirstOrDefault(p => p.Name == privilegeName);
+                var priv = (PrivilegeItem)chk.Tag;
 
-                if (originalPriv != null)
+                var privCopy = new PrivilegeItem
                 {
-                    // Create a copy with selected columns info
-                    var privCopy = new PrivilegeItem
-                    {
-                        Name = originalPriv.Name,
-                        IsChecked = true,
-                        SupportsColumnLevel = originalPriv.SupportsColumnLevel,
-                        GrantedColumns = selectedColumns.Count > 0 ? selectedColumns : null
-                    };
+                    Name = priv.Name,
+                    IsChecked = true,
+                    SupportsColumnLevel = priv.SupportsColumnLevel,
+                    GrantedColumns = null
+                };
 
-                    checkedItems.Add(privCopy);
+                // Get selected columns for this specific privilege
+                if (_columnCheckBoxes.TryGetValue(priv.Name, out var columnCheckBox))
+                {
+                    var selectedColumns = columnCheckBox.CheckedItems.Cast<string>().ToList();
+                    if (selectedColumns.Count > 0)
+                    {
+                        privCopy.GrantedColumns = selectedColumns;
+                    }
                 }
+
+                checkedItems.Add(privCopy);
             }
 
             return checkedItems;
@@ -231,15 +385,28 @@ namespace oracle_winform.Components
         /// </summary>
         public List<string> GetSelectedPrivilegeNames()
         {
-            return chkPrivileges.CheckedItems.Cast<string>().ToList();
+            return _privilegeCheckBoxes
+                .Where(kvp => kvp.Value.Checked)
+                .Select(kvp => kvp.Key)
+                .ToList();
         }
 
         /// <summary>
-        /// Gets the list of selected column names
+        /// Gets all selected columns from all privileges
         /// </summary>
         public List<string> GetSelectedColumns()
         {
-            return chkColumns.CheckedItems.Cast<string>().ToList();
+            var allColumns = new List<string>();
+
+            foreach (var kvp in _columnCheckBoxes)
+            {
+                if (kvp.Value.Visible)
+                {
+                    allColumns.AddRange(kvp.Value.CheckedItems.Cast<string>());
+                }
+            }
+
+            return allColumns.Distinct().ToList();
         }
 
         /// <summary>
@@ -248,6 +415,17 @@ namespace oracle_winform.Components
         public bool GetWithGrantOption()
         {
             return chkWithGrantOption.Checked;
+        }
+
+        /// <summary>
+        /// Gets the list of privileges that should have WITH GRANT OPTION
+        /// </summary>
+        public List<string> GetGrantOptionPrivileges()
+        {
+            if (!chkWithGrantOption.Checked)
+                return new List<string>();
+
+            return chkGrantOptionPrivileges.CheckedItems.Cast<string>().ToList();
         }
 
         /// <summary>
@@ -279,17 +457,21 @@ namespace oracle_winform.Components
         /// </summary>
         public void ClearSelections()
         {
-            for (int i = 0; i < chkPrivileges.Items.Count; i++)
+            foreach (var kvp in _privilegeCheckBoxes)
             {
-                chkPrivileges.SetItemChecked(i, false);
+                kvp.Value.Checked = false;
             }
 
-            for (int i = 0; i < chkColumns.Items.Count; i++)
+            foreach (var kvp in _columnCheckBoxes)
             {
-                chkColumns.SetItemChecked(i, false);
+                for (int i = 0; i < kvp.Value.Items.Count; i++)
+                {
+                    kvp.Value.SetItemChecked(i, false);
+                }
             }
 
             chkWithGrantOption.Checked = false;
+            chkGrantOptionPrivileges.Items.Clear();
         }
 
         /// <summary>
@@ -303,20 +485,6 @@ namespace oracle_winform.Components
             chkShowSystemObjects.Checked = false;
             lstObjects.ClearSelected();
             SelectedObject = null;
-        }
-
-        private void UpdateColumnEnabledState()
-        {
-            var hasColumnLevelPriv = Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel);
-
-            if (chkColumns.Items.Count > 0)
-            {
-                chkColumns.Enabled = hasColumnLevelPriv;
-            }
-            else
-            {
-                chkColumns.Enabled = false;
-            }
         }
 
         public void SetCurrentGrantedPrivileges(List<string> grantedPrivileges)
@@ -364,14 +532,13 @@ namespace oracle_winform.Components
             }
         }
 
-        private void ChkPrivileges_ItemCheck(object? sender, ItemCheckEventArgs e)
+        private void ChkWithGrantOption_CheckedChanged(object? sender, EventArgs e)
         {
-            if (e.Index >= 0 && e.Index < Privileges.Count)
-            {
-                var priv = Privileges[e.Index];
-                priv.IsChecked = (e.NewValue == CheckState.Checked);
-                this.BeginInvoke(() => UpdateColumnEnabledState());
-            }
+            // Show/hide the grant option privileges selection
+            bool isChecked = chkWithGrantOption.Checked;
+            chkGrantOptionPrivileges.Visible = isChecked;
+
+            System.Diagnostics.Debug.WriteLine($"[ChkWithGrantOption_CheckedChanged] Grant option {(isChecked ? "enabled" : "disabled")}");
         }
 
         private void CboObjectType_SelectedIndexChanged(object? sender, EventArgs e)
