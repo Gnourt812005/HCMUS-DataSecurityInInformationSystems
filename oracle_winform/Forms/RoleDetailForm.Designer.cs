@@ -57,8 +57,9 @@ namespace oracle_winform.Forms
             pnlHeader.Controls.Add(btnSave);
             pnlHeader.Controls.Add(btnDrop);
             pnlHeader.Location = new Point(0, 0);
+            pnlHeader.Margin = new Padding(4, 5, 4, 5);
             pnlHeader.Name = "pnlHeader";
-            pnlHeader.Size = new Size(1000, 60);
+            pnlHeader.Size = new Size(1429, 100);
             pnlHeader.TabIndex = 0;
             // 
             // btnBack
@@ -67,9 +68,10 @@ namespace oracle_winform.Forms
             btnBack.FlatStyle = FlatStyle.Flat;
             btnBack.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             btnBack.ForeColor = Color.White;
-            btnBack.Location = new Point(12, 13);
+            btnBack.Location = new Point(17, 22);
+            btnBack.Margin = new Padding(4, 5, 4, 5);
             btnBack.Name = "btnBack";
-            btnBack.Size = new Size(65, 35);
+            btnBack.Size = new Size(93, 58);
             btnBack.TabIndex = 9;
             btnBack.Text = "Back";
             btnBack.UseVisualStyleBackColor = false;
@@ -80,9 +82,10 @@ namespace oracle_winform.Forms
             lblTitle.AutoSize = true;
             lblTitle.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             lblTitle.ForeColor = Color.Black;
-            lblTitle.Location = new Point(83, 17);
+            lblTitle.Location = new Point(119, 28);
+            lblTitle.Margin = new Padding(4, 0, 4, 0);
             lblTitle.Name = "lblTitle";
-            lblTitle.Size = new Size(134, 30);
+            lblTitle.Size = new Size(197, 45);
             lblTitle.TabIndex = 0;
             lblTitle.Text = "Role Details";
             // 
@@ -93,9 +96,10 @@ namespace oracle_winform.Forms
             btnSave.FlatStyle = FlatStyle.Flat;
             btnSave.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnSave.ForeColor = Color.White;
-            btnSave.Location = new Point(720, 12);
+            btnSave.Location = new Point(1029, 20);
+            btnSave.Margin = new Padding(4, 5, 4, 5);
             btnSave.Name = "btnSave";
-            btnSave.Size = new Size(120, 35);
+            btnSave.Size = new Size(171, 58);
             btnSave.TabIndex = 1;
             btnSave.Text = "Save Changes";
             btnSave.UseVisualStyleBackColor = false;
@@ -108,9 +112,10 @@ namespace oracle_winform.Forms
             btnDrop.FlatStyle = FlatStyle.Flat;
             btnDrop.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnDrop.ForeColor = Color.White;
-            btnDrop.Location = new Point(860, 12);
+            btnDrop.Location = new Point(1229, 20);
+            btnDrop.Margin = new Padding(4, 5, 4, 5);
             btnDrop.Name = "btnDrop";
-            btnDrop.Size = new Size(120, 35);
+            btnDrop.Size = new Size(171, 58);
             btnDrop.TabIndex = 2;
             btnDrop.Text = "Drop Role";
             btnDrop.UseVisualStyleBackColor = false;
@@ -123,10 +128,11 @@ namespace oracle_winform.Forms
             tabControl.Controls.Add(tabUsers);
             tabControl.Controls.Add(tabObjectPrivileges);
             tabControl.Controls.Add(tabSystemPrivileges);
-            tabControl.Location = new Point(0, 60);
+            tabControl.Location = new Point(0, 100);
+            tabControl.Margin = new Padding(4, 5, 4, 5);
             tabControl.Name = "tabControl";
             tabControl.SelectedIndex = 0;
-            tabControl.Size = new Size(1000, 640);
+            tabControl.Size = new Size(1429, 900);
             tabControl.TabIndex = 0;
             // 
             // tabGeneral
@@ -143,10 +149,11 @@ namespace oracle_winform.Forms
             tabGeneral.Controls.Add(lblObjPrivsValue);
             tabGeneral.Controls.Add(chkHasPassword);
             tabGeneral.Controls.Add(txtPassword);
-            tabGeneral.Location = new Point(4, 24);
+            tabGeneral.Location = new Point(4, 34);
+            tabGeneral.Margin = new Padding(4, 5, 4, 5);
             tabGeneral.Name = "tabGeneral";
-            tabGeneral.Padding = new Padding(30);
-            tabGeneral.Size = new Size(992, 612);
+            tabGeneral.Padding = new Padding(43, 50, 43, 50);
+            tabGeneral.Size = new Size(1421, 515);
             tabGeneral.TabIndex = 0;
             tabGeneral.Text = "General";
             // 
@@ -154,9 +161,10 @@ namespace oracle_winform.Forms
             // 
             lblCreatedLabel.AutoSize = true;
             lblCreatedLabel.ForeColor = Color.Gray;
-            lblCreatedLabel.Location = new Point(30, 30);
+            lblCreatedLabel.Location = new Point(43, 50);
+            lblCreatedLabel.Margin = new Padding(4, 0, 4, 0);
             lblCreatedLabel.Name = "lblCreatedLabel";
-            lblCreatedLabel.Size = new Size(51, 15);
+            lblCreatedLabel.Size = new Size(77, 25);
             lblCreatedLabel.TabIndex = 0;
             lblCreatedLabel.Text = "Created:";
             // 
@@ -164,18 +172,20 @@ namespace oracle_winform.Forms
             // 
             lblCreatedValue.AutoSize = true;
             lblCreatedValue.ForeColor = Color.Black;
-            lblCreatedValue.Location = new Point(250, 30);
+            lblCreatedValue.Location = new Point(357, 50);
+            lblCreatedValue.Margin = new Padding(4, 0, 4, 0);
             lblCreatedValue.Name = "lblCreatedValue";
-            lblCreatedValue.Size = new Size(0, 15);
+            lblCreatedValue.Size = new Size(0, 25);
             lblCreatedValue.TabIndex = 1;
             // 
             // lblUsersLabel
             // 
             lblUsersLabel.AutoSize = true;
             lblUsersLabel.ForeColor = Color.Gray;
-            lblUsersLabel.Location = new Point(30, 60);
+            lblUsersLabel.Location = new Point(43, 100);
+            lblUsersLabel.Margin = new Padding(4, 0, 4, 0);
             lblUsersLabel.Name = "lblUsersLabel";
-            lblUsersLabel.Size = new Size(83, 15);
+            lblUsersLabel.Size = new Size(127, 25);
             lblUsersLabel.TabIndex = 2;
             lblUsersLabel.Text = "Users Granted:";
             // 
@@ -183,18 +193,20 @@ namespace oracle_winform.Forms
             // 
             lblUsersValue.AutoSize = true;
             lblUsersValue.ForeColor = Color.Black;
-            lblUsersValue.Location = new Point(250, 60);
+            lblUsersValue.Location = new Point(357, 100);
+            lblUsersValue.Margin = new Padding(4, 0, 4, 0);
             lblUsersValue.Name = "lblUsersValue";
-            lblUsersValue.Size = new Size(0, 15);
+            lblUsersValue.Size = new Size(0, 25);
             lblUsersValue.TabIndex = 3;
             // 
             // lblSysPrivsLabel
             // 
             lblSysPrivsLabel.AutoSize = true;
             lblSysPrivsLabel.ForeColor = Color.Gray;
-            lblSysPrivsLabel.Location = new Point(30, 90);
+            lblSysPrivsLabel.Location = new Point(43, 150);
+            lblSysPrivsLabel.Margin = new Padding(4, 0, 4, 0);
             lblSysPrivsLabel.Name = "lblSysPrivsLabel";
-            lblSysPrivsLabel.Size = new Size(101, 15);
+            lblSysPrivsLabel.Size = new Size(152, 25);
             lblSysPrivsLabel.TabIndex = 4;
             lblSysPrivsLabel.Text = "System Privileges:";
             // 
@@ -202,18 +214,20 @@ namespace oracle_winform.Forms
             // 
             lblSysPrivsValue.AutoSize = true;
             lblSysPrivsValue.ForeColor = Color.Black;
-            lblSysPrivsValue.Location = new Point(250, 90);
+            lblSysPrivsValue.Location = new Point(357, 150);
+            lblSysPrivsValue.Margin = new Padding(4, 0, 4, 0);
             lblSysPrivsValue.Name = "lblSysPrivsValue";
-            lblSysPrivsValue.Size = new Size(0, 15);
+            lblSysPrivsValue.Size = new Size(0, 25);
             lblSysPrivsValue.TabIndex = 5;
             // 
             // lblObjPrivsLabel
             // 
             lblObjPrivsLabel.AutoSize = true;
             lblObjPrivsLabel.ForeColor = Color.Gray;
-            lblObjPrivsLabel.Location = new Point(30, 120);
+            lblObjPrivsLabel.Location = new Point(43, 200);
+            lblObjPrivsLabel.Margin = new Padding(4, 0, 4, 0);
             lblObjPrivsLabel.Name = "lblObjPrivsLabel";
-            lblObjPrivsLabel.Size = new Size(98, 15);
+            lblObjPrivsLabel.Size = new Size(147, 25);
             lblObjPrivsLabel.TabIndex = 6;
             lblObjPrivsLabel.Text = "Object Privileges:";
             // 
@@ -221,18 +235,20 @@ namespace oracle_winform.Forms
             // 
             lblObjPrivsValue.AutoSize = true;
             lblObjPrivsValue.ForeColor = Color.Black;
-            lblObjPrivsValue.Location = new Point(250, 120);
+            lblObjPrivsValue.Location = new Point(357, 200);
+            lblObjPrivsValue.Margin = new Padding(4, 0, 4, 0);
             lblObjPrivsValue.Name = "lblObjPrivsValue";
-            lblObjPrivsValue.Size = new Size(0, 15);
+            lblObjPrivsValue.Size = new Size(0, 25);
             lblObjPrivsValue.TabIndex = 7;
             // 
             // chkHasPassword
             // 
             chkHasPassword.AutoSize = true;
             chkHasPassword.ForeColor = Color.Black;
-            chkHasPassword.Location = new Point(30, 160);
+            chkHasPassword.Location = new Point(43, 267);
+            chkHasPassword.Margin = new Padding(4, 5, 4, 5);
             chkHasPassword.Name = "chkHasPassword";
-            chkHasPassword.Size = new Size(126, 19);
+            chkHasPassword.Size = new Size(188, 29);
             chkHasPassword.TabIndex = 8;
             chkHasPassword.Text = "Password Required";
             chkHasPassword.CheckedChanged += ChkHasPassword_CheckedChanged;
@@ -241,10 +257,11 @@ namespace oracle_winform.Forms
             // 
             txtPassword.BackColor = Color.White;
             txtPassword.ForeColor = Color.Black;
-            txtPassword.Location = new Point(250, 158);
+            txtPassword.Location = new Point(357, 263);
+            txtPassword.Margin = new Padding(4, 5, 4, 5);
             txtPassword.Name = "txtPassword";
             txtPassword.PasswordChar = '?';
-            txtPassword.Size = new Size(300, 23);
+            txtPassword.Size = new Size(427, 31);
             txtPassword.TabIndex = 9;
             txtPassword.Visible = false;
             // 
@@ -252,68 +269,77 @@ namespace oracle_winform.Forms
             // 
             tabUsers.BackColor = Color.White;
             tabUsers.Controls.Add(dualListBoxUsers);
-            tabUsers.Location = new Point(4, 24);
+            tabUsers.Location = new Point(4, 34);
+            tabUsers.Margin = new Padding(4, 5, 4, 5);
             tabUsers.Name = "tabUsers";
-            tabUsers.Padding = new Padding(20);
-            tabUsers.Size = new Size(192, 72);
+            tabUsers.Padding = new Padding(29, 33, 29, 33);
+            tabUsers.Size = new Size(1421, 1019);
             tabUsers.TabIndex = 1;
             tabUsers.Text = "Users";
             // 
             // dualListBoxUsers
             // 
             dualListBoxUsers.Dock = DockStyle.Fill;
-            dualListBoxUsers.Location = new Point(20, 20);
+            dualListBoxUsers.Location = new Point(29, 33);
+            dualListBoxUsers.Margin = new Padding(6, 8, 6, 8);
             dualListBoxUsers.Name = "dualListBoxUsers";
-            dualListBoxUsers.Size = new Size(152, 32);
+            dualListBoxUsers.Size = new Size(1363, 953);
             dualListBoxUsers.TabIndex = 0;
             // 
             // tabObjectPrivileges
             // 
+            tabObjectPrivileges.AutoScroll = true;
             tabObjectPrivileges.BackColor = Color.White;
             tabObjectPrivileges.Controls.Add(privilegePanel);
-            tabObjectPrivileges.Location = new Point(4, 24);
+            tabObjectPrivileges.Location = new Point(4, 34);
+            tabObjectPrivileges.Margin = new Padding(4, 5, 4, 5);
             tabObjectPrivileges.Name = "tabObjectPrivileges";
-            tabObjectPrivileges.Padding = new Padding(20);
-            tabObjectPrivileges.Size = new Size(992, 612);
+            tabObjectPrivileges.Padding = new Padding(29, 33, 29, 33);
+            tabObjectPrivileges.Size = new Size(1421, 862);
             tabObjectPrivileges.TabIndex = 2;
             tabObjectPrivileges.Text = "Object Privileges";
             // 
             // privilegePanel
             // 
-            privilegePanel.Dock = DockStyle.Fill;
-            privilegePanel.Location = new Point(20, 20);
+            privilegePanel.AutoSize = true;
+            privilegePanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            privilegePanel.Location = new Point(29, 33);
+            privilegePanel.Margin = new Padding(6, 8, 6, 8);
             privilegePanel.Name = "privilegePanel";
-            privilegePanel.Size = new Size(952, 572);
+            privilegePanel.Size = new Size(1218, 920);
             privilegePanel.TabIndex = 0;
             // 
             // tabSystemPrivileges
             // 
             tabSystemPrivileges.BackColor = Color.White;
             tabSystemPrivileges.Controls.Add(systemPrivilegePanel);
-            tabSystemPrivileges.Location = new Point(4, 24);
+            tabSystemPrivileges.Location = new Point(4, 34);
+            tabSystemPrivileges.Margin = new Padding(4, 5, 4, 5);
             tabSystemPrivileges.Name = "tabSystemPrivileges";
-            tabSystemPrivileges.Padding = new Padding(20);
-            tabSystemPrivileges.Size = new Size(192, 72);
+            tabSystemPrivileges.Padding = new Padding(29, 33, 29, 33);
+            tabSystemPrivileges.Size = new Size(1421, 515);
             tabSystemPrivileges.TabIndex = 3;
             tabSystemPrivileges.Text = "System Privileges";
             // 
             // systemPrivilegePanel
             // 
             systemPrivilegePanel.Dock = DockStyle.Fill;
-            systemPrivilegePanel.Location = new Point(20, 20);
+            systemPrivilegePanel.Location = new Point(29, 33);
+            systemPrivilegePanel.Margin = new Padding(6, 8, 6, 8);
             systemPrivilegePanel.Name = "systemPrivilegePanel";
-            systemPrivilegePanel.Size = new Size(152, 32);
+            systemPrivilegePanel.Size = new Size(1363, 449);
             systemPrivilegePanel.TabIndex = 0;
             // 
             // RoleDetailForm
             // 
-            AutoScaleDimensions = new SizeF(7F, 15F);
+            AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.White;
-            ClientSize = new Size(1000, 700);
+            ClientSize = new Size(1429, 1050);
             Controls.Add(tabControl);
             Controls.Add(pnlHeader);
-            MinimumSize = new Size(900, 600);
+            Margin = new Padding(4, 5, 4, 5);
+            MinimumSize = new Size(1276, 963);
             Name = "RoleDetailForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Role Details";
@@ -324,6 +350,7 @@ namespace oracle_winform.Forms
             tabGeneral.PerformLayout();
             tabUsers.ResumeLayout(false);
             tabObjectPrivileges.ResumeLayout(false);
+            tabObjectPrivileges.PerformLayout();
             tabSystemPrivileges.ResumeLayout(false);
             ResumeLayout(false);
         }

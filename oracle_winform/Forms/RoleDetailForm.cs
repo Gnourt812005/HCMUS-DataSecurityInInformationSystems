@@ -384,7 +384,7 @@ namespace oracle_winform.Forms
                 }
 
                 // Refresh after grant
-                await _viewModel.LoadRoleDetailAsync();
+                await _viewModel.LoadPrivilegesData();
                 privilegePanel.ClearSelections();
             }
             catch (Exception ex)
@@ -433,7 +433,7 @@ namespace oracle_winform.Forms
                     }
 
                     // Refresh after revoke
-                    await _viewModel.LoadRoleDetailAsync();
+                    await _viewModel.LoadPrivilegesData();
                     privilegePanel.ClearSelections();
                 }
             }
@@ -463,8 +463,6 @@ namespace oracle_winform.Forms
                 MessageBox.Show($"Granted {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-
-                await _viewModel.LoadRoleDetailAsync();
 
                 // Refresh
                 systemPrivilegePanel.ClearSelections();
@@ -505,7 +503,6 @@ namespace oracle_winform.Forms
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
 
-                await _viewModel.LoadRoleDetailAsync();
                 // Refresh
                 systemPrivilegePanel.ClearSelections();
             }
