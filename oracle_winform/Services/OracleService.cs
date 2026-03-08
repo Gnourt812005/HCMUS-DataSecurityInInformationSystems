@@ -11,6 +11,42 @@ namespace oracle_winform.Services
     public class OracleService : IOracleService
     {
         private OracleConnection? _connection;
+        private static string? _host;
+        private static string? _port;
+        private static string? _serviceName;
+
+        /// <summary>
+        /// Load database configuration from .env file
+        /// </summary>
+        public static void LoadDatabaseConfig()
+        {
+            try
+            {
+                var envPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ".env");
+                if (!File.Exists(envPath))
+                {
+                    throw new FileNotFoundException($".env file not found at: {envPath}");
+                }
+
+                DotNetEnv.Env.Load(envPath);
+                
+                _host = Environment.GetEnvironmentVariable("ORACLE_HOST");
+                _port = Environment.GetEnvironmentVariable("ORACLE_PORT");
+                _serviceName = Environment.GetEnvironmentVariable("ORACLE_SERVICE_NAME");
+
+                if (string.IsNullOrEmpty(_host) || string.IsNullOrEmpty(_port) || string.IsNullOrEmpty(_serviceName))
+                {
+                    throw new InvalidOperationException("Missing required environment variables: ORACLE_HOST, ORACLE_PORT, or ORACLE_SERVICE_NAME");
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[OracleService] Config loaded - Host: {_host}, Port: {_port}, Service: {_serviceName}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[OracleService] ERROR loading .env: {ex.Message}");
+                throw;
+            }
+        }
 
         /// <summary>
         /// Initialize and open a persistent connection to Oracle Database
@@ -20,6 +56,11 @@ namespace oracle_winform.Services
             System.Diagnostics.Debug.WriteLine("[OracleService] InitializeConnection called");
             System.Diagnostics.Debug.WriteLine($"[OracleService] Connecting as: {config.Username} (IsSysDba: {config.IsSysDba})");
             
+            if (string.IsNullOrEmpty(_host))
+            {
+                throw new InvalidOperationException("Database configuration not loaded. Call LoadDatabaseConfig() first.");
+            }
+
             // close old connection before creating new one
             if (_connection != null)
             {
@@ -38,7 +79,7 @@ namespace oracle_winform.Services
             }
 
             var dbaMode = config.IsSysDba ? "DBA Privilege=SYSDBA;" : string.Empty;
-            var connectionString = $"Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={config.Host})(PORT={config.Port}))(CONNECT_DATA=(SERVICE_NAME={config.ServiceName})));User Id={config.Username};Password={config.Password};{dbaMode}";
+            var connectionString = $"Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={_host})(PORT={_port}))(CONNECT_DATA=(SERVICE_NAME={_serviceName})));User Id={config.Username};Password={config.Password};{dbaMode}";
             
             _connection = new OracleConnection(connectionString);
             _connection.Open();
@@ -53,10 +94,15 @@ namespace oracle_winform.Services
         {
             System.Diagnostics.Debug.WriteLine("[OracleService] TestConnectionAsync called");
             
+            if (string.IsNullOrEmpty(_host))
+            {
+                return (false, "Database configuration not loaded.");
+            }
+
             try
             {
                 var dbaMode = config.IsSysDba ? "DBA Privilege=SYSDBA;" : string.Empty;
-                var connectionString = $"Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={config.Host})(PORT={config.Port}))(CONNECT_DATA=(SERVICE_NAME={config.ServiceName})));User Id={config.Username};Password={config.Password};{dbaMode}";
+                var connectionString = $"Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={_host})(PORT={_port}))(CONNECT_DATA=(SERVICE_NAME={_serviceName})));User Id={config.Username};Password={config.Password};{dbaMode}";
 
                 using var connection = new OracleConnection(connectionString);
                 await connection.OpenAsync();
