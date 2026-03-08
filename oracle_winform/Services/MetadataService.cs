@@ -213,5 +213,83 @@ namespace oracle_winform.Services
 
             return privileges;
         }
+
+        public async Task<List<string>> GetDefaultTablespacesAsync()
+        {
+            System.Diagnostics.Debug.WriteLine("[MetadataService] GetDefaultTablespacesAsync called");
+
+            var connection = _oracleService.GetConnection();
+
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            var tablespaces = new List<string>();
+
+            try
+            {
+                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetTablespaces", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                await cmd.ExecuteNonQueryAsync();
+
+                using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
+
+                while (await reader.ReadAsync())
+                {
+                    tablespaces.Add(reader.GetString(0));
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[MetadataService] ✅ Fetched {tablespaces.Count} default tablespaces");
+            }
+            catch (OracleException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MetadataService] ❌ Failed to get tablespaces: {ex.Message}");
+                throw new InvalidOperationException($"Failed to get default tablespaces: {ex.Message}", ex);
+            }
+
+            return tablespaces;
+        }
+
+        public async Task<List<string>> GetTemporaryTablespacesAsync()
+        {
+            System.Diagnostics.Debug.WriteLine("[MetadataService] GetTemporaryTablespacesAsync called");
+
+            var connection = _oracleService.GetConnection();
+
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            var tablespaces = new List<string>();
+
+            try
+            {
+                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetTemporaryTablespaces", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                await cmd.ExecuteNonQueryAsync();
+
+                using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
+
+                while (await reader.ReadAsync())
+                {
+                    tablespaces.Add(reader.GetString(0));
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[MetadataService] ✅ Fetched {tablespaces.Count} temporary tablespaces");
+            }
+            catch (OracleException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MetadataService] ❌ Failed to get temporary tablespaces: {ex.Message}");
+                throw new InvalidOperationException($"Failed to get temporary tablespaces: {ex.Message}", ex);
+            }
+
+            return tablespaces;
+        }
     }
 }

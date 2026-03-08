@@ -1,6 +1,7 @@
 using oracle_winform.ViewModels;
 using oracle_winform.Models;
 using oracle_winform.Types;
+using oracle_winform.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace oracle_winform.Forms
@@ -104,7 +105,8 @@ namespace oracle_winform.Forms
 
         private async void OnCreateUserRequested(object? sender, EventArgs e)
         {
-            using var dialog = new CreateUserDialog();
+            var metadataService = _serviceProvider.GetRequiredService<IMetadataService>();
+            using var dialog = new CreateUserDialog(metadataService);
 
             if (dialog.ShowDialog() == DialogResult.OK)
             {
@@ -136,20 +138,19 @@ namespace oracle_winform.Forms
                 }
             }
         }
-
-        private void OnUserDetailRequested(object? sender, User user)
+        // vào trang user detail
+        private async void OnUserDetailRequested(object? sender, User user)
         {
-            MessageBox.Show(
-                $"User Detail for '{user.Username}' will be implemented by your teammate!",
-                "Coming Soon",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            var viewModel = _serviceProvider.GetRequiredService<UserDetailViewModel>();
+            var detailForm = new UserDetailForm(viewModel, _serviceProvider, user);
 
-            // TODO: Your teammate will implement UserDetailForm
-            // var viewModel = _serviceProvider.GetRequiredService<UserDetailViewModel>();
-            // var detailForm = new UserDetailForm(viewModel, _serviceProvider, user);
-            // detailForm.ShowDialog();
-            // _ = _viewModel.LoadUsersAsync();
+            var result = detailForm.ShowDialog();
+
+            // Reload danh sách nếu có thay đổi (DialogResult.OK = có save hoặc drop)
+            if (result == DialogResult.OK)
+            {
+                await _viewModel.LoadUsersAsync();
+            }
         }
 
         private void OnErrorOccurred(object? sender, string errorMessage)

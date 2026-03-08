@@ -36,9 +36,9 @@ namespace oracle_winform.Forms
             lblConfirmPassword = new Label();
             txtConfirmPassword = new TextBox();
             lblDefaultTablespace = new Label();
-            txtDefaultTablespace = new TextBox();
+            cboDefaultTablespace = new ComboBox();
             lblTempTablespace = new Label();
-            txtTempTablespace = new TextBox();
+            cboTempTablespace = new ComboBox();
             btnCreate = new Button();
             btnCancel = new Button();
             SuspendLayout();
@@ -121,14 +121,15 @@ namespace oracle_winform.Forms
             lblDefaultTablespace.TabIndex = 7;
             lblDefaultTablespace.Text = "Default Tablespace (Optional):";
             // 
-            // txtDefaultTablespace
+            // cboDefaultTablespace
             // 
-            txtDefaultTablespace.Font = new Font("Segoe UI", 10F);
-            txtDefaultTablespace.Location = new Point(20, 277);
-            txtDefaultTablespace.Name = "txtDefaultTablespace";
-            txtDefaultTablespace.PlaceholderText = "USERS";
-            txtDefaultTablespace.Size = new Size(380, 25);
-            txtDefaultTablespace.TabIndex = 8;
+            cboDefaultTablespace.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboDefaultTablespace.Font = new Font("Segoe UI", 10F);
+            cboDefaultTablespace.FormattingEnabled = true;
+            cboDefaultTablespace.Location = new Point(20, 277);
+            cboDefaultTablespace.Name = "cboDefaultTablespace";
+            cboDefaultTablespace.Size = new Size(380, 25);
+            cboDefaultTablespace.TabIndex = 8;
             // 
             // lblTempTablespace
             // 
@@ -140,14 +141,15 @@ namespace oracle_winform.Forms
             lblTempTablespace.TabIndex = 9;
             lblTempTablespace.Text = "Temporary Tablespace (Optional):";
             // 
-            // txtTempTablespace
+            // cboTempTablespace
             // 
-            txtTempTablespace.Font = new Font("Segoe UI", 10F);
-            txtTempTablespace.Location = new Point(20, 340);
-            txtTempTablespace.Name = "txtTempTablespace";
-            txtTempTablespace.PlaceholderText = "TEMP";
-            txtTempTablespace.Size = new Size(380, 25);
-            txtTempTablespace.TabIndex = 10;
+            cboTempTablespace.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboTempTablespace.Font = new Font("Segoe UI", 10F);
+            cboTempTablespace.FormattingEnabled = true;
+            cboTempTablespace.Location = new Point(20, 340);
+            cboTempTablespace.Name = "cboTempTablespace";
+            cboTempTablespace.Size = new Size(380, 25);
+            cboTempTablespace.TabIndex = 10;
             // 
             // btnCreate
             // 
@@ -187,9 +189,9 @@ namespace oracle_winform.Forms
             ClientSize = new Size(420, 440);
             Controls.Add(btnCancel);
             Controls.Add(btnCreate);
-            Controls.Add(txtTempTablespace);
+            Controls.Add(cboTempTablespace);
             Controls.Add(lblTempTablespace);
-            Controls.Add(txtDefaultTablespace);
+            Controls.Add(cboDefaultTablespace);
             Controls.Add(lblDefaultTablespace);
             Controls.Add(txtConfirmPassword);
             Controls.Add(lblConfirmPassword);
@@ -218,9 +220,9 @@ namespace oracle_winform.Forms
         private Label lblConfirmPassword;
         private TextBox txtConfirmPassword;
         private Label lblDefaultTablespace;
-        private TextBox txtDefaultTablespace;
+        private ComboBox cboDefaultTablespace;
         private Label lblTempTablespace;
-        private TextBox txtTempTablespace;
+        private ComboBox cboTempTablespace;
         private Button btnCreate;
         private Button btnCancel;
     }

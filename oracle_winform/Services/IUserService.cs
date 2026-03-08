@@ -10,8 +10,8 @@ namespace oracle_winform.Services
             string? roleName = null,
             int page = 1,
             int pageSize = 20);
-        Task CreateUserAsync(string username, string password);
-        Task UpdatePasswordAsync(string username, string password);
+        Task CreateUserAsync(string username, string password, string? defaultTablespace = null, string? temporaryTablespace = null);
+        Task UpdateUserAsync(string username, string? password = null, string? defaultTablespace = null, string? temporaryTablespace = null);
         Task DeleteUserAsync(string username);
         Task GrantPrivilegeToUserAsync(string username, string privilege, bool withGrantOption);
     }

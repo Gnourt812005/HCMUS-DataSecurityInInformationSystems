@@ -99,12 +99,14 @@ namespace oracle_winform
             services.AddTransient<RolesViewModel>();
             services.AddTransient<RoleDetailViewModel>();
             services.AddTransient<UsersViewModel>();
+            services.AddTransient<UserDetailViewModel>();
 
             // Register Forms
             services.AddTransient<LoginForm>();
             services.AddTransient<RolesForm>();
             services.AddTransient<RoleDetailForm>();
             services.AddTransient<UsersForm>();
+            services.AddTransient<UserDetailForm>();
         }
     }
 }
