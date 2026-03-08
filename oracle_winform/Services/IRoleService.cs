@@ -13,6 +13,13 @@ namespace oracle_winform.Services
         Task CreateRoleAsync(string roleName, string? password = null);
         Task DeleteRoleAsync(string roleName);
         Task UpdateRolePasswordAsync(string roleName, string? password = null);
+        
+        // New methods for role selection during login
+        Task<(List<UserRole> Roles, PaginationInfo Pagination)> GetUserRolesAsync(
+            string username,
+            string? search = null,
+            int page = 1,
+            int pageSize = 20);
+        Task SetRoleAsync(string roleName, string? password = null);
     }
 }
-

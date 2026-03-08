@@ -367,3 +367,6 @@ FodyWeavers.xsd
 bin/
 obj/
 .DS_Store
+
+# Environment variables
+oracle_winform/.env

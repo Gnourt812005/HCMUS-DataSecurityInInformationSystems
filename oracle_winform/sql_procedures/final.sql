@@ -1,11 +1,11 @@
-﻿-- =============================================================================
+-- =============================================================================
 -- ORACLE DATABASE USER AND ROLE MANAGEMENT - FINAL CONSOLIDATED PACKAGE
 -- =============================================================================
 -- All procedures are now in PKG_USER_ROLE_MGMT package for:
---   ✅ Easier permission management (single GRANT)
---   ✅ Better organization
---   ✅ Version control
---   ✅ Consistent error handling
+--   ? Easier permission management (single GRANT)
+--   ? Better organization
+--   ? Version control
+--   ? Consistent error handling
 -- =============================================================================
 
 -- =============================================================================
@@ -1067,3 +1067,126 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     
 END PKG_USER_ROLE_MGMT;
 /
+
+-- =============================================================================
+-- STANDALONE PROCEDURES FOR LOGIN PHASE (AUTHID DEFINER for privileges)
+-- =============================================================================
+
+/**
+ * Get roles granted to a specific user (with pagination)
+ * STANDALONE PROCEDURE - Uses definer's rights to query dba_role_privs
+ * @param p_username - Username to fetch roles for
+ * @param p_search - Optional search filter
+ * @param p_page - Page number (1-based)
+ * @param p_size - Records per page
+ * @param p_cursor - Output cursor with role data
+ */
+CREATE OR REPLACE PROCEDURE sp_GetUserRoles(
+    p_username IN VARCHAR2,
+    p_search IN VARCHAR2 DEFAULT NULL,
+    p_page IN NUMBER DEFAULT 1,
+    p_size IN NUMBER DEFAULT 20,
+    p_cursor OUT SYS_REFCURSOR
+)
+AUTHID DEFINER
+AS
+    v_offset NUMBER;
+BEGIN
+    v_offset := (p_page - 1) * p_size;
+    
+    OPEN p_cursor FOR
+        WITH user_roles AS (
+            SELECT 
+                granted_role,
+                ROW_NUMBER() OVER (ORDER BY granted_role) AS rn
+            FROM dba_role_privs
+            WHERE grantee = UPPER(p_username)
+              AND (p_search IS NULL OR UPPER(granted_role) LIKE '%' || UPPER(p_search) || '%')
+        ),
+        total AS (
+            SELECT COUNT(*) AS total_count
+            FROM user_roles
+        )
+        SELECT 
+            ur.granted_role,
+            t.total_count
+        FROM user_roles ur
+        CROSS JOIN total t
+        WHERE ur.rn > v_offset
+          AND ur.rn <= v_offset + p_size
+        ORDER BY ur.granted_role;
+        
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Error fetching user roles: ' || SQLERRM);
+END sp_GetUserRoles;
+/
+
+/**
+ * Set active role for current session
+ * STANDALONE PROCEDURE - Executes with caller's privileges for SET ROLE
+ * @param p_role_name - Role to activate
+ * @param p_password - Optional password (for password-protected roles)
+ * @param p_result - Output: 1=success, 0=failure
+ * @param p_message - Output: Success/error message
+ */
+CREATE OR REPLACE PROCEDURE sp_SetRole(
+    p_role_name IN VARCHAR2,
+    p_password IN VARCHAR2 DEFAULT NULL,
+    p_result OUT NUMBER,
+    p_message OUT VARCHAR2
+)
+AUTHID CURRENT_USER
+AS
+    v_sql VARCHAR2(1000);
+    v_count NUMBER;
+BEGIN
+    -- Validate role exists and is granted to current user
+    -- This queries session_roles which doesn't require DBA privileges
+    SELECT COUNT(*)
+    INTO v_count
+    FROM user_role_privs
+    WHERE granted_role = UPPER(p_role_name);
+      
+    IF v_count = 0 THEN
+        p_result := 0;
+        p_message := 'Role ' || p_role_name || ' is not granted to current user';
+        RETURN;
+    END IF;
+    
+    -- Execute SET ROLE command (runs as current user)
+    -- Include password if provided
+    IF p_password IS NOT NULL AND LENGTH(TRIM(p_password)) > 0 THEN
+        v_sql := 'SET ROLE ' || DBMS_ASSERT.ENQUOTE_NAME(UPPER(p_role_name)) || 
+                 ' IDENTIFIED BY "' || p_password || '"';
+    ELSE
+        v_sql := 'SET ROLE ' || DBMS_ASSERT.ENQUOTE_NAME(UPPER(p_role_name));
+    END IF;
+    
+    EXECUTE IMMEDIATE v_sql;
+    
+    p_result := 1;
+    p_message := 'Role ' || p_role_name || ' activated successfully';
+    
+EXCEPTION
+    WHEN OTHERS THEN
+        p_result := 0;
+        p_message := 'Error setting role: ' || SQLERRM;
+        ROLLBACK;
+END sp_SetRole;
+/
+
+-- =============================================================================
+-- GRANT PERMISSIONS & CREATE PUBLIC SYNONYMS
+-- =============================================================================
+
+-- Grant execute on standalone procedures to all users
+GRANT EXECUTE ON sp_GetUserRoles TO PUBLIC;
+GRANT EXECUTE ON sp_SetRole TO PUBLIC;
+
+-- Create public synonyms so users don't need schema qualification
+CREATE OR REPLACE PUBLIC SYNONYM sp_GetUserRoles FOR sp_GetUserRoles;
+CREATE OR REPLACE PUBLIC SYNONYM sp_SetRole FOR sp_SetRole;
+
+-- Verify procedures
+SELECT 'Standalone procedures created successfully' AS status FROM DUAL;
