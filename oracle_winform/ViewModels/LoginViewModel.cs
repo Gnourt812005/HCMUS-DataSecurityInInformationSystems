@@ -61,7 +61,8 @@ namespace oracle_winform.ViewModels
             }
 
             IsBusy = true;
-            IsStatusVisible = false;
+            StatusMessage = "Connecting...";
+            IsStatusVisible = true;
 
             try
             {
@@ -91,6 +92,12 @@ namespace oracle_winform.ViewModels
                     LoginCompleted?.Invoke(this, true);
                     return true;
                 }
+                else
+                {
+                    // Ensure error message is visible
+                    System.Diagnostics.Debug.WriteLine($"[LoginViewModel] Login failed: {message}");
+                    IsStatusVisible = true;
+                }
 
                 return false;
             }
@@ -98,6 +105,7 @@ namespace oracle_winform.ViewModels
             {
                 StatusMessage = $"Error: {ex.Message}";
                 IsStatusVisible = true;
+                System.Diagnostics.Debug.WriteLine($"[LoginViewModel] Exception during login: {ex.Message}");
                 return false;
             }
             finally

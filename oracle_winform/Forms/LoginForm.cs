@@ -32,12 +32,31 @@ namespace oracle_winform.Forms
             lblStatus.DataBindings.Add("Text", _viewModel, nameof(_viewModel.StatusMessage), false, DataSourceUpdateMode.OnPropertyChanged);
             lblStatus.DataBindings.Add("Visible", _viewModel, nameof(_viewModel.IsStatusVisible), false, DataSourceUpdateMode.OnPropertyChanged);
 
-            // Bind Button enabled state via PropertyChanged event
+            // Bind Button enabled state and status color via PropertyChanged event
             _viewModel.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(_viewModel.IsBusy))
                 {
                     btnConnect.Enabled = !_viewModel.IsBusy;
+                }
+                else if (e.PropertyName == nameof(_viewModel.StatusMessage))
+                {
+                    // Color code the status message
+                    if (_viewModel.StatusMessage.Contains("success", StringComparison.OrdinalIgnoreCase) ||
+                        _viewModel.StatusMessage.Contains("connected", StringComparison.OrdinalIgnoreCase))
+                    {
+                        lblStatus.ForeColor = Color.Green;
+                    }
+                    else if (_viewModel.StatusMessage.Contains("error", StringComparison.OrdinalIgnoreCase) ||
+                             _viewModel.StatusMessage.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
+                             _viewModel.StatusMessage.Contains("invalid", StringComparison.OrdinalIgnoreCase))
+                    {
+                        lblStatus.ForeColor = Color.Red;
+                    }
+                    else
+                    {
+                        lblStatus.ForeColor = Color.DarkOrange;
+                    }
                 }
             };
         }
