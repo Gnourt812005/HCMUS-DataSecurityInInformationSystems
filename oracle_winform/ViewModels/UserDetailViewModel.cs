@@ -1,7 +1,10 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using oracle_winform.Models;
+using oracle_winform.Models.Enums;
+using oracle_winform.Types;
 using oracle_winform.Services;
 using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 
 namespace oracle_winform.ViewModels
@@ -9,9 +12,12 @@ namespace oracle_winform.ViewModels
     public partial class UserDetailViewModel : BaseViewModel
     {
         private readonly IUserService _userService;
-        private bool _isLoading = false;
+        private readonly IMetadataService _metadataService;
+        private readonly IPrivilegeService _privilegeService;
+
         // hàm OnErrorOccurred bên form sẽ đăng ký vào đây dùng để hiện error messagebox(Observer Pattern)
-        public event EventHandler<string>? ErrorOccurred; 
+        public event EventHandler<string>? ErrorOccurred;
+        public event EventHandler<string>? SuccessNotification;
 
 
         [ObservableProperty]
@@ -35,14 +41,55 @@ namespace oracle_winform.ViewModels
         [ObservableProperty]
         private DateTime _createdAt = DateTime.MinValue;
 
+        // ============================================================================
+        // OBJECT PRIVILEGES PROPERTIES
+        // ============================================================================
+
+        [ObservableProperty]
+        private ObservableCollection<DatabaseObject> _databaseObjects = new();
+
+        [ObservableProperty]
+        private ObservableCollection<PrivilegeItem> _privileges = new();
+
+        [ObservableProperty]
+        private ObservableCollection<ColumnItem> _currentColumns = new();
+
+        [ObservableProperty]
+        private DatabaseObject? _selectedDatabaseObject;
+
+        [ObservableProperty]
+        private string _objectSearchText = string.Empty;
+
+        [ObservableProperty]
+        private int _objectsCurrentPage = 1;
+
+        [ObservableProperty]
+        private int _objectsTotalPages = 1;
+
+        [ObservableProperty]
+        private string _selectedObjectType = "All Types";
+
+        [ObservableProperty]
+        private bool _showSystemObjects = false;
+
+        [ObservableProperty]
+        private List<string> _displayObjectCurrentPrivilege = new();
+
+        public bool IsColumnPermissionsEnabled =>
+            Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel) && SelectedDatabaseObject != null;
+
+        // ============================================================================
+
         // Computed property for display
         public string CreatedFormatted => CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
 
         public string FormTitle => $"User Details - {Username}";
 
-        public UserDetailViewModel(IUserService userService)
+        public UserDetailViewModel(IUserService userService, IMetadataService metadataService, IPrivilegeService privilegeService)
         {
             _userService = userService;
+            _metadataService = metadataService;
+            _privilegeService = privilegeService;
             Title = "User Details";
         }
 
@@ -186,6 +233,260 @@ namespace oracle_winform.ViewModels
             {
                 IsBusy = false;
             }
+        }
+
+        // ============================================================================
+        // OBJECT PRIVILEGES METHODS
+        // ============================================================================
+
+        partial void OnSelectedDatabaseObjectChanged(DatabaseObject? value)
+        {
+            System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] SelectedDatabaseObject changed to: {value?.Owner}.{value?.Name ?? "null"}");
+
+            OnPropertyChanged(nameof(IsColumnPermissionsEnabled));
+
+            if (value != null)
+            {
+                var applicablePrivileges = GetPrivilegesForObjectType(value.Type);
+                Privileges.Clear();
+                foreach (var priv in applicablePrivileges)
+                {
+                    Privileges.Add(priv);
+                }
+
+                string qualifiedName = string.IsNullOrEmpty(value.Owner)
+                    ? value.Name
+                    : $"{value.Owner}.{value.Name}";
+
+                _ = LoadTableColumnsAsync(qualifiedName);
+                _ = LoadCurrentObjectPrivilegesAsync(value);
+            }
+            else
+            {
+                Privileges.Clear();
+                CurrentColumns.Clear();
+                DisplayObjectCurrentPrivilege.Clear();
+                OnPropertyChanged(nameof(DisplayObjectCurrentPrivilege));
+            }
+
+            foreach (var privilege in Privileges)
+            {
+                privilege.IsChecked = false;
+            }
+        }
+
+        public async Task LoadPrivilegesData()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] LoadPrivilegesData - Page {ObjectsCurrentPage}, Type: {SelectedObjectType}, System: {ShowSystemObjects}");
+
+                string? typeFilter = SelectedObjectType == "All Types" ? null : SelectedObjectType;
+                string scope = ShowSystemObjects ? "ALL" : "USER";
+
+                var (objects, pagination) = await _metadataService.GetAllDatabaseObjectsAsync(
+                    ObjectSearchText, typeFilter, scope, ObjectsCurrentPage, 50);
+
+                DatabaseObjects.Clear();
+                foreach (var obj in objects)
+                {
+                    obj.PropertyChanged += (s, e) =>
+                    {
+                        if (e.PropertyName == nameof(DatabaseObject.IsSelected) && obj.IsSelected)
+                        {
+                            foreach (var other in DatabaseObjects.Where(o => o != obj && o.IsSelected))
+                            {
+                                other.IsSelected = false;
+                            }
+                            SelectedDatabaseObject = obj;
+                        }
+                    };
+                    DatabaseObjects.Add(obj);
+                }
+
+                ObjectsTotalPages = pagination.TotalPages;
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Loaded {objects.Count} objects, Page {ObjectsCurrentPage}/{ObjectsTotalPages}");
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to load database objects: {ex.Message}");
+            }
+        }
+
+        public async Task GrantPrivilegesAsync(DatabaseObject dbObject, List<PrivilegeItem> privileges, List<string> grantOptionPrivileges)
+        {
+            if (User == null) return;
+
+            try
+            {
+                IsBusy = true;
+                int grantCount = 0;
+
+                string objectName = string.IsNullOrEmpty(dbObject.Owner)
+                    ? dbObject.Name
+                    : $"{dbObject.Owner}.{dbObject.Name}";
+
+                foreach (var privilege in privileges)
+                {
+                    bool withGrant = grantOptionPrivileges.Contains(privilege.Name, StringComparer.OrdinalIgnoreCase);
+
+                    var columns = privilege.GrantedColumns ?? new List<string>();
+                    bool hasColumns = columns.Count > 0 && privilege.SupportsColumnLevel;
+
+                    if (!hasColumns)
+                    {
+                        await _privilegeService.GrantObjectPrivilegeAsync(
+                            User.Username, objectName, privilege.Name, withGrant);
+                        grantCount++;
+                    }
+                    else
+                    {
+                        string columnsPart = string.Join(", ", columns);
+                        await _privilegeService.GrantColumnPrivilegeAsync(
+                            User.Username, objectName, columnsPart, privilege.Name);
+                        grantCount++;
+                    }
+                }
+
+                SuccessNotification?.Invoke(this, $"Granted {grantCount} privilege(s)");
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to grant privileges: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public async Task RevokePrivilegesAsync(DatabaseObject dbObject, List<PrivilegeItem> privileges)
+        {
+            if (User == null) return;
+
+            try
+            {
+                IsBusy = true;
+                int revokeCount = 0;
+
+                string objectName = string.IsNullOrEmpty(dbObject.Owner)
+                    ? dbObject.Name
+                    : $"{dbObject.Owner}.{dbObject.Name}";
+
+                foreach (var privilege in privileges)
+                {
+                    await _privilegeService.RevokeObjectPrivilegeAsync(User.Username, objectName, privilege.Name);
+                    revokeCount++;
+                }
+
+                foreach (var privilege in Privileges.Where(p => privileges.Any(pr => pr.Name == p.Name)))
+                {
+                    privilege.IsChecked = false;
+                }
+
+                SuccessNotification?.Invoke(this, $"Revoked {revokeCount} privilege(s)");
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to revoke privileges: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private async Task LoadCurrentObjectPrivilegesAsync(DatabaseObject dbObject)
+        {
+            if (User == null) return;
+
+            try
+            {
+                // Query real-time privileges cho user trên object này
+                var existingPrivileges = await _metadataService.GetExistingPrivilegesAsync(User.Username);
+
+                DisplayObjectCurrentPrivilege.Clear();
+
+                string qualifiedName = $"{dbObject.Owner}.{dbObject.Name}".ToUpper();
+
+                foreach (var priv in existingPrivileges)
+                {
+                    // PrivilegeSql format: "SELECT ON OWNER.TABLE_NAME"
+                    if (priv.PrivilegeSql.EndsWith(qualifiedName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string display = priv.PrivilegeSql;
+                        if (priv.WithGrantOption)
+                        {
+                            display += " (WITH GRANT OPTION)";
+                        }
+                        DisplayObjectCurrentPrivilege.Add(display);
+                    }
+                }
+
+                OnPropertyChanged(nameof(DisplayObjectCurrentPrivilege));
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] User {User.Username} has {DisplayObjectCurrentPrivilege.Count} privileges on {qualifiedName}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Error loading current privileges: {ex.Message}");
+                DisplayObjectCurrentPrivilege.Clear();
+            }
+        }
+
+        private async Task LoadTableColumnsAsync(string tableName)
+        {
+            try
+            {
+                IsBusy = true;
+                var columns = await _metadataService.GetTableColumnsAsync(tableName);
+
+                CurrentColumns.Clear();
+                foreach (var column in columns)
+                {
+                    CurrentColumns.Add(new ColumnItem { Name = column.Name });
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Loaded {CurrentColumns.Count} columns");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Error loading columns: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private List<PrivilegeItem> GetPrivilegesForObjectType(DatabaseObjectType objectType)
+        {
+            return objectType switch
+            {
+                DatabaseObjectType.Table or DatabaseObjectType.View or DatabaseObjectType.MaterializedView => new()
+                {
+                    new() { Name = "SELECT", SupportsColumnLevel = true },
+                    new() { Name = "INSERT", SupportsColumnLevel = true },
+                    new() { Name = "UPDATE", SupportsColumnLevel = true },
+                    new() { Name = "DELETE" },
+                    new() { Name = "ALTER" },
+                    new() { Name = "INDEX" },
+                    new() { Name = "REFERENCES", SupportsColumnLevel = true }
+                },
+                DatabaseObjectType.Sequence => new()
+                {
+                    new() { Name = "SELECT" },
+                    new() { Name = "ALTER" }
+                },
+                DatabaseObjectType.Function or DatabaseObjectType.Procedure or DatabaseObjectType.Package => new()
+                {
+                    new() { Name = "EXECUTE" }
+                },
+                _ => new()
+            };
         }
     }
 }

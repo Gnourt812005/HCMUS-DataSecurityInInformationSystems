@@ -1,6 +1,7 @@
 ﻿using oracle_winform.Models;
 using oracle_winform.ViewModels;
 using oracle_winform.Services;
+using oracle_winform.Types;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -23,6 +24,7 @@ namespace oracle_winform.Forms
         private readonly IRoleService _roleService;
         private readonly IPrivilegeService _privilegeService;
         private DualListBox dualListBoxRoles;
+        private PrivilegeManagementPanel privilegePanel;
         private bool _isGeneralDirty = false;
         private bool _isRolesDirty = false;
 
@@ -45,6 +47,9 @@ namespace oracle_winform.Forms
             // ✅ Setup Roles Tab và load data ngay
             SetupRolesTab();
             LoadRolesForUserAsync();
+
+            // ✅ Setup Object Privileges Tab
+            SetupObjectPrivilegesTab();
         }
 
         private async void LoadTablespacesAsync()
@@ -165,6 +170,194 @@ namespace oracle_winform.Forms
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+
+        // ============================================================================
+        // OBJECT PRIVILEGES TAB IMPLEMENTATION
+        // ============================================================================
+
+        private void SetupObjectPrivilegesTab()
+        {
+            privilegePanel = new PrivilegeManagementPanel
+            {
+                Location = new Point(20, 20),
+                Size = new Size(tabObjectPrivileges.Width - 60, 900),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            // Bind collections
+            privilegePanel.DatabaseObjects = _viewModel.DatabaseObjects;
+            privilegePanel.Privileges = _viewModel.Privileges;
+
+            // Subscribe to events
+            privilegePanel.GrantRequested += async (s, e) => await OnGrantPrivilegesAsync();
+            privilegePanel.RevokeRequested += async (s, e) => await OnRevokePrivilegesAsync();
+            privilegePanel.SearchRequested += async (s, e) => await OnPrivilegePanelSearchAsync();
+            privilegePanel.ObjectTypeChanged += async (s, type) => await OnPrivilegePanelFilterChangedAsync();
+            privilegePanel.ShowSystemObjectsChanged += async (s, show) => await OnPrivilegePanelFilterChangedAsync();
+            privilegePanel.NextPageRequested += async (s, e) => await OnPrivilegePanelNextPageAsync();
+            privilegePanel.PreviousPageRequested += async (s, e) => await OnPrivilegePanelPreviousPageAsync();
+            privilegePanel.ObjectSelected += OnPrivilegePanelObjectSelected;
+
+            tabObjectPrivileges.Controls.Add(privilegePanel);
+
+            // Listen to column changes
+            _viewModel.CurrentColumns.CollectionChanged += (s, e) =>
+            {
+                if (privilegePanel.InvokeRequired)
+                    privilegePanel.Invoke(() => privilegePanel.UpdateColumns(_viewModel.CurrentColumns.ToList()));
+                else
+                    privilegePanel.UpdateColumns(_viewModel.CurrentColumns.ToList());
+            };
+
+            // Load initial data
+            _ = _viewModel.LoadPrivilegesData();
+
+            System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupObjectPrivilegesTab completed");
+        }
+
+        private async Task OnPrivilegePanelSearchAsync()
+        {
+            _viewModel.ObjectSearchText = privilegePanel.GetSearchText();
+            await _viewModel.LoadPrivilegesData();
+            privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
+        }
+
+        private async Task OnPrivilegePanelFilterChangedAsync()
+        {
+            _viewModel.SelectedObjectType = privilegePanel.GetSelectedObjectType();
+            _viewModel.ShowSystemObjects = privilegePanel.GetShowSystemObjects();
+            _viewModel.ObjectsCurrentPage = 1;
+            await _viewModel.LoadPrivilegesData();
+            privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
+        }
+
+        private async Task OnPrivilegePanelNextPageAsync()
+        {
+            if (_viewModel.ObjectsCurrentPage < _viewModel.ObjectsTotalPages)
+            {
+                _viewModel.ObjectsCurrentPage++;
+                await _viewModel.LoadPrivilegesData();
+                privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
+            }
+        }
+
+        private async Task OnPrivilegePanelPreviousPageAsync()
+        {
+            if (_viewModel.ObjectsCurrentPage > 1)
+            {
+                _viewModel.ObjectsCurrentPage--;
+                await _viewModel.LoadPrivilegesData();
+                privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
+            }
+        }
+
+        private void OnPrivilegePanelObjectSelected(object? sender, DatabaseObject obj)
+        {
+            System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Object selected: {obj.Name}");
+            _viewModel.SelectedDatabaseObject = obj;
+
+            if (privilegePanel.InvokeRequired)
+                privilegePanel.Invoke(() => privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege));
+            else
+                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+        }
+
+        private async Task OnGrantPrivilegesAsync()
+        {
+            try
+            {
+                var checkedPrivileges = privilegePanel.GetCheckedPrivileges();
+                var grantOptionPrivileges = privilegePanel.GetGrantOptionPrivileges();
+
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                if (privilegePanel.SelectedObject == null)
+                {
+                    MessageBox.Show("Please select a database object", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                await _viewModel.GrantPrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges, grantOptionPrivileges);
+                MessageBox.Show("Privileges granted successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                // Refresh current privileges display
+                if (privilegePanel.SelectedObject != null)
+                {
+                    // Reload from DB after grant
+                    _viewModel.SelectedDatabaseObject = privilegePanel.SelectedObject;
+                    privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                }
+
+                await _viewModel.LoadPrivilegesData();
+                privilegePanel.ClearSelections();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to grant privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async Task OnRevokePrivilegesAsync()
+        {
+            try
+            {
+                var checkedPrivileges = privilegePanel.GetCheckedPrivileges();
+
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege to revoke", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                if (privilegePanel.SelectedObject == null)
+                {
+                    MessageBox.Show("Please select a database object", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                var result = MessageBox.Show(
+                    $"Are you sure you want to revoke {checkedPrivileges.Count} privilege(s)?",
+                    "Confirm Revoke",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+
+                if (result == DialogResult.Yes)
+                {
+                    await _viewModel.RevokePrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges);
+                    MessageBox.Show("Privileges revoked successfully!", "Success",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    // Refresh current privileges display
+                    if (privilegePanel.SelectedObject != null)
+                    {
+                        _viewModel.SelectedDatabaseObject = privilegePanel.SelectedObject;
+                        privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                    }
+
+                    await _viewModel.LoadPrivilegesData();
+                    privilegePanel.ClearSelections();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to revoke privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // ============================================================================
+        // ROLES TAB IMPLEMENTATION
+        // ============================================================================
 
         /// <summary>
         /// Save roles changes vào database
