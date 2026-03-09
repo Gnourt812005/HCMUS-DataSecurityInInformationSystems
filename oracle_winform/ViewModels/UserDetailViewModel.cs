@@ -75,6 +75,18 @@ namespace oracle_winform.ViewModels
         [ObservableProperty]
         private List<string> _displayObjectCurrentPrivilege = new();
 
+        // ============================================================================
+        // SYSTEM PRIVILEGES PROPERTIES
+        // ============================================================================
+
+        [ObservableProperty]
+        private ObservableCollection<SystemPrivilegeItem> _systemPrivileges = new();
+
+        [ObservableProperty]
+        private List<string> _displaySystemCurrentPrivilege = new();
+
+        // ============================================================================
+
         public bool IsColumnPermissionsEnabled =>
             Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel) && SelectedDatabaseObject != null;
 
@@ -487,6 +499,131 @@ namespace oracle_winform.ViewModels
                 },
                 _ => new()
             };
+        }
+
+        // ============================================================================
+        // SYSTEM PRIVILEGES METHODS
+        // ============================================================================
+
+        public async Task LoadSystemPrivilegesAsync()
+        {
+            if (User == null) return;
+
+            try
+            {
+                // Query tất cả system privileges Oracle hỗ trợ
+                var allPrivilegeNames = await _privilegeService.GetAllSystemPrivilegesAsync();
+
+                // Query privileges user đang có
+                var grantedPrivileges = await _privilegeService.GetUserSystemPrivilegesAsync(User.Username);
+
+                SystemPrivileges.Clear();
+                foreach (var name in allPrivilegeNames)
+                {
+                    var granted = grantedPrivileges.FirstOrDefault(p => p.Privilege == name);
+                    SystemPrivileges.Add(new SystemPrivilegeItem
+                    {
+                        Name = name,
+                        IsGranted = granted != null,
+                        WithAdmin = granted?.AdminOption == "YES"
+                    });
+                }
+
+                LoadCurrentSystemPrivilegesDisplay();
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Loaded {SystemPrivileges.Count} system privileges, {grantedPrivileges.Count} granted");
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to load system privileges: {ex.Message}");
+            }
+        }
+
+        public async Task GrantSystemPrivilegesAsync(List<SystemPrivilegeItem> privileges, List<string> withAdminOption)
+        {
+            if (User == null || privileges.Count == 0) return;
+
+            try
+            {
+                IsBusy = true;
+                int grantCount = 0;
+
+                foreach (var privilege in privileges)
+                {
+                    bool withAdmin = withAdminOption.Contains(privilege.Name, StringComparer.OrdinalIgnoreCase);
+                    await _privilegeService.GrantSystemPrivilegeAsync(User.Username, privilege.Name, withAdmin);
+                    grantCount++;
+                }
+
+                // Reload data
+                await LoadSystemPrivilegesAsync();
+
+                SuccessNotification?.Invoke(this, $"Granted {grantCount} system privilege(s) successfully");
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to grant system privileges: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public async Task RevokeSystemPrivilegesAsync(List<SystemPrivilegeItem> privileges)
+        {
+            if (User == null || privileges.Count == 0) return;
+
+            try
+            {
+                IsBusy = true;
+                int revokeCount = 0;
+
+                foreach (var privilege in privileges)
+                {
+                    var existing = SystemPrivileges.FirstOrDefault(p => p.Name == privilege.Name && p.IsGranted);
+                    if (existing != null)
+                    {
+                        await _privilegeService.RevokeSystemPrivilegeAsync(User.Username, privilege.Name);
+                        revokeCount++;
+                    }
+                }
+
+                // Reload data
+                await LoadSystemPrivilegesAsync();
+
+                if (revokeCount > 0)
+                {
+                    SuccessNotification?.Invoke(this, $"Revoked {revokeCount} system privilege(s) successfully");
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to revoke system privileges: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public void LoadCurrentSystemPrivilegesDisplay()
+        {
+            DisplaySystemCurrentPrivilege.Clear();
+
+            foreach (var priv in SystemPrivileges.Where(p => p.IsGranted))
+            {
+                string display = priv.Name;
+                if (priv.WithAdmin)
+                {
+                    display += " (WITH ADMIN OPTION)";
+                }
+                DisplaySystemCurrentPrivilege.Add(display);
+            }
+
+            OnPropertyChanged(nameof(DisplaySystemCurrentPrivilege));
         }
     }
 }

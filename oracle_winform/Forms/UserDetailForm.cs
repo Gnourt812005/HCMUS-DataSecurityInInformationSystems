@@ -25,6 +25,7 @@ namespace oracle_winform.Forms
         private readonly IPrivilegeService _privilegeService;
         private DualListBox dualListBoxRoles;
         private PrivilegeManagementPanel privilegePanel;
+        private SystemPrivilegePanel systemPrivilegePanel;
         private bool _isGeneralDirty = false;
         private bool _isRolesDirty = false;
 
@@ -50,6 +51,9 @@ namespace oracle_winform.Forms
 
             // ✅ Setup Object Privileges Tab
             SetupObjectPrivilegesTab();
+
+            // ✅ Setup System Privileges Tab
+            SetupSystemPrivilegesTab();
         }
 
         private async void LoadTablespacesAsync()
@@ -351,6 +355,103 @@ namespace oracle_winform.Forms
             catch (Exception ex)
             {
                 MessageBox.Show($"Failed to revoke privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // ============================================================================
+        // SYSTEM PRIVILEGES TAB IMPLEMENTATION (giống RoleDetailForm)
+        // ============================================================================
+
+        private void SetupSystemPrivilegesTab()
+        {
+            systemPrivilegePanel = new SystemPrivilegePanel
+            {
+                Location = new Point(20, 20),
+                Size = new Size(tabSystemPrivileges.Width - 60, 700),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            systemPrivilegePanel.SystemPrivileges = _viewModel.SystemPrivileges;
+
+            systemPrivilegePanel.GrantRequested += async (s, e) => await OnGrantSystemPrivilegesAsync();
+            systemPrivilegePanel.RevokeRequested += async (s, e) => await OnRevokeSystemPrivilegesAsync();
+
+            tabSystemPrivileges.Controls.Add(systemPrivilegePanel);
+
+            // Load data
+            _ = LoadSystemPrivilegesAndRefreshAsync();
+
+            System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupSystemPrivilegesTab completed");
+        }
+
+        private async Task LoadSystemPrivilegesAndRefreshAsync()
+        {
+            await _viewModel.LoadSystemPrivilegesAsync();
+            systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+        }
+
+        private async Task OnGrantSystemPrivilegesAsync()
+        {
+            try
+            {
+                var checkedPrivileges = systemPrivilegePanel.GetCheckedPrivileges();
+                var withAdminOptions = systemPrivilegePanel.GetAdminOptionPrivileges();
+
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege to grant", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                await _viewModel.GrantSystemPrivilegesAsync(checkedPrivileges, withAdminOptions);
+
+                MessageBox.Show($"Granted {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                systemPrivilegePanel.ClearSelections();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to grant system privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async Task OnRevokeSystemPrivilegesAsync()
+        {
+            try
+            {
+                var checkedPrivileges = systemPrivilegePanel.GetCheckedPrivileges();
+
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege to revoke", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                var result = MessageBox.Show(
+                    $"Are you sure you want to revoke {checkedPrivileges.Count} system privilege(s)?",
+                    "Confirm Revoke",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+
+                if (result != DialogResult.Yes) return;
+
+                await _viewModel.RevokeSystemPrivilegesAsync(checkedPrivileges);
+
+                MessageBox.Show($"Revoked {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                systemPrivilegePanel.ClearSelections();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to revoke system privileges: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

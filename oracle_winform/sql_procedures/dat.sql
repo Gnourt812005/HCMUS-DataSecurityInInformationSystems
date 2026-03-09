@@ -17,3 +17,26 @@ BEGIN
         WHERE CONTENTS = 'PERMANENT'
         AND STATUS = 'ONLINE';
 END;
+
+CREATE OR REPLACE PROCEDURE sp_GetUserSysPrivs (
+    p_grantee IN VARCHAR2,
+    p_cursor OUT SYS_REFCURSOR
+)
+AS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT privilege, admin_option
+        FROM dba_sys_privs
+        WHERE grantee = UPPER(p_grantee);
+END;
+
+CREATE OR REPLACE PROCEDURE sp_GetAllSysPrivs (
+    p_cursor OUT SYS_REFCURSOR
+)
+AS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT name
+        FROM system_privilege_map
+        ORDER BY name;
+END;

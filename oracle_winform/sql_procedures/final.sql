@@ -171,6 +171,15 @@ AS
         p_cursor OUT SYS_REFCURSOR
     );
 
+    PROCEDURE sp_GetUserSysPrivs(
+        p_grantee IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE sp_GetAllSysPrivs(
+        p_cursor OUT SYS_REFCURSOR
+    );
+
     PROCEDURE sp_GetTablespaces(
         p_cursor OUT SYS_REFCURSOR
     );
@@ -1124,6 +1133,36 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                     v_error_msg AS error_message
                 FROM DUAL;
     END sp_GetExistingPrivs;
+
+    /**
+     * Get system privileges for a user
+     * @param p_grantee - Username
+     * @param p_cursor - Output cursor with privilege + admin_option
+     */
+    PROCEDURE sp_GetUserSysPrivs(
+        p_grantee IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT privilege, admin_option
+            FROM dba_sys_privs
+            WHERE grantee = UPPER(p_grantee);
+    END sp_GetUserSysPrivs;
+
+    /**
+     * Get all system privileges supported by Oracle
+     * @param p_cursor - Output cursor with privilege names
+     */
+    PROCEDURE sp_GetAllSysPrivs(
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT name
+            FROM system_privilege_map
+            ORDER BY name;
+    END sp_GetAllSysPrivs;
 
     PROCEDURE sp_GetTablespaces(
         p_cursor OUT SYS_REFCURSOR
