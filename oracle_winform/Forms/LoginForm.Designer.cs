@@ -107,13 +107,14 @@ namespace oracle_winform.Forms
             // 
             // lblStatus
             // 
-            this.lblStatus.AutoSize = true;
+            this.lblStatus.AutoSize = false;
             this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblStatus.Location = new System.Drawing.Point(50, 270);
+            this.lblStatus.Location = new System.Drawing.Point(50, 260);
             this.lblStatus.Name = "lblStatus";
-            this.lblStatus.Size = new System.Drawing.Size(0, 15);
+            this.lblStatus.Size = new System.Drawing.Size(400, 40);
             this.lblStatus.TabIndex = 7;
-            this.lblStatus.Visible = false;
+            this.lblStatus.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.lblStatus.Visible = true;
             // 
             // LoginForm
             // 
