@@ -38,7 +38,7 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetAllObjects", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetAllObjects", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
@@ -50,7 +50,7 @@ namespace oracle_winform.Services
                 cmd.Parameters.Add("p_page", OracleDbType.Int32).Value = page;
                 cmd.Parameters.Add("p_size", OracleDbType.Int32).Value = pageSize;
 
-                System.Diagnostics.Debug.WriteLine("[MetadataService] Executing PKG_USER_ROLE_MGMT.sp_GetAllObjects...");
+                System.Diagnostics.Debug.WriteLine("[MetadataService] Executing SYS.PKG_USER_ROLE_MGMT.sp_GetAllObjects...");
                 await cmd.ExecuteNonQueryAsync();
 
                 using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
@@ -131,7 +131,7 @@ namespace oracle_winform.Services
                     actualTableName = parts[1];
                 }
 
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetColumns", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetColumns", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_table_name", OracleDbType.Varchar2).Value = actualTableName;
@@ -177,7 +177,7 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetExistingPrivs", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetExistingPrivs", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = grantee;
@@ -227,7 +227,7 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetTablespaces", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetTablespaces", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
@@ -266,7 +266,7 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetTemporaryTablespaces", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetTemporaryTablespaces", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
