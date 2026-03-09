@@ -125,13 +125,15 @@ namespace oracle_winform.ViewModels
         public async Task<User> CreateUserAsync(string username, string password, string? defaultTablespace = null, string? temporaryTablespace = null)
         {
             System.Diagnostics.Debug.WriteLine($"[UsersViewModel] CreateUserAsync - Username: {username}");
+            System.Diagnostics.Debug.WriteLine($"[UsersViewModel]   DefaultTablespace: {defaultTablespace ?? "null"}");
+            System.Diagnostics.Debug.WriteLine($"[UsersViewModel]   TemporaryTablespace: {temporaryTablespace ?? "null"}");
 
             try
             {
                 IsBusy = true;
-                
-                // Create user
-                await _userService.CreateUserAsync(username, password);
+
+                // Create user with tablespace parameters
+                await _userService.CreateUserAsync(username, password, defaultTablespace, temporaryTablespace);
                 System.Diagnostics.Debug.WriteLine($"[UsersViewModel] User '{username}' created successfully");
 
                 // Reload users list
@@ -139,7 +141,7 @@ namespace oracle_winform.ViewModels
 
                 // Return the created user
                 var createdUser = Users.FirstOrDefault(u => u.Username == username);
-                
+
                 if (createdUser == null)
                 {
                     // If not found in current page, create a placeholder

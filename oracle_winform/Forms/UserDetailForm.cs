@@ -1,0 +1,690 @@
+﻿using oracle_winform.Models;
+using oracle_winform.ViewModels;
+using oracle_winform.Services;
+using oracle_winform.Types;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Text;
+using System.Windows.Forms;
+using Microsoft.Extensions.DependencyInjection;
+using oracle_winform.Components;
+using System.Collections.ObjectModel;
+using System.Linq;
+
+namespace oracle_winform.Forms
+{
+    public partial class UserDetailForm : Form
+    {
+        private readonly UserDetailViewModel _viewModel;
+        private readonly IServiceProvider _serviceProvider;
+        private readonly IMetadataService _metadataService;
+        private readonly IRoleService _roleService;
+        private readonly IPrivilegeService _privilegeService;
+        private DualListBox dualListBoxRoles;
+        private PrivilegeManagementPanel privilegePanel;
+        private SystemPrivilegePanel systemPrivilegePanel;
+        private bool _isGeneralDirty = false;
+        private bool _isRolesDirty = false;
+
+        public UserDetailForm(UserDetailViewModel viewModel, IServiceProvider serviceProvider, User user)
+        {
+            InitializeComponent();
+            _viewModel = viewModel;
+            _serviceProvider = serviceProvider;
+            _metadataService = serviceProvider.GetRequiredService<IMetadataService>();
+            _roleService = serviceProvider.GetRequiredService<IRoleService>();
+            _privilegeService = serviceProvider.GetRequiredService<IPrivilegeService>();
+
+            // Set User vào ViewModel
+            _viewModel.User = user;
+
+            LoadTablespacesAsync();
+            SetupDataBindings();
+            SetupEvents();
+
+            // ✅ Setup Roles Tab và load data ngay
+            SetupRolesTab();
+            LoadRolesForUserAsync();
+
+            // ✅ Setup Object Privileges Tab
+            SetupObjectPrivilegesTab();
+
+            // ✅ Setup System Privileges Tab
+            SetupSystemPrivilegesTab();
+        }
+
+        private async void LoadTablespacesAsync()
+        {
+            try
+            {
+                // Load default tablespaces
+                var defaultTablespaces = await _metadataService.GetDefaultTablespacesAsync();
+                cboDefaultTablespace.Items.Clear();
+                foreach (var ts in defaultTablespaces)
+                {
+                    cboDefaultTablespace.Items.Add(ts);
+                }
+
+                // Load temporary tablespaces
+                var tempTablespaces = await _metadataService.GetTemporaryTablespacesAsync();
+                cboTempTablespace.Items.Clear();
+                foreach (var ts in tempTablespaces)
+                {
+                    cboTempTablespace.Items.Add(ts);
+                }
+
+                // Set current values from ViewModel
+                if (!string.IsNullOrEmpty(_viewModel.DefaultTablespace) && 
+                    cboDefaultTablespace.Items.Contains(_viewModel.DefaultTablespace))
+                {
+                    cboDefaultTablespace.SelectedItem = _viewModel.DefaultTablespace;
+                }
+
+                if (!string.IsNullOrEmpty(_viewModel.TempTablespace) && 
+                    cboTempTablespace.Items.Contains(_viewModel.TempTablespace))
+                {
+                    cboTempTablespace.SelectedItem = _viewModel.TempTablespace;
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Loaded {defaultTablespaces.Count} default, {tempTablespaces.Count} temporary tablespaces");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load tablespaces: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // ============================================================================
+        // ROLES TAB IMPLEMENTATION
+        // ============================================================================
+
+        /// <summary>
+        /// Setup Roles Tab UI - Tạo DualListBox component
+        /// </summary>
+        private void SetupRolesTab()
+        {
+            dualListBoxRoles = new DualListBox
+            {
+                Location = new Point(30, 30),
+                Size = new Size(1000, 500),
+                AvailableTitle = "Available Roles",
+                AssignedTitle = "Assigned Roles"
+            };
+
+            // Subscribe event khi user move roles
+            dualListBoxRoles.ItemsChanged += (s, e) => _isRolesDirty = true;
+
+            tabRoles.Controls.Add(dualListBoxRoles);
+
+            System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupRolesTab completed");
+        }
+
+        /// <summary>
+        /// Load roles data từ database và populate vào DualListBox
+        /// Flow: 
+        /// 1. Load TẤT CẢ roles từ database
+        /// 2. Load roles hiện tại của user
+        /// 3. Available = All roles - User roles
+        /// 4. Assigned = User roles
+        /// </summary>
+        private async void LoadRolesForUserAsync()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Loading roles for user: {_viewModel.Username}");
+
+                // 1. Load TẤT CẢ roles trong database (pageSize = 1000 để lấy hết)
+                var (allRoles, _) = await _roleService.GetRolesAsync(search: null, page: 1, pageSize: 1000);
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Loaded {allRoles.Count} total roles from database");
+
+                // 2. Load roles hiện tại của user này
+                var (userRoles, _) = await _roleService.GetUserRolesAsync(_viewModel.Username, search: null, page: 1, pageSize: 1000);
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] User has {userRoles.Count} assigned roles");
+
+                // 3. Tạo HashSet của user roles để dễ so sánh
+                var userRoleNames = userRoles.Select(ur => ur.RoleName).ToHashSet();
+
+                // 4. Available Roles = Tất cả roles - User roles (roles chưa có)
+                var availableRoleNames = allRoles
+                    .Where(r => !userRoleNames.Contains(r.Name))
+                    .Select(r => r.Name)
+                    .OrderBy(name => name)
+                    .ToList();
+
+                // 5. Assigned Roles = User roles (roles đã có)
+                var assignedRoleNames = userRoles
+                    .Select(ur => ur.RoleName)
+                    .OrderBy(name => name)
+                    .ToList();
+
+                // 6. Set vào DualListBox
+                dualListBoxRoles.AvailableItems = new ObservableCollection<string>(availableRoleNames);
+                dualListBoxRoles.AssignedItems = new ObservableCollection<string>(assignedRoleNames);
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Available: {availableRoleNames.Count}, Assigned: {assignedRoleNames.Count}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Error loading roles: {ex.Message}");
+                MessageBox.Show($"Failed to load roles: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // ============================================================================
+        // OBJECT PRIVILEGES TAB IMPLEMENTATION
+        // ============================================================================
+
+        private void SetupObjectPrivilegesTab()
+        {
+            privilegePanel = new PrivilegeManagementPanel
+            {
+                Location = new Point(20, 20),
+                Size = new Size(tabObjectPrivileges.Width - 60, 900),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            // Bind collections
+            privilegePanel.DatabaseObjects = _viewModel.DatabaseObjects;
+            privilegePanel.Privileges = _viewModel.Privileges;
+
+            // Subscribe to events
+            privilegePanel.GrantRequested += async (s, e) => await OnGrantPrivilegesAsync();
+            privilegePanel.RevokeRequested += async (s, e) => await OnRevokePrivilegesAsync();
+            privilegePanel.SearchRequested += async (s, e) => await OnPrivilegePanelSearchAsync();
+            privilegePanel.ObjectTypeChanged += async (s, type) => await OnPrivilegePanelFilterChangedAsync();
+            privilegePanel.ShowSystemObjectsChanged += async (s, show) => await OnPrivilegePanelFilterChangedAsync();
+            privilegePanel.NextPageRequested += async (s, e) => await OnPrivilegePanelNextPageAsync();
+            privilegePanel.PreviousPageRequested += async (s, e) => await OnPrivilegePanelPreviousPageAsync();
+            privilegePanel.ObjectSelected += OnPrivilegePanelObjectSelected;
+
+            tabObjectPrivileges.Controls.Add(privilegePanel);
+
+            // Listen to column changes
+            _viewModel.CurrentColumns.CollectionChanged += (s, e) =>
+            {
+                if (privilegePanel.InvokeRequired)
+                    privilegePanel.Invoke(() => privilegePanel.UpdateColumns(_viewModel.CurrentColumns.ToList()));
+                else
+                    privilegePanel.UpdateColumns(_viewModel.CurrentColumns.ToList());
+            };
+
+            // Load initial data
+            _ = _viewModel.LoadPrivilegesData();
+
+            System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupObjectPrivilegesTab completed");
+        }
+
+        private async Task OnPrivilegePanelSearchAsync()
+        {
+            _viewModel.ObjectSearchText = privilegePanel.GetSearchText();
+            await _viewModel.LoadPrivilegesData();
+            privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
+        }
+
+        private async Task OnPrivilegePanelFilterChangedAsync()
+        {
+            _viewModel.SelectedObjectType = privilegePanel.GetSelectedObjectType();
+            _viewModel.ShowSystemObjects = privilegePanel.GetShowSystemObjects();
+            _viewModel.ObjectsCurrentPage = 1;
+            await _viewModel.LoadPrivilegesData();
+            privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
+        }
+
+        private async Task OnPrivilegePanelNextPageAsync()
+        {
+            if (_viewModel.ObjectsCurrentPage < _viewModel.ObjectsTotalPages)
+            {
+                _viewModel.ObjectsCurrentPage++;
+                await _viewModel.LoadPrivilegesData();
+                privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
+            }
+        }
+
+        private async Task OnPrivilegePanelPreviousPageAsync()
+        {
+            if (_viewModel.ObjectsCurrentPage > 1)
+            {
+                _viewModel.ObjectsCurrentPage--;
+                await _viewModel.LoadPrivilegesData();
+                privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
+            }
+        }
+
+        private void OnPrivilegePanelObjectSelected(object? sender, DatabaseObject obj)
+        {
+            System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Object selected: {obj.Name}");
+            _viewModel.SelectedDatabaseObject = obj;
+
+            if (privilegePanel.InvokeRequired)
+                privilegePanel.Invoke(() => privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege));
+            else
+                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+        }
+
+        private async Task OnGrantPrivilegesAsync()
+        {
+            try
+            {
+                var checkedPrivileges = privilegePanel.GetCheckedPrivileges();
+                var grantOptionPrivileges = privilegePanel.GetGrantOptionPrivileges();
+
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                if (privilegePanel.SelectedObject == null)
+                {
+                    MessageBox.Show("Please select a database object", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                await _viewModel.GrantPrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges, grantOptionPrivileges);
+                MessageBox.Show("Privileges granted successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                // Refresh current privileges display
+                if (privilegePanel.SelectedObject != null)
+                {
+                    // Reload from DB after grant
+                    _viewModel.SelectedDatabaseObject = privilegePanel.SelectedObject;
+                    privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                }
+
+                await _viewModel.LoadPrivilegesData();
+                privilegePanel.ClearSelections();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to grant privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async Task OnRevokePrivilegesAsync()
+        {
+            try
+            {
+                var checkedPrivileges = privilegePanel.GetCheckedPrivileges();
+
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege to revoke", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                if (privilegePanel.SelectedObject == null)
+                {
+                    MessageBox.Show("Please select a database object", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                var result = MessageBox.Show(
+                    $"Are you sure you want to revoke {checkedPrivileges.Count} privilege(s)?",
+                    "Confirm Revoke",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+
+                if (result == DialogResult.Yes)
+                {
+                    await _viewModel.RevokePrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges);
+                    MessageBox.Show("Privileges revoked successfully!", "Success",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    // Refresh current privileges display
+                    if (privilegePanel.SelectedObject != null)
+                    {
+                        _viewModel.SelectedDatabaseObject = privilegePanel.SelectedObject;
+                        privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                    }
+
+                    await _viewModel.LoadPrivilegesData();
+                    privilegePanel.ClearSelections();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to revoke privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // ============================================================================
+        // SYSTEM PRIVILEGES TAB IMPLEMENTATION (giống RoleDetailForm)
+        // ============================================================================
+
+        private void SetupSystemPrivilegesTab()
+        {
+            systemPrivilegePanel = new SystemPrivilegePanel
+            {
+                Location = new Point(20, 20),
+                Size = new Size(tabSystemPrivileges.Width - 60, 700),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+
+            systemPrivilegePanel.SystemPrivileges = _viewModel.SystemPrivileges;
+
+            systemPrivilegePanel.GrantRequested += async (s, e) => await OnGrantSystemPrivilegesAsync();
+            systemPrivilegePanel.RevokeRequested += async (s, e) => await OnRevokeSystemPrivilegesAsync();
+
+            tabSystemPrivileges.Controls.Add(systemPrivilegePanel);
+
+            // Load data
+            _ = LoadSystemPrivilegesAndRefreshAsync();
+
+            System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupSystemPrivilegesTab completed");
+        }
+
+        private async Task LoadSystemPrivilegesAndRefreshAsync()
+        {
+            await _viewModel.LoadSystemPrivilegesAsync();
+            systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+        }
+
+        private async Task OnGrantSystemPrivilegesAsync()
+        {
+            try
+            {
+                var checkedPrivileges = systemPrivilegePanel.GetCheckedPrivileges();
+                var withAdminOptions = systemPrivilegePanel.GetAdminOptionPrivileges();
+
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege to grant", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                await _viewModel.GrantSystemPrivilegesAsync(checkedPrivileges, withAdminOptions);
+
+                MessageBox.Show($"Granted {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                systemPrivilegePanel.ClearSelections();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to grant system privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async Task OnRevokeSystemPrivilegesAsync()
+        {
+            try
+            {
+                var checkedPrivileges = systemPrivilegePanel.GetCheckedPrivileges();
+
+                if (checkedPrivileges.Count == 0)
+                {
+                    MessageBox.Show("Please select at least one privilege to revoke", "Info",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                var result = MessageBox.Show(
+                    $"Are you sure you want to revoke {checkedPrivileges.Count} system privilege(s)?",
+                    "Confirm Revoke",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+
+                if (result != DialogResult.Yes) return;
+
+                await _viewModel.RevokeSystemPrivilegesAsync(checkedPrivileges);
+
+                MessageBox.Show($"Revoked {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                systemPrivilegePanel.ClearSelections();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to revoke system privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // ============================================================================
+        // ROLES TAB IMPLEMENTATION
+        // ============================================================================
+
+        /// <summary>
+        /// Save roles changes vào database
+        /// Flow:
+        /// 1. Load roles hiện tại từ DB (để so sánh)
+        /// 2. So sánh với roles trong DualListBox
+        /// 3. Grant roles mới (có trong Assigned nhưng không có trong DB)
+        /// 4. Revoke roles đã xóa (có trong DB nhưng không có trong Assigned)
+        /// </summary>
+        private async Task SaveRolesChangesAsync()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Saving roles changes for user: {_viewModel.Username}");
+
+                // 1. Load roles hiện tại từ database
+                var (currentRoles, _) = await _roleService.GetUserRolesAsync(_viewModel.Username, pageSize: 1000);
+                var currentRoleNames = currentRoles.Select(r => r.RoleName).ToHashSet();
+
+                // 2. Lấy roles từ DualListBox (roles user muốn có)
+                var desiredRoleNames = dualListBoxRoles.AssignedItems.ToHashSet();
+
+                // 3. Tìm roles cần GRANT (có trong desired nhưng không có trong current)
+                var rolesToGrant = desiredRoleNames.Except(currentRoleNames).ToList();
+
+                // 4. Tìm roles cần REVOKE (có trong current nhưng không có trong desired)
+                var rolesToRevoke = currentRoleNames.Except(desiredRoleNames).ToList();
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Changes detected - Grant: {rolesToGrant.Count}, Revoke: {rolesToRevoke.Count}");
+
+                // 5. Grant roles mới (withAdmin = false)
+                foreach (var roleName in rolesToGrant)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Granting role: {roleName}");
+                    await _privilegeService.GrantRoleToUserAsync(_viewModel.Username, roleName, withAdmin: false);
+                }
+
+                // 6. Revoke roles đã xóa
+                foreach (var roleName in rolesToRevoke)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Revoking role: {roleName}");
+                    await _privilegeService.RevokeRoleFromUserAsync(_viewModel.Username, roleName);
+                }
+
+                if (rolesToGrant.Count > 0 || rolesToRevoke.Count > 0)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] ✅ Roles saved successfully: +{rolesToGrant.Count} granted, -{rolesToRevoke.Count} revoked");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("[UserDetailForm] No role changes detected");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Error saving roles: {ex.Message}");
+                throw; // Re-throw để BtnSave_Click xử lý
+            }
+        }
+
+        private void SetupDataBindings()
+        {
+            // ✅ Bind Title - Dùng PropertyChanged event thay vì lambda
+            _viewModel.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(_viewModel.Username) || 
+                    e.PropertyName == nameof(_viewModel.FormTitle))
+                {
+                    lblTitle.Text = _viewModel.FormTitle;
+                }
+            };
+            lblTitle.Text = _viewModel.FormTitle; // Initial set
+
+            // Bind Created Date
+            lblCreatedValue.DataBindings.Add("Text", _viewModel, nameof(_viewModel.CreatedFormatted));
+
+            // Bind Username (read-only)
+            txtUsername.DataBindings.Add("Text", _viewModel, nameof(_viewModel.Username));
+
+            // Bind ComboBoxes - Use SelectedItem binding
+            var defaultTsBinding = new Binding("SelectedItem", _viewModel, nameof(_viewModel.DefaultTablespace), true, DataSourceUpdateMode.OnPropertyChanged);
+            cboDefaultTablespace.DataBindings.Add(defaultTsBinding);
+
+            var tempTsBinding = new Binding("SelectedItem", _viewModel, nameof(_viewModel.TempTablespace), true, DataSourceUpdateMode.OnPropertyChanged);
+            cboTempTablespace.DataBindings.Add(tempTsBinding);
+
+            // Password và ConfirmPassword KHÔNG bind (user nhập manual)
+        }
+
+        private void SetupEvents()
+        {
+            // Track text changes for dirty flag
+            txtPassword.TextChanged += (s, e) => _isGeneralDirty = true;
+            txtConfirmPassword.TextChanged += (s, e) => _isGeneralDirty = true;
+            cboDefaultTablespace.SelectedIndexChanged += (s, e) => _isGeneralDirty = true;
+            cboTempTablespace.SelectedIndexChanged += (s, e) => _isGeneralDirty = true;
+
+            // Subscribe to ViewModel events
+            _viewModel.ErrorOccurred += OnErrorOccurred;
+
+            // ✅ Roles tab ItemsChanged đã subscribe trong SetupRolesTab()
+            // dualListBoxRoles.ItemsChanged += (s, e) => _isDirty = true;
+        }
+
+        private void OnErrorOccurred(object? sender, string message)
+        {
+            MessageBox.Show(message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        private void btnBack_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+
+        private async void BtnSave_Click(object? sender, EventArgs e)
+        {
+            // ✅ Kiểm tra xem có thay đổi gì không
+            if (!_isGeneralDirty && !_isRolesDirty)
+            {
+                MessageBox.Show("No changes to save.", "Information",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            btnSave.Enabled = false;
+            btnSave.Text = "Saving...";
+
+            try
+            {
+                bool generalSaved = false;
+                bool rolesSaved = false;
+
+                // ✅ 1. Save password và tablespaces (nếu có thay đổi)
+                if (_isGeneralDirty)
+                {
+                    _viewModel.Password = txtPassword.Text;
+                    _viewModel.ConfirmPassword = txtConfirmPassword.Text;
+                    await _viewModel.SaveChangesAsync();
+                    generalSaved = true;
+                    _isGeneralDirty = false;
+
+                    // Clear password fields sau khi save
+                    txtPassword.Clear();
+                    txtConfirmPassword.Clear();
+                }
+
+                // ✅ 2. Save roles changes (nếu có thay đổi)
+                if (_isRolesDirty)
+                {
+                    await SaveRolesChangesAsync();
+                    rolesSaved = true;
+                    _isRolesDirty = false;
+                }
+
+                // ✅ 3. Hiển thị thông báo thành công
+                MessageBox.Show($"User '{_viewModel.Username}' updated successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Save completed - General: {generalSaved}, Roles: {rolesSaved}");
+            }
+            catch (Exception ex)
+            {
+                // Error handling
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Save error: {ex.Message}");
+                MessageBox.Show($"Failed to save changes: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                btnSave.Enabled = true;
+                btnSave.Text = "Save Changes";
+            }
+        }
+
+        private async void BtnDrop_Click(object? sender, EventArgs e)
+        {
+            var result = MessageBox.Show(
+                $"Are you sure you want to drop user '{_viewModel.Username}'?\n\nThis action cannot be undone!",
+                "Confirm Drop User",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (result == DialogResult.Yes)
+            {
+                try
+                {
+                    await _viewModel.DropUserAsync();
+
+                    // ✅ Hiển thị success message
+                    MessageBox.Show($"User '{_viewModel.Username}' dropped successfully!", "Success",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    _isGeneralDirty = false;
+                    _isRolesDirty = false;
+                    this.DialogResult = DialogResult.OK; // Signal success to parent
+                    this.Close();
+                }
+                catch (Exception ex)
+                {
+                    // Error đã được handle qua event
+                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Drop error: {ex.Message}");
+                }
+            }
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if ((_isGeneralDirty || _isRolesDirty) && e.CloseReason == CloseReason.UserClosing)
+            {
+                var result = MessageBox.Show(
+                    "You have unsaved changes. Do you want to close without saving?",
+                    "Unsaved Changes",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+
+                if (result != DialogResult.Yes)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+            }
+
+            // Cleanup
+            _viewModel.ErrorOccurred -= OnErrorOccurred;
+
+            base.OnFormClosing(e);
+        }
+    }
+}

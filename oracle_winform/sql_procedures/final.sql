@@ -27,6 +27,8 @@ AS
     PROCEDURE sp_CreateUser(
         p_username IN VARCHAR2,
         p_password IN VARCHAR2,
+        p_default_tablespace IN VARCHAR2 DEFAULT NULL,
+        p_temporary_tablespace IN VARCHAR2 DEFAULT NULL,
         p_status OUT VARCHAR2,
         p_message OUT VARCHAR2
     );
@@ -39,11 +41,13 @@ AS
     
     PROCEDURE sp_AlterUser(
         p_username IN VARCHAR2,
-        p_password IN VARCHAR2,
+        p_password IN VARCHAR2 DEFAULT NULL,
+        p_default_tablespace IN VARCHAR2 DEFAULT NULL,
+        p_temporary_tablespace IN VARCHAR2 DEFAULT NULL,
         p_status OUT VARCHAR2,
         p_message OUT VARCHAR2
     );
-    
+
     PROCEDURE sp_GrantToUser(
         p_username IN VARCHAR2,
         p_privilege IN VARCHAR2,
@@ -147,7 +151,7 @@ AS
     );
     
     -- ============= METADATA =============
-    
+
     PROCEDURE sp_GetAllObjects(
         p_cursor OUT SYS_REFCURSOR,
         p_search IN VARCHAR2 DEFAULT NULL,
@@ -156,17 +160,34 @@ AS
         p_page IN NUMBER DEFAULT 1,
         p_size IN NUMBER DEFAULT 50
     );
-    
+
     PROCEDURE sp_GetColumns(
         p_table_name IN VARCHAR2,
         p_cursor OUT SYS_REFCURSOR
     );
-    
+
     PROCEDURE sp_GetExistingPrivs(
         p_grantee IN VARCHAR2,
         p_cursor OUT SYS_REFCURSOR
     );
-    
+
+    PROCEDURE sp_GetUserSysPrivs(
+        p_grantee IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE sp_GetAllSysPrivs(
+        p_cursor OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE sp_GetTablespaces(
+        p_cursor OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE sp_GetTemporaryTablespaces(
+        p_cursor OUT SYS_REFCURSOR
+    );
+
 END PKG_USER_ROLE_MGMT;
 /
 
@@ -212,6 +233,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                         rp.grantee AS username,
                         u.created,
                         u.default_tablespace,
+                        u.temporary_tablespace,
                         u.profile,
                         u.account_status,
                         ROW_NUMBER() OVER (ORDER BY rp.grantee) AS rn,
@@ -232,6 +254,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                         u.username,
                         u.created,
                         u.default_tablespace,
+                        u.temporary_tablespace,
                         u.profile,
                         u.account_status,
                         ROW_NUMBER() OVER (ORDER BY u.username) AS rn,
@@ -258,17 +281,23 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
      * Create a new database user
      * @param p_username - Username for new user
      * @param p_password - Password for new user
+     * @param p_default_tablespace - Default tablespace (NULL = USERS)
+     * @param p_temporary_tablespace - Temporary tablespace (NULL = TEMP)
      * @param p_status - Output status (SUCCESS/ERROR)
      * @param p_message - Output message
      */
     PROCEDURE sp_CreateUser(
         p_username IN VARCHAR2,
         p_password IN VARCHAR2,
+        p_default_tablespace IN VARCHAR2 DEFAULT NULL,
+        p_temporary_tablespace IN VARCHAR2 DEFAULT NULL,
         p_status OUT VARCHAR2,
         p_message OUT VARCHAR2
     ) AS
         v_sql VARCHAR2(500);
         v_valid_username VARCHAR2(128);
+        v_default_ts VARCHAR2(128);
+        v_temp_ts VARCHAR2(128);
     BEGIN
         -- Validate inputs
         IF p_username IS NULL OR LENGTH(TRIM(p_username)) = 0 THEN
@@ -276,27 +305,41 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             p_message := 'Username cannot be empty';
             RETURN;
         END IF;
-        
+
         IF p_password IS NULL OR LENGTH(TRIM(p_password)) = 0 THEN
             p_status := 'ERROR';
             p_message := 'Password cannot be empty';
             RETURN;
         END IF;
-        
+
         v_valid_username := DBMS_ASSERT.SIMPLE_SQL_NAME(p_username);
-        
+
+        -- Use provided tablespace or default to USERS/TEMP
+        IF p_default_tablespace IS NOT NULL AND LENGTH(TRIM(p_default_tablespace)) > 0 THEN
+            v_default_ts := DBMS_ASSERT.SIMPLE_SQL_NAME(p_default_tablespace);
+        ELSE
+            v_default_ts := 'USERS';
+        END IF;
+
+        IF p_temporary_tablespace IS NOT NULL AND LENGTH(TRIM(p_temporary_tablespace)) > 0 THEN
+            v_temp_ts := DBMS_ASSERT.SIMPLE_SQL_NAME(p_temporary_tablespace);
+        ELSE
+            v_temp_ts := 'TEMP';
+        END IF;
+
         v_sql := 'CREATE USER ' || v_valid_username ||
                  ' IDENTIFIED BY "' || p_password || '"' ||
-                 ' DEFAULT TABLESPACE USERS TEMPORARY TABLESPACE TEMP';
-        
+                 ' DEFAULT TABLESPACE ' || v_default_ts ||
+                 ' TEMPORARY TABLESPACE ' || v_temp_ts;
+
         EXECUTE IMMEDIATE v_sql;
-        
+
         -- Grant CREATE SESSION by default
         EXECUTE IMMEDIATE 'GRANT CREATE SESSION TO ' || v_valid_username;
-        
+
         p_status := 'SUCCESS';
         p_message := 'User ' || UPPER(p_username) || ' created successfully';
-        
+
     EXCEPTION
         WHEN OTHERS THEN
             p_status := 'ERROR';
@@ -346,48 +389,74 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     END sp_DropUser;
     
     /**
-     * Alter user password
+     * Alter user - Update password and/or tablespaces
      * @param p_username - Username to alter
-     * @param p_password - New password
+     * @param p_password - New password (NULL = no change)
+     * @param p_default_tablespace - New default tablespace (NULL = no change)
+     * @param p_temporary_tablespace - New temporary tablespace (NULL = no change)
      * @param p_status - Output status (SUCCESS/ERROR)
      * @param p_message - Output message
      */
     PROCEDURE sp_AlterUser(
         p_username IN VARCHAR2,
-        p_password IN VARCHAR2,
+        p_password IN VARCHAR2 DEFAULT NULL,
+        p_default_tablespace IN VARCHAR2 DEFAULT NULL,
+        p_temporary_tablespace IN VARCHAR2 DEFAULT NULL,
         p_status OUT VARCHAR2,
         p_message OUT VARCHAR2
     ) AS
         v_sql VARCHAR2(500);
         v_valid_username VARCHAR2(128);
+        v_changes NUMBER := 0;
     BEGIN
-        -- Validate inputs
+        -- Validate username
         IF p_username IS NULL OR LENGTH(TRIM(p_username)) = 0 THEN
             p_status := 'ERROR';
             p_message := 'Username cannot be empty';
             RETURN;
         END IF;
-        
-        IF p_password IS NULL OR LENGTH(TRIM(p_password)) = 0 THEN
+
+        v_valid_username := DBMS_ASSERT.SIMPLE_SQL_NAME(p_username);
+
+        -- Build ALTER USER statement
+        v_sql := 'ALTER USER ' || v_valid_username;
+
+        -- Add password change
+        IF p_password IS NOT NULL AND LENGTH(TRIM(p_password)) > 0 THEN
+            v_sql := v_sql || ' IDENTIFIED BY "' || p_password || '"';
+            v_changes := v_changes + 1;
+        END IF;
+
+        -- Add default tablespace change
+        IF p_default_tablespace IS NOT NULL AND LENGTH(TRIM(p_default_tablespace)) > 0 THEN
+            v_sql := v_sql || ' DEFAULT TABLESPACE ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_default_tablespace);
+            v_changes := v_changes + 1;
+        END IF;
+
+        -- Add temporary tablespace change
+        IF p_temporary_tablespace IS NOT NULL AND LENGTH(TRIM(p_temporary_tablespace)) > 0 THEN
+            v_sql := v_sql || ' TEMPORARY TABLESPACE ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_temporary_tablespace);
+            v_changes := v_changes + 1;
+        END IF;
+
+        -- If no changes specified, return error
+        IF v_changes = 0 THEN
             p_status := 'ERROR';
-            p_message := 'Password cannot be empty';
+            p_message := 'No changes specified (password, default_tablespace, or temporary_tablespace required)';
             RETURN;
         END IF;
-        
-        v_valid_username := DBMS_ASSERT.SIMPLE_SQL_NAME(p_username);
-        v_sql := 'ALTER USER ' || v_valid_username || ' IDENTIFIED BY "' || p_password || '"';
-        
+
         EXECUTE IMMEDIATE v_sql;
-        
+
         p_status := 'SUCCESS';
-        p_message := 'Password updated successfully for user ' || UPPER(p_username);
-        
+        p_message := 'User ' || UPPER(p_username) || ' updated successfully';
+
     EXCEPTION
         WHEN OTHERS THEN
             p_status := 'ERROR';
             p_message := 'Failed to alter user: ' || SQLERRM;
     END sp_AlterUser;
-    
+
     /**
      * Grant privilege to user
      * @param p_username - Username to grant privilege to
@@ -1047,13 +1116,13 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         v_error_msg VARCHAR2(4000);
     BEGIN
         v_valid_grantee := DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
-        
+
         OPEN p_cursor FOR
             SELECT privilege, owner, table_name, grantable
             FROM dba_tab_privs
             WHERE grantee = UPPER(v_valid_grantee)
             ORDER BY owner, table_name, privilege;
-            
+
     EXCEPTION
         WHEN OTHERS THEN
             -- Capture error message into variable
@@ -1064,7 +1133,59 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                     v_error_msg AS error_message
                 FROM DUAL;
     END sp_GetExistingPrivs;
-    
+
+    /**
+     * Get system privileges for a user
+     * @param p_grantee - Username
+     * @param p_cursor - Output cursor with privilege + admin_option
+     */
+    PROCEDURE sp_GetUserSysPrivs(
+        p_grantee IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT privilege, admin_option
+            FROM dba_sys_privs
+            WHERE grantee = UPPER(p_grantee);
+    END sp_GetUserSysPrivs;
+
+    /**
+     * Get all system privileges supported by Oracle
+     * @param p_cursor - Output cursor with privilege names
+     */
+    PROCEDURE sp_GetAllSysPrivs(
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT name
+            FROM system_privilege_map
+            ORDER BY name;
+    END sp_GetAllSysPrivs;
+
+    PROCEDURE sp_GetTablespaces(
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT tablespace_name
+            FROM dba_tablespaces
+            WHERE contents = 'PERMANENT'
+              AND status = 'ONLINE';
+    END;
+
+    PROCEDURE sp_GetTemporaryTablespaces(
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT tablespace_name
+            FROM dba_tablespaces
+            WHERE contents = 'TEMPORARY'
+              AND status = 'ONLINE';
+    END;
+
 END PKG_USER_ROLE_MGMT;
 /
 

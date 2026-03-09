@@ -1,4 +1,5 @@
 using Oracle.ManagedDataAccess.Client;
+using Oracle.ManagedDataAccess.Types;
 using System.Data;
 
 namespace oracle_winform.Services
@@ -311,6 +312,88 @@ namespace oracle_winform.Services
             {
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? Failed: {ex.Message}");
                 throw new InvalidOperationException($"Failed to revoke system privilege: {ex.Message}", ex);
+            }
+        }
+
+        public async Task<List<Models.SystemPrivilege>> GetUserSystemPrivilegesAsync(string username)
+        {
+            System.Diagnostics.Debug.WriteLine($"[PrivilegeService] GetUserSystemPrivilegesAsync - User: {username}");
+
+            var connection = _oracleService.GetConnection();
+
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            var privileges = new List<Models.SystemPrivilege>();
+
+            try
+            {
+                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetUserSysPrivs", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = username;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                await cmd.ExecuteNonQueryAsync();
+
+                using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
+
+                while (await reader.ReadAsync())
+                {
+                    privileges.Add(new Models.SystemPrivilege
+                    {
+                        Privilege = reader.GetString(0),
+                        AdminOption = reader.GetString(1)
+                    });
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Found {privileges.Count} system privileges for {username}");
+                return privileges;
+            }
+            catch (OracleException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Failed: {ex.Message}");
+                throw new InvalidOperationException($"Failed to get system privileges: {ex.Message}", ex);
+            }
+        }
+
+        public async Task<List<string>> GetAllSystemPrivilegesAsync()
+        {
+            System.Diagnostics.Debug.WriteLine("[PrivilegeService] GetAllSystemPrivilegesAsync");
+
+            var connection = _oracleService.GetConnection();
+
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            var privileges = new List<string>();
+
+            try
+            {
+                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetAllSysPrivs", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                await cmd.ExecuteNonQueryAsync();
+
+                using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
+
+                while (await reader.ReadAsync())
+                {
+                    privileges.Add(reader.GetString(0));
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Found {privileges.Count} total system privileges");
+                return privileges;
+            }
+            catch (OracleException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Failed: {ex.Message}");
+                throw new InvalidOperationException($"Failed to get all system privileges: {ex.Message}", ex);
             }
         }
     }
