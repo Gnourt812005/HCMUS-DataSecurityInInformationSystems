@@ -103,10 +103,10 @@ namespace oracle_winform
 
             // Register Forms
             services.AddTransient<LoginForm>();
-            services.AddTransient<RolesForm>();
-            services.AddTransient<RoleDetailForm>();
+            //services.AddTransient<RolesForm>();
+            //services.AddTransient<RoleDetailForm>();
             services.AddTransient<UsersForm>();
-            services.AddTransient<UserDetailForm>();
+            //services.AddTransient<UserDetailForm>();
         }
     }
 }

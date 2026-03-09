@@ -9,6 +9,9 @@ using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.Extensions.DependencyInjection;
+using oracle_winform.Components;
+using System.Collections.ObjectModel;
+using System.Linq;
 
 namespace oracle_winform.Forms
 {
@@ -17,7 +20,11 @@ namespace oracle_winform.Forms
         private readonly UserDetailViewModel _viewModel;
         private readonly IServiceProvider _serviceProvider;
         private readonly IMetadataService _metadataService;
-        private bool _isDirty = false;
+        private readonly IRoleService _roleService;
+        private readonly IPrivilegeService _privilegeService;
+        private DualListBox dualListBoxRoles;
+        private bool _isGeneralDirty = false;
+        private bool _isRolesDirty = false;
 
         public UserDetailForm(UserDetailViewModel viewModel, IServiceProvider serviceProvider, User user)
         {
@@ -25,6 +32,8 @@ namespace oracle_winform.Forms
             _viewModel = viewModel;
             _serviceProvider = serviceProvider;
             _metadataService = serviceProvider.GetRequiredService<IMetadataService>();
+            _roleService = serviceProvider.GetRequiredService<IRoleService>();
+            _privilegeService = serviceProvider.GetRequiredService<IPrivilegeService>();
 
             // Set User vào ViewModel
             _viewModel.User = user;
@@ -32,6 +41,10 @@ namespace oracle_winform.Forms
             LoadTablespacesAsync();
             SetupDataBindings();
             SetupEvents();
+
+            // ✅ Setup Roles Tab và load data ngay
+            SetupRolesTab();
+            LoadRolesForUserAsync();
         }
 
         private async void LoadTablespacesAsync()
@@ -76,6 +89,142 @@ namespace oracle_winform.Forms
             }
         }
 
+        // ============================================================================
+        // ROLES TAB IMPLEMENTATION
+        // ============================================================================
+
+        /// <summary>
+        /// Setup Roles Tab UI - Tạo DualListBox component
+        /// </summary>
+        private void SetupRolesTab()
+        {
+            dualListBoxRoles = new DualListBox
+            {
+                Location = new Point(30, 30),
+                Size = new Size(1000, 500),
+                AvailableTitle = "Available Roles",
+                AssignedTitle = "Assigned Roles"
+            };
+
+            // Subscribe event khi user move roles
+            dualListBoxRoles.ItemsChanged += (s, e) => _isRolesDirty = true;
+
+            tabRoles.Controls.Add(dualListBoxRoles);
+
+            System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupRolesTab completed");
+        }
+
+        /// <summary>
+        /// Load roles data từ database và populate vào DualListBox
+        /// Flow: 
+        /// 1. Load TẤT CẢ roles từ database
+        /// 2. Load roles hiện tại của user
+        /// 3. Available = All roles - User roles
+        /// 4. Assigned = User roles
+        /// </summary>
+        private async void LoadRolesForUserAsync()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Loading roles for user: {_viewModel.Username}");
+
+                // 1. Load TẤT CẢ roles trong database (pageSize = 1000 để lấy hết)
+                var (allRoles, _) = await _roleService.GetRolesAsync(search: null, page: 1, pageSize: 1000);
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Loaded {allRoles.Count} total roles from database");
+
+                // 2. Load roles hiện tại của user này
+                var (userRoles, _) = await _roleService.GetUserRolesAsync(_viewModel.Username, search: null, page: 1, pageSize: 1000);
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] User has {userRoles.Count} assigned roles");
+
+                // 3. Tạo HashSet của user roles để dễ so sánh
+                var userRoleNames = userRoles.Select(ur => ur.RoleName).ToHashSet();
+
+                // 4. Available Roles = Tất cả roles - User roles (roles chưa có)
+                var availableRoleNames = allRoles
+                    .Where(r => !userRoleNames.Contains(r.Name))
+                    .Select(r => r.Name)
+                    .OrderBy(name => name)
+                    .ToList();
+
+                // 5. Assigned Roles = User roles (roles đã có)
+                var assignedRoleNames = userRoles
+                    .Select(ur => ur.RoleName)
+                    .OrderBy(name => name)
+                    .ToList();
+
+                // 6. Set vào DualListBox
+                dualListBoxRoles.AvailableItems = new ObservableCollection<string>(availableRoleNames);
+                dualListBoxRoles.AssignedItems = new ObservableCollection<string>(assignedRoleNames);
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Available: {availableRoleNames.Count}, Assigned: {assignedRoleNames.Count}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Error loading roles: {ex.Message}");
+                MessageBox.Show($"Failed to load roles: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        /// <summary>
+        /// Save roles changes vào database
+        /// Flow:
+        /// 1. Load roles hiện tại từ DB (để so sánh)
+        /// 2. So sánh với roles trong DualListBox
+        /// 3. Grant roles mới (có trong Assigned nhưng không có trong DB)
+        /// 4. Revoke roles đã xóa (có trong DB nhưng không có trong Assigned)
+        /// </summary>
+        private async Task SaveRolesChangesAsync()
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Saving roles changes for user: {_viewModel.Username}");
+
+                // 1. Load roles hiện tại từ database
+                var (currentRoles, _) = await _roleService.GetUserRolesAsync(_viewModel.Username, pageSize: 1000);
+                var currentRoleNames = currentRoles.Select(r => r.RoleName).ToHashSet();
+
+                // 2. Lấy roles từ DualListBox (roles user muốn có)
+                var desiredRoleNames = dualListBoxRoles.AssignedItems.ToHashSet();
+
+                // 3. Tìm roles cần GRANT (có trong desired nhưng không có trong current)
+                var rolesToGrant = desiredRoleNames.Except(currentRoleNames).ToList();
+
+                // 4. Tìm roles cần REVOKE (có trong current nhưng không có trong desired)
+                var rolesToRevoke = currentRoleNames.Except(desiredRoleNames).ToList();
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Changes detected - Grant: {rolesToGrant.Count}, Revoke: {rolesToRevoke.Count}");
+
+                // 5. Grant roles mới (withAdmin = false)
+                foreach (var roleName in rolesToGrant)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Granting role: {roleName}");
+                    await _privilegeService.GrantRoleToUserAsync(_viewModel.Username, roleName, withAdmin: false);
+                }
+
+                // 6. Revoke roles đã xóa
+                foreach (var roleName in rolesToRevoke)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Revoking role: {roleName}");
+                    await _privilegeService.RevokeRoleFromUserAsync(_viewModel.Username, roleName);
+                }
+
+                if (rolesToGrant.Count > 0 || rolesToRevoke.Count > 0)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] ✅ Roles saved successfully: +{rolesToGrant.Count} granted, -{rolesToRevoke.Count} revoked");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("[UserDetailForm] No role changes detected");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Error saving roles: {ex.Message}");
+                throw; // Re-throw để BtnSave_Click xử lý
+            }
+        }
+
         private void SetupDataBindings()
         {
             // ✅ Bind Title - Dùng PropertyChanged event thay vì lambda
@@ -108,24 +257,21 @@ namespace oracle_winform.Forms
         private void SetupEvents()
         {
             // Track text changes for dirty flag
-            txtPassword.TextChanged += (s, e) => _isDirty = true;
-            txtConfirmPassword.TextChanged += (s, e) => _isDirty = true;
-            cboDefaultTablespace.SelectedIndexChanged += (s, e) => _isDirty = true;
-            cboTempTablespace.SelectedIndexChanged += (s, e) => _isDirty = true;
+            txtPassword.TextChanged += (s, e) => _isGeneralDirty = true;
+            txtConfirmPassword.TextChanged += (s, e) => _isGeneralDirty = true;
+            cboDefaultTablespace.SelectedIndexChanged += (s, e) => _isGeneralDirty = true;
+            cboTempTablespace.SelectedIndexChanged += (s, e) => _isGeneralDirty = true;
 
             // Subscribe to ViewModel events
             _viewModel.ErrorOccurred += OnErrorOccurred;
-            _viewModel.SuccessNotification += OnSuccessNotification;
+
+            // ✅ Roles tab ItemsChanged đã subscribe trong SetupRolesTab()
+            // dualListBoxRoles.ItemsChanged += (s, e) => _isDirty = true;
         }
 
         private void OnErrorOccurred(object? sender, string message)
         {
             MessageBox.Show(message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-
-        private void OnSuccessNotification(object? sender, string message)
-        {
-            MessageBox.Show(message, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void btnBack_Click(object sender, EventArgs e)
@@ -135,27 +281,56 @@ namespace oracle_winform.Forms
 
         private async void BtnSave_Click(object? sender, EventArgs e)
         {
+            // ✅ Kiểm tra xem có thay đổi gì không
+            if (!_isGeneralDirty && !_isRolesDirty)
+            {
+                MessageBox.Show("No changes to save.", "Information",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             btnSave.Enabled = false;
             btnSave.Text = "Saving...";
 
             try
             {
-                // Get password từ textbox (không bind trực tiếp)
-                _viewModel.Password = txtPassword.Text;
-                _viewModel.ConfirmPassword = txtConfirmPassword.Text;
+                bool generalSaved = false;
+                bool rolesSaved = false;
 
-                await _viewModel.SaveChangesAsync();
+                // ✅ 1. Save password và tablespaces (nếu có thay đổi)
+                if (_isGeneralDirty)
+                {
+                    _viewModel.Password = txtPassword.Text;
+                    _viewModel.ConfirmPassword = txtConfirmPassword.Text;
+                    await _viewModel.SaveChangesAsync();
+                    generalSaved = true;
+                    _isGeneralDirty = false;
 
-                _isDirty = false;
+                    // Clear password fields sau khi save
+                    txtPassword.Clear();
+                    txtConfirmPassword.Clear();
+                }
 
-                // Clear password fields sau khi save
-                txtPassword.Clear();
-                txtConfirmPassword.Clear();
+                // ✅ 2. Save roles changes (nếu có thay đổi)
+                if (_isRolesDirty)
+                {
+                    await SaveRolesChangesAsync();
+                    rolesSaved = true;
+                    _isRolesDirty = false;
+                }
+
+                // ✅ 3. Hiển thị thông báo thành công
+                MessageBox.Show($"User '{_viewModel.Username}' updated successfully!", "Success",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Save completed - General: {generalSaved}, Roles: {rolesSaved}");
             }
             catch (Exception ex)
             {
-                // Error đã được handle qua event, chỉ log thêm nếu cần
+                // Error handling
                 System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Save error: {ex.Message}");
+                MessageBox.Show($"Failed to save changes: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
@@ -178,7 +353,12 @@ namespace oracle_winform.Forms
                 {
                     await _viewModel.DropUserAsync();
 
-                    _isDirty = false;
+                    // ✅ Hiển thị success message
+                    MessageBox.Show($"User '{_viewModel.Username}' dropped successfully!", "Success",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    _isGeneralDirty = false;
+                    _isRolesDirty = false;
                     this.DialogResult = DialogResult.OK; // Signal success to parent
                     this.Close();
                 }
@@ -192,7 +372,7 @@ namespace oracle_winform.Forms
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (_isDirty && e.CloseReason == CloseReason.UserClosing)
+            if ((_isGeneralDirty || _isRolesDirty) && e.CloseReason == CloseReason.UserClosing)
             {
                 var result = MessageBox.Show(
                     "You have unsaved changes. Do you want to close without saving?",
@@ -209,7 +389,6 @@ namespace oracle_winform.Forms
 
             // Cleanup
             _viewModel.ErrorOccurred -= OnErrorOccurred;
-            _viewModel.SuccessNotification -= OnSuccessNotification;
 
             base.OnFormClosing(e);
         }

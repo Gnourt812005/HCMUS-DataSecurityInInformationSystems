@@ -10,9 +10,9 @@ namespace oracle_winform.ViewModels
     {
         private readonly IUserService _userService;
         private bool _isLoading = false;
+        // hàm OnErrorOccurred bên form sẽ đăng ký vào đây dùng để hiện error messagebox(Observer Pattern)
+        public event EventHandler<string>? ErrorOccurred; 
 
-        public event EventHandler<string>? ErrorOccurred;
-        public event EventHandler<string>? SuccessNotification;
 
         [ObservableProperty]
         private User? _user;
@@ -150,12 +150,6 @@ namespace oracle_winform.ViewModels
                     // Update User model
                     if (defaultChanged) User.DefaultTablespace = DefaultTablespace;
                     if (tempChanged) User.TemporaryTablespace = TempTablespace;
-
-                    SuccessNotification?.Invoke(this, "Changes saved successfully");
-                }
-                else
-                {
-                    SuccessNotification?.Invoke(this, "No changes to save");
                 }
             }
             catch (Exception ex)
@@ -181,8 +175,6 @@ namespace oracle_winform.ViewModels
                 System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Dropping user {User.Username}");
 
                 await _userService.DeleteUserAsync(User.Username);
-
-                SuccessNotification?.Invoke(this, "User dropped successfully");
             }
             catch (Exception ex)
             {

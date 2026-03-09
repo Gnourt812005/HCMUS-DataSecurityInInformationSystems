@@ -69,9 +69,10 @@ namespace oracle_winform.Forms
         {
             try
             {
-                var viewModel = _serviceProvider.GetRequiredService<UsersViewModel>();
-                var usersForm = new UsersForm(viewModel, _serviceProvider);
-                
+                //var viewModel = _serviceProvider.GetRequiredService<UsersViewModel>();
+                var usersForm = _serviceProvider.GetRequiredService<UsersForm>();
+
+
                 usersForm.Owner = this;
 
                 usersForm.FormClosed += (s, args) =>
