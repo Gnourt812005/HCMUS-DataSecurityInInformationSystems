@@ -28,6 +28,12 @@ namespace oracle_winform.Forms
             _bindingSource.DataSource = _viewModel.Users;
             dgvUsers.DataSource = _bindingSource;
 
+            // Hide Password column
+            if (dgvUsers.Columns["Password"] != null)
+            {
+                dgvUsers.Columns["Password"].Visible = false;
+            }
+
             // Bind Search TextBox
             txtSearch.DataBindings.Add("Text", _viewModel, nameof(_viewModel.SearchText), false, DataSourceUpdateMode.OnPropertyChanged);
 
