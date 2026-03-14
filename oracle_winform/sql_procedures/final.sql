@@ -1012,6 +1012,7 @@ BEGIN
         WITH user_roles AS (
             SELECT 
                 granted_role,
+                admin_option,
                 ROW_NUMBER() OVER (ORDER BY granted_role) AS rn
             FROM dba_role_privs
             WHERE grantee = UPPER(p_username)
@@ -1023,6 +1024,7 @@ BEGIN
         )
         SELECT 
             ur.granted_role,
+            ur.admin_option,
             t.total_count
         FROM user_roles ur
         CROSS JOIN total t

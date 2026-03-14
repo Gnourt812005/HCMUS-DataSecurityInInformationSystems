@@ -6,5 +6,6 @@ namespace oracle_winform.Models
     public class UserRole
     {
         public string RoleName { get; set; } = string.Empty;
+        public bool HasAdminOption { get; set; }
     }
 }
