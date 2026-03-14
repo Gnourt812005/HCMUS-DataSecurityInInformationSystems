@@ -23,7 +23,10 @@ namespace oracle_winform.Forms
         private readonly IMetadataService _metadataService;
         private readonly IRoleService _roleService;
         private readonly IPrivilegeService _privilegeService;
-        private DualListBox dualListBoxRoles;
+        private ListBox lbAvailableRoles;
+        private DataGridView dgvAssignedRoles;
+        private Button btnGrantRole;
+        private Button btnRevokeRole;
         private PrivilegeManagementPanel privilegePanel;
         private SystemPrivilegePanel systemPrivilegePanel;
         private bool _isGeneralDirty = false;
@@ -103,33 +106,137 @@ namespace oracle_winform.Forms
         // ============================================================================
 
         /// <summary>
-        /// Setup Roles Tab UI - Tạo DualListBox component
+        /// Setup Roles Tab UI - Thay thế DualListBox bằng Layout (ListBox, Buttons, DataGridView)
         /// </summary>
         private void SetupRolesTab()
         {
-            dualListBoxRoles = new DualListBox
+            var panel = new TableLayoutPanel
             {
                 Location = new Point(30, 30),
                 Size = new Size(1000, 500),
-                AvailableTitle = "Available Roles",
-                AssignedTitle = "Assigned Roles"
+                ColumnCount = 3,
+                RowCount = 2,
             };
 
-            // Subscribe event khi user move roles
-            dualListBoxRoles.ItemsChanged += (s, e) => _isRolesDirty = true;
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 10F));
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
 
-            tabRoles.Controls.Add(dualListBoxRoles);
+            // Labels
+            panel.Controls.Add(new Label { Text = "Available Roles", Font = new Font("Segoe UI", 10F, FontStyle.Bold), AutoSize = true }, 0, 0);
+            panel.Controls.Add(new Label { Text = "Assigned Roles", Font = new Font("Segoe UI", 10F, FontStyle.Bold), AutoSize = true }, 2, 0);
+
+            // Left ListBox
+            lbAvailableRoles = new ListBox { Dock = DockStyle.Fill, SelectionMode = SelectionMode.MultiExtended, Font = new Font("Segoe UI", 10F) };
+            panel.Controls.Add(lbAvailableRoles, 0, 1);
+
+            // Middle Buttons (Grant & Revoke)
+            var pnlButtons = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.TopDown,
+                WrapContents = false,
+                Padding = new Padding(0, 150, 0, 0)
+            };
+
+            btnGrantRole = new Button { Text = ">>", Width = 80, Height = 40, Margin = new Padding(10) };
+            btnRevokeRole = new Button { Text = "<<", Width = 80, Height = 40, Margin = new Padding(10) };
+
+            pnlButtons.Controls.Add(btnGrantRole);
+            pnlButtons.Controls.Add(btnRevokeRole);
+
+            panel.Controls.Add(pnlButtons, 1, 1);
+
+            // Right DataGridView
+            dgvAssignedRoles = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToOrderColumns = false,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                BackgroundColor = Color.White,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                Font = new Font("Segoe UI", 10F)
+            };
+
+            dgvAssignedRoles.Columns.Add(new DataGridViewTextBoxColumn 
+            { 
+                Name = "RoleName", 
+                HeaderText = "Role Name", 
+                ReadOnly = true 
+            });
+
+            dgvAssignedRoles.Columns.Add(new DataGridViewCheckBoxColumn 
+            { 
+                Name = "WithAdmin", 
+                HeaderText = "With Admin Option",
+                AutoSizeMode = DataGridViewAutoSizeColumnMode.ColumnHeader
+            });
+
+            // Event for CheckBox change inside DGV
+            dgvAssignedRoles.CurrentCellDirtyStateChanged += (s, e) =>
+            {
+                if (dgvAssignedRoles.IsCurrentCellDirty)
+                {
+                    dgvAssignedRoles.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                }
+            };
+
+            dgvAssignedRoles.CellValueChanged += (s, e) => 
+            {
+                if (e.ColumnIndex == 1) _isRolesDirty = true; 
+            };
+
+            panel.Controls.Add(dgvAssignedRoles, 2, 1);
+            tabRoles.Controls.Add(panel);
+
+            // Button Click Events
+            btnGrantRole.Click += BtnGrantRole_Click;
+            btnRevokeRole.Click += BtnRevokeRole_Click;
 
             System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupRolesTab completed");
         }
 
+        private void BtnGrantRole_Click(object? sender, EventArgs e)
+        {
+            if (lbAvailableRoles.SelectedItems.Count == 0) return;
+
+            var itemsToMove = lbAvailableRoles.SelectedItems.Cast<string>().ToList();
+            foreach (var item in itemsToMove)
+            {
+                lbAvailableRoles.Items.Remove(item);
+                dgvAssignedRoles.Rows.Add(item, false); // Thêm vào DGV với mặc định Admin = false
+            }
+            _isRolesDirty = true;
+            dgvAssignedRoles.Sort(dgvAssignedRoles.Columns["RoleName"], ListSortDirection.Ascending);
+        }
+
+        private void BtnRevokeRole_Click(object? sender, EventArgs e)
+        {
+            if (dgvAssignedRoles.SelectedRows.Count == 0) return;
+
+            var rowsToRemove = dgvAssignedRoles.SelectedRows.Cast<DataGridViewRow>().ToList();
+            foreach (var row in rowsToRemove)
+            {
+                var roleName = row.Cells["RoleName"].Value.ToString();
+                if (!string.IsNullOrEmpty(roleName))
+                {
+                    lbAvailableRoles.Items.Add(roleName);
+                }
+                dgvAssignedRoles.Rows.Remove(row);
+            }
+            _isRolesDirty = true;
+
+            // Xắp xếp lại lbAvailableRoles
+            var sortedAvailable = lbAvailableRoles.Items.Cast<string>().OrderBy(x => x).ToList();
+            lbAvailableRoles.Items.Clear();
+            lbAvailableRoles.Items.AddRange(sortedAvailable.ToArray());
+        }
+
         /// <summary>
-        /// Load roles data từ database và populate vào DualListBox
-        /// Flow: 
-        /// 1. Load TẤT CẢ roles từ database
-        /// 2. Load roles hiện tại của user
-        /// 3. Available = All roles - User roles
-        /// 4. Assigned = User roles
+        /// Load roles data từ database và populate vào Layout
         /// </summary>
         private async void LoadRolesForUserAsync()
         {
@@ -137,33 +244,34 @@ namespace oracle_winform.Forms
             {
                 System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Loading roles for user: {_viewModel.Username}");
 
-                // 1. Load TẤT CẢ roles trong database (pageSize = 1000 để lấy hết)
+                // 1. Load TẤT CẢ roles trong database
                 var (allRoles, _) = await _roleService.GetRolesAsync(search: null, page: 1, pageSize: 1000);
-                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Loaded {allRoles.Count} total roles from database");
 
                 // 2. Load roles hiện tại của user này
                 var (userRoles, _) = await _roleService.GetUserRolesAsync(_viewModel.Username, search: null, page: 1, pageSize: 1000);
-                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] User has {userRoles.Count} assigned roles");
 
-                // 3. Tạo HashSet của user roles để dễ so sánh
+                // 3. Tạo HashSet
                 var userRoleNames = userRoles.Select(ur => ur.RoleName).ToHashSet();
 
-                // 4. Available Roles = Tất cả roles - User roles (roles chưa có)
                 var availableRoleNames = allRoles
                     .Where(r => !userRoleNames.Contains(r.Name))
                     .Select(r => r.Name)
                     .OrderBy(name => name)
                     .ToList();
 
-                // 5. Assigned Roles = User roles (roles đã có)
                 var assignedRoleNames = userRoles
-                    .Select(ur => ur.RoleName)
-                    .OrderBy(name => name)
+                    .OrderBy(ur => ur.RoleName)
                     .ToList();
 
-                // 6. Set vào DualListBox
-                dualListBoxRoles.AvailableItems = new ObservableCollection<string>(availableRoleNames);
-                dualListBoxRoles.AssignedItems = new ObservableCollection<string>(assignedRoleNames);
+                // 4. Update UI
+                lbAvailableRoles.Items.Clear();
+                lbAvailableRoles.Items.AddRange(availableRoleNames.ToArray());
+
+                dgvAssignedRoles.Rows.Clear();
+                foreach (var role in assignedRoleNames)
+                {
+                    dgvAssignedRoles.Rows.Add(role.RoleName, role.HasAdminOption);
+                }
 
                 System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Available: {availableRoleNames.Count}, Assigned: {assignedRoleNames.Count}");
             }
@@ -462,11 +570,6 @@ namespace oracle_winform.Forms
 
         /// <summary>
         /// Save roles changes vào database
-        /// Flow:
-        /// 1. Load roles hiện tại từ DB (để so sánh)
-        /// 2. So sánh với roles trong DualListBox
-        /// 3. Grant roles mới (có trong Assigned nhưng không có trong DB)
-        /// 4. Revoke roles đã xóa (có trong DB nhưng không có trong Assigned)
         /// </summary>
         private async Task SaveRolesChangesAsync()
         {
@@ -478,22 +581,58 @@ namespace oracle_winform.Forms
                 var (currentRoles, _) = await _roleService.GetUserRolesAsync(_viewModel.Username, pageSize: 1000);
                 var currentRoleNames = currentRoles.Select(r => r.RoleName).ToHashSet();
 
-                // 2. Lấy roles từ DualListBox (roles user muốn có)
-                var desiredRoleNames = dualListBoxRoles.AssignedItems.ToHashSet();
+                // 2. Lấy roles từ DataGridView (roles user muốn có) kèm thèo tùy chọn Admin Option
+                var desiredRoles = new Dictionary<string, bool>();
+                foreach (DataGridViewRow row in dgvAssignedRoles.Rows)
+                {
+                    var roleName = row.Cells["RoleName"].Value?.ToString();
+                    if (!string.IsNullOrEmpty(roleName))
+                    {
+                        bool withAdmin = false;
+                        if (row.Cells["WithAdmin"].Value != null)
+                        {
+                            bool.TryParse(row.Cells["WithAdmin"].Value.ToString(), out withAdmin);
+                        }
+                        desiredRoles[roleName] = withAdmin;
+                    }
+                }
 
-                // 3. Tìm roles cần GRANT (có trong desired nhưng không có trong current)
-                var rolesToGrant = desiredRoleNames.Except(currentRoleNames).ToList();
+                var desiredRoleNames = desiredRoles.Keys.ToHashSet();
+
+                // 3. Tìm roles cần GRANT (có trong desired nhưng không có trong current hoặc cần update admin option)
+                // Lưu ý: Việc update admin_option trên role đã cấp đôi khi cần Grant lại với admin option.
+                // Để đơn giản, ta cứ cấp cho tất cả các role xuất hiện trong desired (Oracle cho phép cấp lại để update option).
+                // Tìm role hoàn toàn mới để so sánh số lượng
+                var rolesToGrantNames = desiredRoleNames.Except(currentRoleNames).ToList();
 
                 // 4. Tìm roles cần REVOKE (có trong current nhưng không có trong desired)
                 var rolesToRevoke = currentRoleNames.Except(desiredRoleNames).ToList();
 
-                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Changes detected - Grant: {rolesToGrant.Count}, Revoke: {rolesToRevoke.Count}");
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Changes detected - New Grant: {rolesToGrantNames.Count}, Revoke: {rolesToRevoke.Count}");
 
-                // 5. Grant roles mới (withAdmin = false)
-                foreach (var roleName in rolesToGrant)
+                // 5. Grant roles (cấp cả role mới lẫn role cũ vì có thể AdminOption đã bị thay đổi)
+                foreach (var role in desiredRoles)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Granting role: {roleName}");
-                    await _privilegeService.GrantRoleToUserAsync(_viewModel.Username, roleName, withAdmin: false);
+                    var roleName = role.Key;
+                    var withAdmin = role.Value;
+
+                    // Lấy trạng thái hiện tại dưới DB của Role này
+                    var currentRole = currentRoles.FirstOrDefault(r => r.RoleName == roleName);
+
+                    // Nếu là Role mới, hoặc Role cũ nhưng trạng thái Admin_Option thay đổi
+                    if (currentRole == null || currentRole.HasAdminOption != withAdmin)
+                    {
+                        // Nếu bỏ tick Admin Option của một Role đã có sẵn, Oracle KHÔNG THỂ chỉ "Revoke Admin Option"
+                        // Chúng ta phải: Revoke Entire Role -> Grant lại Role đó kèm without Admin Option
+                        if (currentRole != null && !withAdmin)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Revoking old role {roleName} to re-grant without Admin Option");
+                            await _privilegeService.RevokeRoleFromUserAsync(_viewModel.Username, roleName);
+                        }
+
+                        System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Granting role: {roleName} with Admin Option: {withAdmin}");
+                        await _privilegeService.GrantRoleToUserAsync(_viewModel.Username, roleName, withAdmin: withAdmin);
+                    }
                 }
 
                 // 6. Revoke roles đã xóa
@@ -503,9 +642,9 @@ namespace oracle_winform.Forms
                     await _privilegeService.RevokeRoleFromUserAsync(_viewModel.Username, roleName);
                 }
 
-                if (rolesToGrant.Count > 0 || rolesToRevoke.Count > 0)
+                if (rolesToGrantNames.Count > 0 || rolesToRevoke.Count > 0 || desiredRoleNames.Count > 0)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] ✅ Roles saved successfully: +{rolesToGrant.Count} granted, -{rolesToRevoke.Count} revoked");
+                    System.Diagnostics.Debug.WriteLine($"[UserDetailForm] ✅ Roles saved successfully: Updated {desiredRoles.Count} roles, -{rolesToRevoke.Count} revoked");
                 }
                 else
                 {

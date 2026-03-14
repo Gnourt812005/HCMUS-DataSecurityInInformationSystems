@@ -304,7 +304,8 @@ namespace oracle_winform.Services
 
                     roles.Add(new UserRole
                     {
-                        RoleName = reader.GetString(reader.GetOrdinal("granted_role"))
+                        RoleName = reader.GetString(reader.GetOrdinal("granted_role")),
+                        HasAdminOption = reader.GetString(reader.GetOrdinal("admin_option")) == "YES"
                     });
                 }
 
