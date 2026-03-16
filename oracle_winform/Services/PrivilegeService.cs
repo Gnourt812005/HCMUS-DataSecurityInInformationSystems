@@ -44,7 +44,7 @@ namespace oracle_winform.Services
             }
         }
 
-        public async Task GrantColumnPrivilegeAsync(string grantee, string tableName, string columnName, string privilege)
+        public async Task GrantColumnPrivilegeAsync(string grantee, string tableName, string columnName, string privilege, bool withGrant)
         {
             System.Diagnostics.Debug.WriteLine($"[PrivilegeService] GrantColumnPrivilegeAsync - Grantee: {grantee}, Table: {tableName}, Column: {columnName}");
             
@@ -62,7 +62,7 @@ namespace oracle_winform.Services
                 cmd.Parameters.Add("p_table", OracleDbType.Varchar2).Value = tableName;
                 cmd.Parameters.Add("p_column", OracleDbType.Varchar2).Value = columnName;
                 cmd.Parameters.Add("p_priv", OracleDbType.Varchar2).Value = privilege;
-
+                cmd.Parameters.Add("p_with_grant", OracleDbType.Int32).Value = withGrant ? 1 : 0;
                 await cmd.ExecuteNonQueryAsync();
                 
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? Column privilege granted");

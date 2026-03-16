@@ -91,7 +91,8 @@ AS
         p_grantee IN VARCHAR2,
         p_table IN VARCHAR2,
         p_column IN VARCHAR2,
-        p_priv IN VARCHAR2
+        p_priv IN VARCHAR2,
+        p_with_grant IN NUMBER
     );
     
     PROCEDURE sp_RevokeObjectPriv(
@@ -658,19 +659,27 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
      * @param p_table - Table name
      * @param p_column - A string of columns name
      * @param p_priv - Privilege (UPDATE, INSERT, REFERENCES)
+     * @param p_with_grant - 1 = WITH GRANT OPTION, 0 = without
      */
     PROCEDURE sp_GrantColumnPriv(
         p_grantee IN VARCHAR2,
         p_table IN VARCHAR2,
         p_column IN VARCHAR2,
-        p_priv IN VARCHAR2
+        p_priv IN VARCHAR2,
+        p_with_grant IN NUMBER
     ) AS
+        v_sql VARCHAR2(1000); 
     BEGIN
-        EXECUTE IMMEDIATE 'GRANT ' || p_priv ||
-                          ' (' || p_column || ') ' ||
-                          ' ON ' || DBMS_ASSERT.SQL_OBJECT_NAME(p_table) || 
-                          ' TO ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
+        v_sql := 'GRANT ' || p_priv || ' (' || p_column || ') ON ' || 
+             DBMS_ASSERT.SQL_OBJECT_NAME(p_table) || 
+             ' TO ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
+
+        IF p_with_grant = 1 THEN
+            v_sql := v_sql || ' WITH GRANT OPTION';
+        END IF;
         
+        EXECUTE IMMEDIATE v_sql;
+
     EXCEPTION
         WHEN OTHERS THEN
             RAISE_APPLICATION_ERROR(-20001, 'Failed to grant column privilege: ' || SQLERRM);
