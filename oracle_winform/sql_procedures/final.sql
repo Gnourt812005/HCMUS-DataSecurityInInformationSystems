@@ -929,6 +929,10 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             SELECT privilege, owner, table_name, grantable
             FROM dba_tab_privs
             WHERE grantee = UPPER(v_valid_grantee)
+            UNION ALL
+            SELECT privilege || ' (' || column_name || ')', owner, table_name, grantable
+            FROM dba_col_privs
+            WHERE grantee = UPPER(v_valid_grantee)
             ORDER BY owner, table_name, privilege;
 
     EXCEPTION

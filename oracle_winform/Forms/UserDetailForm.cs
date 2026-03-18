@@ -321,6 +321,18 @@ namespace oracle_winform.Forms
                     privilegePanel.UpdateColumns(_viewModel.CurrentColumns.ToList());
             };
 
+            // Listen to current privileges changes
+            _viewModel.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(_viewModel.DisplayObjectCurrentPrivilege))
+                {
+                    if (privilegePanel.InvokeRequired)
+                        privilegePanel.Invoke(() => privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege));
+                    else
+                        privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                }
+            };
+
             // Load initial data
             _ = _viewModel.LoadPrivilegesData();
 
@@ -367,11 +379,6 @@ namespace oracle_winform.Forms
         {
             System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Object selected: {obj.Name}");
             _viewModel.SelectedDatabaseObject = obj;
-
-            if (privilegePanel.InvokeRequired)
-                privilegePanel.Invoke(() => privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege));
-            else
-                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
         }
 
         private async Task OnGrantPrivilegesAsync()
@@ -404,7 +411,7 @@ namespace oracle_winform.Forms
                 {
                     // Reload from DB after grant
                     _viewModel.SelectedDatabaseObject = privilegePanel.SelectedObject;
-                    privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                    await _viewModel.LoadCurrentObjectPrivilegesAsync(privilegePanel.SelectedObject);
                 }
 
                 await _viewModel.LoadPrivilegesData();
@@ -437,8 +444,16 @@ namespace oracle_winform.Forms
                     return;
                 }
 
+                var hasColumnPrivileges = checkedPrivileges.Any(p => p.SupportsColumnLevel && p.GrantedColumns != null && p.GrantedColumns.Count > 0);
+                string warningMessage = $"Are you sure you want to revoke {checkedPrivileges.Count} privilege(s)?";
+
+                if (hasColumnPrivileges)
+                {
+                    warningMessage += "\n\nWARNING: Revoking a privilege that has specific columns selected will revoke that privilege from the ENTIRE table and ALL its columns. Oracle does not support revoking privileges on specific columns.";
+                }
+
                 var result = MessageBox.Show(
-                    $"Are you sure you want to revoke {checkedPrivileges.Count} privilege(s)?",
+                    warningMessage,
                     "Confirm Revoke",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning);
@@ -453,7 +468,7 @@ namespace oracle_winform.Forms
                     if (privilegePanel.SelectedObject != null)
                     {
                         _viewModel.SelectedDatabaseObject = privilegePanel.SelectedObject;
-                        privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                        await _viewModel.LoadCurrentObjectPrivilegesAsync(privilegePanel.SelectedObject);
                     }
 
                     await _viewModel.LoadPrivilegesData();
