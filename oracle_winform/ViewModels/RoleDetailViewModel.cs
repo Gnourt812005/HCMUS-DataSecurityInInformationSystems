@@ -348,8 +348,8 @@ namespace oracle_winform.ViewModels
                                 Role.Name,
                                 objectName,
                                 columnsPart,
-                                privilege.Name/*,
-                                withGrant*/);
+                                privilege.Name,
+                                withGrant);
                         grantCount++;
                     }
                 }

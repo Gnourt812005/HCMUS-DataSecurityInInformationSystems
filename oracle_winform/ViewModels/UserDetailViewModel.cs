@@ -356,7 +356,7 @@ namespace oracle_winform.ViewModels
                     {
                         string columnsPart = string.Join(", ", columns);
                         await _privilegeService.GrantColumnPrivilegeAsync(
-                            User.Username, objectName, columnsPart, privilege.Name);
+                            User.Username, objectName, columnsPart, privilege.Name, withGrant);
                         grantCount++;
                     }
                 }
