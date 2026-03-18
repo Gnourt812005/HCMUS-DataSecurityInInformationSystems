@@ -499,9 +499,12 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                 (SELECT COUNT(*)
                  FROM dba_sys_privs
                  WHERE grantee = r.role) AS sys_priv_count,
-                (SELECT COUNT(*)
+                ((SELECT COUNT(*)
                  FROM dba_tab_privs
-                 WHERE grantee = r.role) AS obj_priv_count
+                 WHERE grantee = r.role)) +
+                 (SELECT COUNT(*)
+                 FROM dba_col_privs
+                 WHERE grantee = r.role)) AS obj_priv_count
             FROM dba_roles r
             JOIN sys.user$ u ON r.role = u.name
             WHERE r.role = p_role_name
@@ -519,10 +522,24 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             SELECT 
                 owner,
                 table_name,
+                'All columns' AS column_name,
                 privilege,
                 grantable
             FROM dba_tab_privs
             WHERE grantee = p_role_name
+
+            UNION ALL
+
+            -- Get permissions on specific columns
+            SELECT 
+                owner, 
+                table_name, 
+                column_name, 
+                privilege, 
+                grantable
+            FROM dba_col_privs
+            WHERE grantee = p_role_name
+
             ORDER BY owner, table_name, privilege;
             
     EXCEPTION
