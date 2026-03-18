@@ -501,7 +501,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                  WHERE grantee = r.role) AS sys_priv_count,
                 ((SELECT COUNT(*)
                  FROM dba_tab_privs
-                 WHERE grantee = r.role)) +
+                 WHERE grantee = r.role) +
                  (SELECT COUNT(*)
                  FROM dba_col_privs
                  WHERE grantee = r.role)) AS obj_priv_count
