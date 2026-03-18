@@ -411,7 +411,7 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        private async Task LoadCurrentObjectPrivilegesAsync(DatabaseObject dbObject)
+        public async Task LoadCurrentObjectPrivilegesAsync(DatabaseObject dbObject)
         {
             if (User == null) return;
 
@@ -480,10 +480,10 @@ namespace oracle_winform.ViewModels
             {
                 DatabaseObjectType.Table or DatabaseObjectType.View or DatabaseObjectType.MaterializedView => new()
                 {
-                    new() { Name = "SELECT", SupportsColumnLevel = true },
+                    new() { Name = "SELECT" }, // Không hỗ trợ cấp quyền trên cột
                     new() { Name = "INSERT", SupportsColumnLevel = true },
                     new() { Name = "UPDATE", SupportsColumnLevel = true },
-                    new() { Name = "DELETE" },
+                    new() { Name = "DELETE" }, // Không hỗ trợ cấp quyền trên cột
                     new() { Name = "ALTER" },
                     new() { Name = "INDEX" },
                     new() { Name = "REFERENCES", SupportsColumnLevel = true }
