@@ -729,6 +729,11 @@ namespace oracle_winform.ViewModels
                 foreach (var priv in currentPrivileges)
                 {
                     string privDisplay = priv.Privilege;
+                    
+                    privDisplay += string.IsNullOrEmpty(priv.ColumnName)
+                        ? ""
+                        : $" ({priv.ColumnName})";
+
                     if (priv.Grantable == "YES")
                     {
                         privDisplay += " (WITH GRANT OPTION)";

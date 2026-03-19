@@ -531,16 +531,19 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             UNION ALL
 
             -- Get permissions on specific columns
-            SELECT 
-                owner, 
-                table_name, 
-                column_name, 
-                privilege, 
+            SELECT
+                owner,
+                table_name,
+                LISTAGG(column_name, ', ') WITHIN GROUP (ORDER BY column_name) AS column_name,
+                privilege,
                 grantable
             FROM dba_col_privs
             WHERE grantee = p_role_name
-
-            ORDER BY owner, table_name, privilege;
+            GROUP BY
+                owner,
+                table_name,
+                privilege,
+                grantable;
             
     EXCEPTION
         WHEN OTHERS THEN
