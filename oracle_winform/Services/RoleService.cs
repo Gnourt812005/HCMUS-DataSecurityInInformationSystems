@@ -155,6 +155,7 @@ namespace oracle_winform.Services
                     {
                         Owner = objPrivsReader.GetString(objPrivsReader.GetOrdinal("owner")),
                         TableName = objPrivsReader.GetString(objPrivsReader.GetOrdinal("table_name")),
+                        ColumnName = objPrivsReader.GetString(objPrivsReader.GetOrdinal("column_name")),
                         Privilege = objPrivsReader.GetString(objPrivsReader.GetOrdinal("privilege")),
                         Grantable = objPrivsReader.GetString(objPrivsReader.GetOrdinal("grantable"))
                     });
