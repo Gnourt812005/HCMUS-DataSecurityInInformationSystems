@@ -1,5 +1,6 @@
 using Oracle.ManagedDataAccess.Client;
 using Oracle.ManagedDataAccess.Types;
+using oracle_winform.Types;
 using System.Data;
 
 namespace oracle_winform.Services
@@ -261,9 +262,9 @@ namespace oracle_winform.Services
             }
         }
 
-        public async Task<List<string>> GetAllSystemPrivilegesAsync()
+        public async Task<(List<string> Privileges, PaginationInfo Pagination)> GetAllSystemPrivilegesAsync(int page = 1, int pageSize = 50)
         {
-            System.Diagnostics.Debug.WriteLine("[PrivilegeService] GetAllSystemPrivilegesAsync");
+            System.Diagnostics.Debug.WriteLine($"[PrivilegeService] GetAllSystemPrivilegesAsync - Page: {page}, Size: {pageSize}");
 
             var connection = _oracleService.GetConnection();
 
@@ -271,11 +272,15 @@ namespace oracle_winform.Services
                 throw new InvalidOperationException("Database connection is not open");
 
             var privileges = new List<string>();
+            var pagination = new PaginationInfo { CurrentPage = page, PageSize = pageSize };
 
             try
             {
                 using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetAllSysPrivs", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_page", OracleDbType.Int32).Value = page;
+                cmd.Parameters.Add("p_size", OracleDbType.Int32).Value = pageSize;
 
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
                 cursorParam.Direction = ParameterDirection.Output;
@@ -284,13 +289,20 @@ namespace oracle_winform.Services
 
                 using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
 
+                int totalCount = 0;
                 while (await reader.ReadAsync())
                 {
-                    privileges.Add(reader.GetString(0));
+                    privileges.Add(reader.GetString(reader.GetOrdinal("name")));
+                    if (totalCount == 0 && !reader.IsDBNull(reader.GetOrdinal("total_count")))
+                    {
+                        totalCount = reader.GetInt32(reader.GetOrdinal("total_count"));
+                    }
                 }
 
-                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Found {privileges.Count} total system privileges");
-                return privileges;
+                pagination.TotalItems = totalCount;
+
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Found {privileges.Count} system privileges on page {page}");
+                return (privileges, pagination);
             }
             catch (OracleException ex)
             {

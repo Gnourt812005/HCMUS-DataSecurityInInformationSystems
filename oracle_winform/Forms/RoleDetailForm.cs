@@ -22,6 +22,8 @@ namespace oracle_winform.Forms
         private EventHandler? _dualListBoxChangedHandler;
         private EventHandler? _grantSystemPrivHandler;
         private EventHandler? _revokeSystemPrivHandler;
+        private EventHandler? _nextSystemPrivilegesPageHandler;
+        private EventHandler? _previousSystemPrivilegesPageHandler;
 
         public RoleDetailForm(RoleDetailViewModel viewModel, IServiceProvider serviceProvider, Role role)
         {
@@ -153,6 +155,8 @@ namespace oracle_winform.Forms
             _objectSelectedHandler = OnPrivilegePanelObjectSelected;
             _grantSystemPrivHandler = async (s, e) => await OnGrantSystemPrivilegesAsync();
             _revokeSystemPrivHandler = async (s, e) => await OnRevokeSystemPrivilegesAsync();
+            _nextSystemPrivilegesPageHandler = async (s, e) => await OnSystemPrivilegesNextPageAsync();
+            _previousSystemPrivilegesPageHandler = async (s, e) => await OnSystemPrivilegesPreviousPageAsync();
 
             // Subscribe
             privilegePanel.GrantRequested += _grantRequestedHandler;
@@ -166,6 +170,8 @@ namespace oracle_winform.Forms
 
             systemPrivilegePanel.GrantRequested += _grantSystemPrivHandler;
             systemPrivilegePanel.RevokeRequested += _revokeSystemPrivHandler;
+            systemPrivilegePanel.NextPageRequested += _nextSystemPrivilegesPageHandler;
+            systemPrivilegePanel.PreviousPageRequested += _previousSystemPrivilegesPageHandler;
         }
 
         private async Task OnPrivilegePanelSearchAsync()
@@ -261,6 +267,7 @@ namespace oracle_winform.Forms
             {
                 systemPrivilegePanel.SystemPrivileges = _viewModel.SystemPrivileges;
             }
+            systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SystemPrivilegesCurrentPage, _viewModel.SystemPrivilegesTotalPages);
 
             if (_viewModel.DatabaseObjects.Count > 0)
             {
@@ -278,6 +285,18 @@ namespace oracle_winform.Forms
             {
                 systemPrivilegePanel.ClearCurrentGrantedSystemPrivileges();
             }
+        }
+
+        private async Task OnSystemPrivilegesNextPageAsync()
+        {
+            await _viewModel.NextSystemPrivilegesPageAsync();
+            systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SystemPrivilegesCurrentPage, _viewModel.SystemPrivilegesTotalPages);
+        }
+
+        private async Task OnSystemPrivilegesPreviousPageAsync()
+        {
+            await _viewModel.PreviousSystemPrivilegesPageAsync();
+            systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SystemPrivilegesCurrentPage, _viewModel.SystemPrivilegesTotalPages);
         }
 
         private void UpdateGeneralTabInfo()
@@ -640,6 +659,12 @@ namespace oracle_winform.Forms
 
             if (_revokeSystemPrivHandler != null)
                 systemPrivilegePanel.RevokeRequested -= _revokeSystemPrivHandler;
+
+            if (_nextSystemPrivilegesPageHandler != null)
+                systemPrivilegePanel.NextPageRequested -= _nextSystemPrivilegesPageHandler;
+
+            if (_previousSystemPrivilegesPageHandler != null)
+                systemPrivilegePanel.PreviousPageRequested -= _previousSystemPrivilegesPageHandler;
 
             if (_viewModel != null)
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
