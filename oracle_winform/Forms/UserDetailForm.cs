@@ -499,6 +499,8 @@ namespace oracle_winform.Forms
 
             systemPrivilegePanel.GrantRequested += async (s, e) => await OnGrantSystemPrivilegesAsync();
             systemPrivilegePanel.RevokeRequested += async (s, e) => await OnRevokeSystemPrivilegesAsync();
+            systemPrivilegePanel.NextPageRequested += async (s, e) => await OnSystemPrivilegeNextPageAsync();
+            systemPrivilegePanel.PreviousPageRequested += async (s, e) => await OnSystemPrivilegePreviousPageAsync();
 
             tabSystemPrivileges.Controls.Add(systemPrivilegePanel);
 
@@ -512,6 +514,19 @@ namespace oracle_winform.Forms
         {
             await _viewModel.LoadSystemPrivilegesAsync();
             systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+            systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SysPrivCurrentPage, _viewModel.SysPrivTotalPages);
+        }
+
+        private async Task OnSystemPrivilegeNextPageAsync()
+        {
+            await _viewModel.NextSystemPrivilegesPageAsync();
+            systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SysPrivCurrentPage, _viewModel.SysPrivTotalPages);
+        }
+
+        private async Task OnSystemPrivilegePreviousPageAsync()
+        {
+            await _viewModel.PreviousSystemPrivilegesPageAsync();
+            systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SysPrivCurrentPage, _viewModel.SysPrivTotalPages);
         }
 
         private async Task OnGrantSystemPrivilegesAsync()
@@ -534,6 +549,7 @@ namespace oracle_winform.Forms
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SysPrivCurrentPage, _viewModel.SysPrivTotalPages);
                 systemPrivilegePanel.ClearSelections();
             }
             catch (Exception ex)
@@ -570,6 +586,7 @@ namespace oracle_winform.Forms
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SysPrivCurrentPage, _viewModel.SysPrivTotalPages);
                 systemPrivilegePanel.ClearSelections();
             }
             catch (Exception ex)

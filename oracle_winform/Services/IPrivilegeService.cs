@@ -10,6 +10,6 @@ namespace oracle_winform.Services
         Task GrantSystemPrivilegeAsync(string username, string privilegeName, bool withAdmin);
         Task RevokeSystemPrivilegeAsync(string username, string privilegeName);
         Task<List<Models.SystemPrivilege>> GetUserSystemPrivilegesAsync(string username);
-        Task<List<string>> GetAllSystemPrivilegesAsync();
+        Task<(List<string> Privileges, Types.PaginationInfo Pagination)> GetAllSystemPrivilegesAsync(int page = 1, int pageSize = 50);
     }
 }

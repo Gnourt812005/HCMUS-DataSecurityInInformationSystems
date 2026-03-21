@@ -37,6 +37,9 @@ namespace oracle_winform.Components
             pnlCurrentPrivileges = new Panel();
             lblCurrentPrivilegesTitle = new Label();
             lblCurrentSysPrivilegesValue = new Label();
+            btnPrevPage = new Button();
+            btnNextPage = new Button();
+            lblPageInfo = new Label();
             pnlCurrentPrivileges.SuspendLayout();
             SuspendLayout();
             // 
@@ -56,7 +59,7 @@ namespace oracle_winform.Components
             chkSystemPrivileges.FormattingEnabled = true;
             chkSystemPrivileges.Location = new Point(10, 40);
             chkSystemPrivileges.Name = "chkSystemPrivileges";
-            chkSystemPrivileges.Size = new Size(248, 292);
+            chkSystemPrivileges.Size = new Size(248, 258);
             chkSystemPrivileges.TabIndex = 1;
             chkSystemPrivileges.ItemCheck += ChkSystemPrivileges_ItemCheck;
             // 
@@ -109,7 +112,7 @@ namespace oracle_winform.Components
             chkAdminOptionPrivileges.Items.AddRange(new object[] { "chkAdminOptions" });
             chkAdminOptionPrivileges.Location = new Point(264, 58);
             chkAdminOptionPrivileges.Name = "chkAdminOptionPrivileges";
-            chkAdminOptionPrivileges.Size = new Size(226, 274);
+            chkAdminOptionPrivileges.Size = new Size(226, 240);
             chkAdminOptionPrivileges.TabIndex = 7;
             chkAdminOptionPrivileges.Visible = false;
             // 
@@ -122,7 +125,7 @@ namespace oracle_winform.Components
             pnlCurrentPrivileges.Location = new Point(496, 40);
             pnlCurrentPrivileges.Name = "pnlCurrentPrivileges";
             pnlCurrentPrivileges.Padding = new Padding(10);
-            pnlCurrentPrivileges.Size = new Size(241, 292);
+            pnlCurrentPrivileges.Size = new Size(241, 258);
             pnlCurrentPrivileges.TabIndex = 8;
             // 
             // lblCurrentPrivilegesTitle
@@ -141,14 +144,46 @@ namespace oracle_winform.Components
             lblCurrentSysPrivilegesValue.ForeColor = Color.FromArgb(133, 100, 4);
             lblCurrentSysPrivilegesValue.Location = new Point(-1, 26);
             lblCurrentSysPrivilegesValue.Name = "lblCurrentSysPrivilegesValue";
-            lblCurrentSysPrivilegesValue.Size = new Size(241, 254);
+            lblCurrentSysPrivilegesValue.Size = new Size(241, 220);
             lblCurrentSysPrivilegesValue.TabIndex = 1;
             lblCurrentSysPrivilegesValue.Text = "No object selected";
+            // 
+            // btnPrevPage
+            // 
+            btnPrevPage.Location = new Point(10, 305);
+            btnPrevPage.Name = "btnPrevPage";
+            btnPrevPage.Size = new Size(55, 25);
+            btnPrevPage.TabIndex = 9;
+            btnPrevPage.Text = "<";
+            btnPrevPage.UseVisualStyleBackColor = true;
+            btnPrevPage.Click += BtnPrevPage_Click;
+            // 
+            // lblPageInfo
+            // 
+            lblPageInfo.Location = new Point(70, 309);
+            lblPageInfo.Name = "lblPageInfo";
+            lblPageInfo.Size = new Size(130, 15);
+            lblPageInfo.TabIndex = 10;
+            lblPageInfo.Text = "Page 1 / 1";
+            lblPageInfo.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // btnNextPage
+            // 
+            btnNextPage.Location = new Point(205, 305);
+            btnNextPage.Name = "btnNextPage";
+            btnNextPage.Size = new Size(55, 25);
+            btnNextPage.TabIndex = 11;
+            btnNextPage.Text = ">";
+            btnNextPage.UseVisualStyleBackColor = true;
+            btnNextPage.Click += BtnNextPage_Click;
             // 
             // SystemPrivilegePanel
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
+            Controls.Add(btnNextPage);
+            Controls.Add(lblPageInfo);
+            Controls.Add(btnPrevPage);
             Controls.Add(pnlCurrentPrivileges);
             Controls.Add(chkAdminOptionPrivileges);
             Controls.Add(chkWithAdminOption);
@@ -174,5 +209,8 @@ namespace oracle_winform.Components
         private Panel pnlCurrentPrivileges;
         private Label lblCurrentPrivilegesTitle;
         private Label lblCurrentSysPrivilegesValue;
+        private Button btnPrevPage;
+        private Button btnNextPage;
+        private Label lblPageInfo;
     }
 }
