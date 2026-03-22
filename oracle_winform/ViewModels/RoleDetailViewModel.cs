@@ -700,7 +700,7 @@ namespace oracle_winform.ViewModels
             {
                 DatabaseObjectType.Table or DatabaseObjectType.View or DatabaseObjectType.MaterializedView => new()
                 {
-                    new() { Name = "SELECT", SupportsColumnLevel = true },
+                    new() { Name = "SELECT" },
                     new() { Name = "INSERT", SupportsColumnLevel = true },
                     new() { Name = "UPDATE", SupportsColumnLevel = true },
                     new() { Name = "DELETE" },
