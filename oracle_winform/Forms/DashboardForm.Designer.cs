@@ -5,6 +5,9 @@
         private System.ComponentModel.IContainer components = null;
         private Panel pnlHeader;
         private Label lblTitle;
+        private Label lblUser;
+        private Label lblRole;
+        private Button btnLogout;
         private FlowLayoutPanel pnlDashboard;
         private Panel cardBenhNhan;
         private Label lblBenhNhanIcon;
@@ -40,6 +43,9 @@
         {
             pnlHeader = new Panel();
             lblTitle = new Label();
+            lblUser = new Label();
+            lblRole = new Label();
+            btnLogout = new Button();
             pnlDashboard = new FlowLayoutPanel();
             cardBenhNhan = new Panel();
             lblBenhNhanDesc = new Label();
@@ -74,10 +80,13 @@
             // 
             pnlHeader.BackColor = Color.FromArgb(0, 102, 204);
             pnlHeader.Controls.Add(lblTitle);
+            pnlHeader.Controls.Add(lblUser);
+            pnlHeader.Controls.Add(lblRole);
+            pnlHeader.Controls.Add(btnLogout);
             pnlHeader.Dock = DockStyle.Top;
             pnlHeader.Location = new Point(0, 0);
             pnlHeader.Name = "pnlHeader";
-            pnlHeader.Size = new Size(980, 80);
+            pnlHeader.Size = new Size(980, 90);
             pnlHeader.TabIndex = 0;
             // 
             // lblTitle
@@ -85,11 +94,50 @@
             lblTitle.AutoSize = true;
             lblTitle.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
             lblTitle.ForeColor = Color.White;
-            lblTitle.Location = new Point(20, 20);
+            lblTitle.Location = new Point(20, 25);
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new Size(374, 37);
             lblTitle.TabIndex = 0;
             lblTitle.Text = "Hospital Management Demo";
+            // 
+            // lblUser
+            // 
+            lblUser.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lblUser.AutoSize = true;
+            lblUser.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            lblUser.ForeColor = Color.White;
+            lblUser.Location = new Point(630, 20);
+            lblUser.Name = "lblUser";
+            lblUser.Size = new Size(78, 19);
+            lblUser.TabIndex = 1;
+            lblUser.Text = "User: N/A";
+            // 
+            // lblRole
+            // 
+            lblRole.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lblRole.AutoSize = true;
+            lblRole.Font = new Font("Segoe UI", 10F);
+            lblRole.ForeColor = Color.White;
+            lblRole.Location = new Point(630, 44);
+            lblRole.Name = "lblRole";
+            lblRole.Size = new Size(72, 19);
+            lblRole.TabIndex = 2;
+            lblRole.Text = "Role: N/A";
+            // 
+            // btnLogout
+            // 
+            btnLogout.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnLogout.BackColor = Color.FromArgb(220, 53, 69);
+            btnLogout.FlatStyle = FlatStyle.Flat;
+            btnLogout.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnLogout.ForeColor = Color.White;
+            btnLogout.Location = new Point(868, 27);
+            btnLogout.Name = "btnLogout";
+            btnLogout.Size = new Size(92, 35);
+            btnLogout.TabIndex = 3;
+            btnLogout.Text = "Logout";
+            btnLogout.UseVisualStyleBackColor = false;
+            btnLogout.Click += BtnLogout_Click;
             // 
             // pnlDashboard
             // 
@@ -102,10 +150,10 @@
             pnlDashboard.Controls.Add(cardThongTinBenhNhan);
             pnlDashboard.Dock = DockStyle.Fill;
             pnlDashboard.FlowDirection = FlowDirection.LeftToRight;
-            pnlDashboard.Location = new Point(0, 80);
+            pnlDashboard.Location = new Point(0, 90);
             pnlDashboard.Name = "pnlDashboard";
             pnlDashboard.Padding = new Padding(40);
-            pnlDashboard.Size = new Size(980, 560);
+            pnlDashboard.Size = new Size(980, 550);
             pnlDashboard.TabIndex = 1;
             pnlDashboard.WrapContents = true;
             // 

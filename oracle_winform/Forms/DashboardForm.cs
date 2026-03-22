@@ -7,9 +7,18 @@ namespace oracle_winform.Forms
 {
     public partial class DashboardForm : Form
     {
-        public DashboardForm()
+        private readonly string _currentUser;
+        private readonly string _roleName;
+
+        public DashboardForm(string currentUser, string roleName)
         {
+            _currentUser = currentUser;
+            _roleName = roleName;
+
             InitializeComponent();
+
+            lblUser.Text = $"User: {_currentUser}";
+            lblRole.Text = $"Role: {_roleName}";
         }
 
         private void Card_MouseEnter(object? sender, EventArgs e)
@@ -55,6 +64,20 @@ namespace oracle_winform.Forms
         {
             using var form = new PersonalInfoView(PersonalProfileType.Patient);
             form.ShowDialog(this);
+        }
+
+        private void BtnLogout_Click(object? sender, EventArgs e)
+        {
+            var result = MessageBox.Show(
+                "Are you sure you want to logout?",
+                "Confirm Logout",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (result == DialogResult.Yes)
+            {
+                Close();
+            }
         }
     }
 }

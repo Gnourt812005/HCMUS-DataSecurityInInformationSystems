@@ -18,11 +18,6 @@ namespace oracle_winform
         {
             ApplicationConfiguration.Initialize();
 
-            // TEMP: Open Dashboard UI directly for Project 2 phase-1 (mock flow)
-            Application.Run(new DashboardForm());
-            return;
-
-            /*
             // Load database configuration from .env
             try
             {
@@ -43,51 +38,35 @@ namespace oracle_winform
             ConfigureServices(services);
             ServiceProvider = services.BuildServiceProvider();
 
-            // Application loop - keep running until user closes login form
-            while (true)
+            // 1) Login
+            var loginForm = ServiceProvider.GetRequiredService<LoginForm>();
+            if (loginForm.ShowDialog() != DialogResult.OK)
             {
-                // Show LoginForm
-                var loginForm = ServiceProvider.GetRequiredService<LoginForm>();
-                
-                if (loginForm.ShowDialog() == DialogResult.OK)
-                {
-                    // Login successful
-                    var currentUser = loginForm.Username;
-                    var isSysDba = loginForm.IsSysDba;
-
-                    // If normal user, show role selection dialog
-                    if (!isSysDba)
-                    {
-                        var roleService = ServiceProvider.GetRequiredService<IRoleService>();
-                        var roleSelectionViewModel = new RoleSelectionViewModel(roleService, currentUser);
-                        var roleSelectionDialog = new RoleSelectionDialog(roleSelectionViewModel);
-
-                        var roleResult = roleSelectionDialog.ShowDialog();
-                        
-                        // Allow user to skip role selection (Cancel) and use direct privileges
-                        if (roleResult == DialogResult.Abort) // User explicitly cancelled login
-                        {
-                            continue; // Go back to login
-                        }
-                    }
-
-                    // Show HomeForm
-                    var homeForm = new HomeForm(ServiceProvider, currentUser);
-                    
-                    Application.Run(homeForm);
-                    
-                    if (homeForm.DialogResult != DialogResult.OK)
-                    {
-                        break; // Exit application
-                    }
-                }
-                else
-                {
-                    // User cancelled login or closed the form - exit app
-                    break;
-                }
+                return;
             }
-            */
+
+            var currentUser = loginForm.Username;
+            var isSysDba = loginForm.IsSysDba;
+            string roleName = isSysDba ? "SYSDBA" : "N/A";
+
+            // 2) Role selection (for non SYSDBA)
+            if (!isSysDba)
+            {
+                var roleService = ServiceProvider.GetRequiredService<IRoleService>();
+                var roleSelectionViewModel = new RoleSelectionViewModel(roleService, currentUser);
+                var roleSelectionDialog = new RoleSelectionDialog(roleSelectionViewModel);
+
+                var roleResult = roleSelectionDialog.ShowDialog();
+                if (roleResult == DialogResult.Abort)
+                {
+                    return;
+                }
+
+                roleName = roleSelectionDialog.SelectedRole?.RoleName ?? "Direct Privileges";
+            }
+
+            // 3) Dashboard
+            Application.Run(new DashboardForm(currentUser, roleName));
         }
 
         private static void ConfigureServices(IServiceCollection services)
@@ -108,10 +87,7 @@ namespace oracle_winform
 
             // Register Forms
             services.AddTransient<LoginForm>();
-            //services.AddTransient<RolesForm>();
-            //services.AddTransient<RoleDetailForm>();
             services.AddTransient<UsersForm>();
-            //services.AddTransient<UserDetailForm>();
         }
     }
 }
