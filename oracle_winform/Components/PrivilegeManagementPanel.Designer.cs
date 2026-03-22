@@ -33,10 +33,9 @@ namespace oracle_winform.Components
             lblCurrentPrivilegesValue = new Label();
             btnRevoke = new Button();
             btnGrant = new Button();
+            chkGrantOptionPrivileges = new CheckedListBox();
             chkWithGrantOption = new CheckBox();
-            chkColumns = new CheckedListBox();
-            lblColumns = new Label();
-            chkPrivileges = new CheckedListBox();
+            flpPrivileges = new FlowLayoutPanel();
             lblPrivileges = new Label();
             pnlLeft.SuspendLayout();
             pnlRight.SuspendLayout();
@@ -57,7 +56,7 @@ namespace oracle_winform.Components
             pnlLeft.Controls.Add(lblObjects);
             pnlLeft.Location = new Point(0, 0);
             pnlLeft.Name = "pnlLeft";
-            pnlLeft.Padding = new Padding(10);
+            pnlLeft.Padding = new Padding(10, 10, 10, 10);
             pnlLeft.Size = new Size(300, 550);
             pnlLeft.TabIndex = 0;
             // 
@@ -154,14 +153,13 @@ namespace oracle_winform.Components
             pnlRight.Controls.Add(pnlCurrentPrivileges);
             pnlRight.Controls.Add(btnRevoke);
             pnlRight.Controls.Add(btnGrant);
+            pnlRight.Controls.Add(chkGrantOptionPrivileges);
             pnlRight.Controls.Add(chkWithGrantOption);
-            pnlRight.Controls.Add(chkColumns);
-            pnlRight.Controls.Add(lblColumns);
-            pnlRight.Controls.Add(chkPrivileges);
+            pnlRight.Controls.Add(flpPrivileges);
             pnlRight.Controls.Add(lblPrivileges);
             pnlRight.Location = new Point(310, 0);
             pnlRight.Name = "pnlRight";
-            pnlRight.Padding = new Padding(10);
+            pnlRight.Padding = new Padding(10, 10, 10, 10);
             pnlRight.Size = new Size(540, 550);
             pnlRight.TabIndex = 1;
             // 
@@ -171,10 +169,10 @@ namespace oracle_winform.Components
             pnlCurrentPrivileges.BorderStyle = BorderStyle.FixedSingle;
             pnlCurrentPrivileges.Controls.Add(lblCurrentPrivilegesTitle);
             pnlCurrentPrivileges.Controls.Add(lblCurrentPrivilegesValue);
-            pnlCurrentPrivileges.Location = new Point(10, 289);
+            pnlCurrentPrivileges.Location = new Point(10, 343);
             pnlCurrentPrivileges.Name = "pnlCurrentPrivileges";
-            pnlCurrentPrivileges.Padding = new Padding(10);
-            pnlCurrentPrivileges.Size = new Size(520, 180);
+            pnlCurrentPrivileges.Padding = new Padding(10, 10, 10, 10);
+            pnlCurrentPrivileges.Size = new Size(520, 126);
             pnlCurrentPrivileges.TabIndex = 4;
             // 
             // lblCurrentPrivilegesTitle
@@ -183,7 +181,7 @@ namespace oracle_winform.Components
             lblCurrentPrivilegesTitle.ForeColor = Color.FromArgb(133, 100, 4);
             lblCurrentPrivilegesTitle.Location = new Point(5, 5);
             lblCurrentPrivilegesTitle.Name = "lblCurrentPrivilegesTitle";
-            lblCurrentPrivilegesTitle.Size = new Size(500, 25);
+            lblCurrentPrivilegesTitle.Size = new Size(500, 18);
             lblCurrentPrivilegesTitle.TabIndex = 0;
             lblCurrentPrivilegesTitle.Text = "📋 Current Granted Privileges for Selected Object:";
             // 
@@ -191,9 +189,9 @@ namespace oracle_winform.Components
             // 
             lblCurrentPrivilegesValue.Font = new Font("Segoe UI", 9F);
             lblCurrentPrivilegesValue.ForeColor = Color.FromArgb(133, 100, 4);
-            lblCurrentPrivilegesValue.Location = new Point(5, 30);
+            lblCurrentPrivilegesValue.Location = new Point(5, 25);
             lblCurrentPrivilegesValue.Name = "lblCurrentPrivilegesValue";
-            lblCurrentPrivilegesValue.Size = new Size(500, 140);
+            lblCurrentPrivilegesValue.Size = new Size(500, 89);
             lblCurrentPrivilegesValue.TabIndex = 1;
             lblCurrentPrivilegesValue.Text = "No object selected";
             // 
@@ -227,44 +225,39 @@ namespace oracle_winform.Components
             btnGrant.UseVisualStyleBackColor = false;
             btnGrant.Click += BtnGrant_Click;
             // 
+            // chkGrantOptionPrivileges
+            // 
+            chkGrantOptionPrivileges.BorderStyle = BorderStyle.FixedSingle;
+            chkGrantOptionPrivileges.CheckOnClick = true;
+            chkGrantOptionPrivileges.FormattingEnabled = true;
+            chkGrantOptionPrivileges.Location = new Point(10, 286);
+            chkGrantOptionPrivileges.MultiColumn = true;
+            chkGrantOptionPrivileges.Name = "chkGrantOptionPrivileges";
+            chkGrantOptionPrivileges.Size = new Size(520, 38);
+            chkGrantOptionPrivileges.TabIndex = 3;
+            chkGrantOptionPrivileges.Visible = false;
+            // 
             // chkWithGrantOption
             // 
             chkWithGrantOption.AutoSize = true;
-            chkWithGrantOption.Location = new Point(10, 225);
+            chkWithGrantOption.Location = new Point(10, 262);
             chkWithGrantOption.Name = "chkWithGrantOption";
             chkWithGrantOption.Size = new Size(123, 19);
             chkWithGrantOption.TabIndex = 5;
             chkWithGrantOption.Text = "With Grant Option";
             chkWithGrantOption.UseVisualStyleBackColor = true;
+            chkWithGrantOption.CheckedChanged += ChkWithGrantOption_CheckedChanged;
             // 
-            // chkColumns
+            // flpPrivileges
             // 
-            chkColumns.CheckOnClick = true;
-            chkColumns.Enabled = false;
-            chkColumns.FormattingEnabled = true;
-            chkColumns.Location = new Point(270, 35);
-            chkColumns.Name = "chkColumns";
-            chkColumns.Size = new Size(260, 184);
-            chkColumns.TabIndex = 3;
-            // 
-            // lblColumns
-            // 
-            lblColumns.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            lblColumns.Location = new Point(270, 10);
-            lblColumns.Name = "lblColumns";
-            lblColumns.Size = new Size(260, 20);
-            lblColumns.TabIndex = 2;
-            lblColumns.Text = "Column-Level (SELECT/INSERT/UPDATE)";
-            // 
-            // chkPrivileges
-            // 
-            chkPrivileges.CheckOnClick = true;
-            chkPrivileges.FormattingEnabled = true;
-            chkPrivileges.Location = new Point(10, 35);
-            chkPrivileges.Name = "chkPrivileges";
-            chkPrivileges.Size = new Size(250, 184);
-            chkPrivileges.TabIndex = 1;
-            chkPrivileges.ItemCheck += ChkPrivileges_ItemCheck;
+            flpPrivileges.AutoScroll = true;
+            flpPrivileges.BorderStyle = BorderStyle.FixedSingle;
+            flpPrivileges.FlowDirection = FlowDirection.TopDown;
+            flpPrivileges.Location = new Point(10, 35);
+            flpPrivileges.Name = "flpPrivileges";
+            flpPrivileges.Size = new Size(520, 223);
+            flpPrivileges.TabIndex = 1;
+            flpPrivileges.WrapContents = false;
             // 
             // lblPrivileges
             // 
@@ -305,13 +298,12 @@ namespace oracle_winform.Components
         private Button btnNext;
         private Panel pnlRight;
         private Label lblPrivileges;
-        private CheckedListBox chkPrivileges;
-        private Label lblColumns;
-        private CheckedListBox chkColumns;
+        private FlowLayoutPanel flpPrivileges;
+        private CheckBox chkWithGrantOption;
+        private CheckedListBox chkGrantOptionPrivileges;
         private Panel pnlCurrentPrivileges;
         private Label lblCurrentPrivilegesTitle;
         private Label lblCurrentPrivilegesValue;
-        private CheckBox chkWithGrantOption;
         private Button btnGrant;
         private Button btnRevoke;
     }

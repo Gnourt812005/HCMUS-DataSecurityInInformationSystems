@@ -13,5 +13,7 @@ namespace oracle_winform.Services
             int pageSize = 50);
         Task<List<TableColumn>> GetTableColumnsAsync(string tableName);
         Task<List<Privilege>> GetExistingPrivilegesAsync(string grantee);
+        Task<List<string>> GetDefaultTablespacesAsync();
+        Task<List<string>> GetTemporaryTablespacesAsync();
     }
 }

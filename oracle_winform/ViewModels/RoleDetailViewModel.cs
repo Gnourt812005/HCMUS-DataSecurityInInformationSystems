@@ -87,6 +87,15 @@ namespace oracle_winform.ViewModels
         private ObservableCollection<SystemPrivilegeItem> _systemPrivileges = new();
 
         [ObservableProperty]
+        private int _systemPrivilegesCurrentPage = 1;
+
+        [ObservableProperty]
+        private int _systemPrivilegesTotalPages = 1;
+
+        [ObservableProperty]
+        private int _systemPrivilegesPageSize = 20;
+
+        [ObservableProperty]
         private List<string> _displayObjectCurrentPrivilege = new();
 
         [ObservableProperty]
@@ -95,7 +104,7 @@ namespace oracle_winform.ViewModels
         public bool IsColumnPermissionsEnabled =>
             Privileges.Any(p => p.IsChecked && p.SupportsColumnLevel) && SelectedDatabaseObject != null;
 
-        public RoleDetailViewModel(IRoleService roleService, IUserService userService, 
+        public RoleDetailViewModel(IRoleService roleService, IUserService userService,
             IMetadataService metadataService, IPrivilegeService privilegeService)
         {
             _roleService = roleService;
@@ -109,6 +118,7 @@ namespace oracle_winform.ViewModels
         {
             if (value != null)
             {
+                SystemPrivilegesCurrentPage = 1;
                 Title = $"Role: {value.Name}";
                 HasPassword = value.HasPassword;
             }
@@ -117,7 +127,7 @@ namespace oracle_winform.ViewModels
         partial void OnSelectedDatabaseObjectChanged(DatabaseObject? value)
         {
             System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] SelectedDatabaseObject changed to: {value?.Owner}.{value?.Name ?? "null"}");
-            
+
             OnPropertyChanged(nameof(IsColumnPermissionsEnabled));
 
             if (value != null)
@@ -129,14 +139,14 @@ namespace oracle_winform.ViewModels
                 {
                     Privileges.Add(priv);
                 }
-                
+
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {Privileges.Count} privileges for {value.Type}");
-                
+
                 // Pass the fully qualified name (OWNER.TABLE_NAME)
-                string qualifiedName = string.IsNullOrEmpty(value.Owner) 
-                    ? value.Name 
+                string qualifiedName = string.IsNullOrEmpty(value.Owner)
+                    ? value.Name
                     : $"{value.Owner}.{value.Name}";
-                
+
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loading columns for: {qualifiedName}");
                 _ = LoadTableColumnsAsync(qualifiedName);
 
@@ -235,7 +245,7 @@ namespace oracle_winform.ViewModels
             try
             {
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] LoadPrivilegesData - Page {ObjectsCurrentPage}, Type: {SelectedObjectType}, System: {ShowSystemObjects}");
-                
+
                 string? typeFilter = SelectedObjectType == "All Types" ? null : SelectedObjectType;
                 string scope = ShowSystemObjects ? "ALL" : "USER";
 
@@ -260,7 +270,7 @@ namespace oracle_winform.ViewModels
                 }
 
                 ObjectsTotalPages = pagination.TotalPages;
-                
+
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {objects.Count} objects, Page {ObjectsCurrentPage}/{ObjectsTotalPages}");
             }
             catch (Exception ex)
@@ -307,7 +317,7 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        public async Task GrantPrivilegesAsync(DatabaseObject dbObject, List<PrivilegeItem> privileges, bool withGrantOption)
+        public async Task GrantPrivilegesAsync(DatabaseObject dbObject, List<PrivilegeItem> privileges, List<string> grantOptionPrivileges)
         {
             if (Role == null) return;
 
@@ -316,14 +326,42 @@ namespace oracle_winform.ViewModels
                 IsBusy = true;
                 int grantCount = 0;
 
-                var selectedPrivileges = privileges.Select(p => p.Name).ToList();
-                var privilegesWithGrant = withGrantOption ? selectedPrivileges : new List<string>();
+                // Tên object đầy đủ: OWNER.NAME (nếu có owner)
+                string objectName = string.IsNullOrEmpty(dbObject.Owner)
+                    ? dbObject.Name
+                    : $"{dbObject.Owner}.{dbObject.Name}";
 
-                foreach (var privilege in selectedPrivileges)
+                foreach (var privilege in privileges)
                 {
-                    bool withGrant = privilegesWithGrant.Contains(privilege);
-                    await _privilegeService.GrantObjectPrivilegeAsync(Role.Name, dbObject.Name, privilege, withGrant);
-                    grantCount++;
+                    // Privilege nào được chọn WITH GRANT OPTION?
+                    bool withGrant = grantOptionPrivileges.Contains(privilege.Name, StringComparer.OrdinalIgnoreCase);
+
+                    var columns = privilege.GrantedColumns ?? new List<string>();
+                    bool hasColumns = columns.Count > 0 && privilege.SupportsColumnLevel;
+
+                    if (!hasColumns)
+                    {
+                        // Không chọn cột → grant object-level
+                        await _privilegeService.GrantObjectPrivilegeAsync(
+                            Role.Name,
+                            objectName,
+                            privilege.Name,
+                            withGrant);
+
+                        grantCount++;
+                    }
+                    else
+                    {
+                        // Ghép các cột thành chuỗi phân cách bằng dấu phẩy
+                        string columnsPart = string.Join(", ", columns);
+                        await _privilegeService.GrantColumnPrivilegeAsync(
+                                Role.Name,
+                                objectName,
+                                columnsPart,
+                                privilege.Name,
+                                withGrant);
+                        grantCount++;
+                    }
                 }
 
                 await LoadRoleInfoAsync();
@@ -375,7 +413,7 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        public async Task GrantSystemPrivilegesAsync(List<SystemPrivilegeItem> privileges, bool withAdminOption)
+        public async Task GrantSystemPrivilegesAsync(List<SystemPrivilegeItem> privileges, List<string> withAdminOption)
         {
             if (Role == null || privileges.Count == 0) return;
 
@@ -387,15 +425,10 @@ namespace oracle_winform.ViewModels
                 foreach (var privilege in privileges)
                 {
                     // Chỉ grant những privilege chưa được granted hoặc cần update admin option
-                    var existing = SystemPrivileges.FirstOrDefault(p => p.Name == privilege.Name);
+                    bool withGrant = withAdminOption.Contains(privilege.Name, StringComparer.OrdinalIgnoreCase);
 
-                    if (existing == null || !existing.IsGranted || existing.WithAdmin != withAdminOption)
-                    {
-                        await _privilegeService.GrantSystemPrivilegeAsync(Role.Name, privilege.Name, withAdminOption);
-                        grantCount++;
-
-                        System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Granted {privilege.Name} to {Role.Name} (WithAdmin: {withAdminOption})");
-                    }
+                    await _privilegeService.GrantSystemPrivilegeAsync(Role.Name, privilege.Name, withGrant);
+                    grantCount++;
                 }
 
                 // Reload data
@@ -499,37 +532,22 @@ namespace oracle_winform.ViewModels
         {
             try
             {
-                var privilegeList = new List<(string Name, string Description)>
-                {
-                    ("CREATE SESSION", "Connect to database"),
-                    ("CREATE TABLE", "Create tables"),
-                    ("CREATE VIEW", "Create views"),
-                    ("CREATE PROCEDURE", "Create procedures"),
-                    ("CREATE SEQUENCE", "Create sequences"),
-                    ("CREATE USER", "Create users"),
-                    ("ALTER USER", "Modify users"),
-                    ("DROP USER", "Drop users"),
-                    ("CREATE ROLE", "Create roles"),
-                    ("DROP ANY ROLE", "Drop any role"),
-                    ("GRANT ANY ROLE", "Grant any role"),
-                    ("CREATE ANY TABLE", "Create tables in any schema"),
-                    ("DROP ANY TABLE", "Drop any table"),
-                    ("SELECT ANY TABLE", "Query any table"),
-                    ("INSERT ANY TABLE", "Insert into any table"),
-                    ("UPDATE ANY TABLE", "Update any table"),
-                    ("DELETE ANY TABLE", "Delete from any table")
-                };
+                var (allPrivilegeNames, pagination) = await _privilegeService.GetAllSystemPrivilegesAsync(
+                    page: SystemPrivilegesCurrentPage,
+                    pageSize: SystemPrivilegesPageSize);
+
+                SystemPrivilegesTotalPages = pagination.TotalPages;
 
                 SystemPrivileges.Clear();
                 var grantedPrivileges = CurrentRoleInfo?.SystemPrivileges ?? new List<SystemPrivilege>();
 
-                foreach (var (name, description) in privilegeList)
+                foreach (var name in allPrivilegeNames)
                 {
                     var granted = grantedPrivileges.FirstOrDefault(p => p.Privilege == name);
                     SystemPrivileges.Add(new SystemPrivilegeItem
                     {
                         Name = name,
-                        Description = description,
+                        Description = string.Empty,
                         IsGranted = granted != null,
                         WithAdmin = granted?.AdminOption == "YES"
                     });
@@ -538,6 +556,24 @@ namespace oracle_winform.ViewModels
             catch (Exception ex)
             {
                 ErrorOccurred?.Invoke(this, $"Failed to load system privileges: {ex.Message}");
+            }
+        }
+
+        public async Task NextSystemPrivilegesPageAsync()
+        {
+            if (SystemPrivilegesCurrentPage < SystemPrivilegesTotalPages)
+            {
+                SystemPrivilegesCurrentPage++;
+                await LoadSystemPrivilegesAsync();
+            }
+        }
+
+        public async Task PreviousSystemPrivilegesPageAsync()
+        {
+            if (SystemPrivilegesCurrentPage > 1)
+            {
+                SystemPrivilegesCurrentPage--;
+                await LoadSystemPrivilegesAsync();
             }
         }
 
@@ -582,16 +618,16 @@ namespace oracle_winform.ViewModels
             try
             {
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loading columns for: {tableName}");
-                
+
                 IsBusy = true;
                 var columns = await _metadataService.GetTableColumnsAsync(tableName);
-                
+
                 CurrentColumns.Clear();
                 foreach (var column in columns)
                 {
                     CurrentColumns.Add(new ColumnItem { Name = column.Name });
                 }
-                
+
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {CurrentColumns.Count} columns");
             }
             catch (Exception ex)
@@ -664,7 +700,7 @@ namespace oracle_winform.ViewModels
             {
                 DatabaseObjectType.Table or DatabaseObjectType.View or DatabaseObjectType.MaterializedView => new()
                 {
-                    new() { Name = "SELECT", SupportsColumnLevel = true },
+                    new() { Name = "SELECT" },
                     new() { Name = "INSERT", SupportsColumnLevel = true },
                     new() { Name = "UPDATE", SupportsColumnLevel = true },
                     new() { Name = "DELETE" },
@@ -706,6 +742,11 @@ namespace oracle_winform.ViewModels
                 foreach (var priv in currentPrivileges)
                 {
                     string privDisplay = priv.Privilege;
+                    
+                    privDisplay += string.IsNullOrEmpty(priv.ColumnName)
+                        ? ""
+                        : $" ({priv.ColumnName})";
+
                     if (priv.Grantable == "YES")
                     {
                         privDisplay += " (WITH GRANT OPTION)";
@@ -720,6 +761,39 @@ namespace oracle_winform.ViewModels
             {
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Error loading current privileges: {ex.Message}");
                 DisplayObjectCurrentPrivilege.Clear();
+            }
+        }
+
+        public void LoadCurrentSystemPrivilegesFromCache()
+        {
+            if (CurrentRoleInfo == null)
+            {
+                DisplaySystemCurrentPrivilege.Clear();
+                return;
+            }
+            try
+            {
+                // Lấy danh sách system privileges đã granted
+                var grantedPrivileges = CurrentRoleInfo.SystemPrivileges;
+
+                DisplaySystemCurrentPrivilege.Clear();
+                foreach (var priv in grantedPrivileges)
+                {
+                    string privDisplay = priv.Privilege;
+                    if (priv.AdminOption == "YES")
+                    {
+                        privDisplay += " (WITH ADMIN OPTION)";
+                    }
+
+                    DisplaySystemCurrentPrivilege.Add(privDisplay);
+                }
+                // Trigger property changed để UI update
+                OnPropertyChanged(nameof(DisplaySystemCurrentPrivilege));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Error loading current system privileges: {ex.Message}");
+                DisplaySystemCurrentPrivilege.Clear();
             }
         }
     }

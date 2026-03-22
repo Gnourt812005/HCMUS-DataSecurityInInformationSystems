@@ -22,6 +22,7 @@ namespace oracle_winform.Models
     {
         public string Owner { get; set; } = string.Empty;
         public string TableName { get; set; } = string.Empty;
+        public string ColumnName { get; set; } = string.Empty;
         public string Privilege { get; set; } = string.Empty;
         public string Grantable { get; set; } = string.Empty;
     }

@@ -22,6 +22,8 @@ namespace oracle_winform.Forms
         private EventHandler? _dualListBoxChangedHandler;
         private EventHandler? _grantSystemPrivHandler;
         private EventHandler? _revokeSystemPrivHandler;
+        private EventHandler? _nextSystemPrivilegesPageHandler;
+        private EventHandler? _previousSystemPrivilegesPageHandler;
 
         public RoleDetailForm(RoleDetailViewModel viewModel, IServiceProvider serviceProvider, Role role)
         {
@@ -84,6 +86,17 @@ namespace oracle_winform.Forms
             if (e.PropertyName == nameof(_viewModel.CurrentRoleInfo))
             {
                 UpdateGeneralTabInfo();
+
+                if (_viewModel.CurrentRoleInfo != null)
+                {
+                    _viewModel.LoadCurrentSystemPrivilegesFromCache();
+
+                    systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                }
+                else
+                {
+                    systemPrivilegePanel.ClearCurrentGrantedSystemPrivileges();
+                }
             }
             if (e.PropertyName == nameof(_viewModel.HasPassword))
             {
@@ -142,6 +155,8 @@ namespace oracle_winform.Forms
             _objectSelectedHandler = OnPrivilegePanelObjectSelected;
             _grantSystemPrivHandler = async (s, e) => await OnGrantSystemPrivilegesAsync();
             _revokeSystemPrivHandler = async (s, e) => await OnRevokeSystemPrivilegesAsync();
+            _nextSystemPrivilegesPageHandler = async (s, e) => await OnSystemPrivilegesNextPageAsync();
+            _previousSystemPrivilegesPageHandler = async (s, e) => await OnSystemPrivilegesPreviousPageAsync();
 
             // Subscribe
             privilegePanel.GrantRequested += _grantRequestedHandler;
@@ -155,6 +170,8 @@ namespace oracle_winform.Forms
 
             systemPrivilegePanel.GrantRequested += _grantSystemPrivHandler;
             systemPrivilegePanel.RevokeRequested += _revokeSystemPrivHandler;
+            systemPrivilegePanel.NextPageRequested += _nextSystemPrivilegesPageHandler;
+            systemPrivilegePanel.PreviousPageRequested += _previousSystemPrivilegesPageHandler;
         }
 
         private async Task OnPrivilegePanelSearchAsync()
@@ -250,6 +267,7 @@ namespace oracle_winform.Forms
             {
                 systemPrivilegePanel.SystemPrivileges = _viewModel.SystemPrivileges;
             }
+            systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SystemPrivilegesCurrentPage, _viewModel.SystemPrivilegesTotalPages);
 
             if (_viewModel.DatabaseObjects.Count > 0)
             {
@@ -258,6 +276,27 @@ namespace oracle_winform.Forms
                 privilegePanel.UpdatePageInfo(_viewModel.ObjectsCurrentPage, _viewModel.ObjectsTotalPages);
                 privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
             }
+
+            if (_viewModel.CurrentRoleInfo != null)
+            {
+                systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+            }
+            else
+            {
+                systemPrivilegePanel.ClearCurrentGrantedSystemPrivileges();
+            }
+        }
+
+        private async Task OnSystemPrivilegesNextPageAsync()
+        {
+            await _viewModel.NextSystemPrivilegesPageAsync();
+            systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SystemPrivilegesCurrentPage, _viewModel.SystemPrivilegesTotalPages);
+        }
+
+        private async Task OnSystemPrivilegesPreviousPageAsync()
+        {
+            await _viewModel.PreviousSystemPrivilegesPageAsync();
+            systemPrivilegePanel.UpdatePaginationInfo(_viewModel.SystemPrivilegesCurrentPage, _viewModel.SystemPrivilegesTotalPages);
         }
 
         private void UpdateGeneralTabInfo()
@@ -337,7 +376,7 @@ namespace oracle_winform.Forms
             try
             {
                 var checkedPrivileges = privilegePanel.GetCheckedPrivileges();
-                var withGrantOption = privilegePanel.GetWithGrantOption();
+                var grantOptionPrivileges = privilegePanel.GetGrantOptionPrivileges();
 
                 if (checkedPrivileges.Count == 0)
                 {
@@ -353,7 +392,7 @@ namespace oracle_winform.Forms
                     return;
                 }
 
-                await _viewModel.GrantPrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges, withGrantOption);
+                await _viewModel.GrantPrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges, grantOptionPrivileges);
                 MessageBox.Show("Privileges granted successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
@@ -429,7 +468,7 @@ namespace oracle_winform.Forms
             try
             {
                 var checkedPrivileges = systemPrivilegePanel.GetCheckedPrivileges();
-                var withAdminOption = systemPrivilegePanel.GetWithAdminOption();
+                var withAdminOptions = systemPrivilegePanel.GetAdminOptionPrivileges();
 
                 if (checkedPrivileges.Count == 0)
                 {
@@ -438,12 +477,11 @@ namespace oracle_winform.Forms
                     return;
                 }
 
-                System.Diagnostics.Debug.WriteLine($"[RoleDetailForm] Granting {checkedPrivileges.Count} system privileges, WithAdmin: {withAdminOption}");
-
-                await _viewModel.GrantSystemPrivilegesAsync(checkedPrivileges, withAdminOption);
+                await _viewModel.GrantSystemPrivilegesAsync(checkedPrivileges, withAdminOptions);
 
                 MessageBox.Show($"Granted {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
+
 
                 // Refresh
                 systemPrivilegePanel.ClearSelections();
@@ -482,6 +520,7 @@ namespace oracle_winform.Forms
 
                 MessageBox.Show($"Revoked {checkedPrivileges.Count} system privilege(s) successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
+
 
                 // Refresh
                 systemPrivilegePanel.ClearSelections();
@@ -620,6 +659,12 @@ namespace oracle_winform.Forms
 
             if (_revokeSystemPrivHandler != null)
                 systemPrivilegePanel.RevokeRequested -= _revokeSystemPrivHandler;
+
+            if (_nextSystemPrivilegesPageHandler != null)
+                systemPrivilegePanel.NextPageRequested -= _nextSystemPrivilegesPageHandler;
+
+            if (_previousSystemPrivilegesPageHandler != null)
+                systemPrivilegePanel.PreviousPageRequested -= _previousSystemPrivilegesPageHandler;
 
             if (_viewModel != null)
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;

@@ -7,13 +7,9 @@ namespace oracle_winform.ViewModels
     public class LoginViewModel : BaseViewModel
     {
         private readonly IOracleService _oracleService;
-        private string _host = "localhost";
-        private string _port = "1521";
-        private string _serviceName = "xepdb1";
         private string _username = string.Empty;
         private string _password = string.Empty;
-        private bool _isNormalRole = true;
-        private bool _isSysDbaRole;
+        private bool _isSysDba;
         private string _statusMessage = string.Empty;
         private bool _isStatusVisible;
 
@@ -23,24 +19,6 @@ namespace oracle_winform.ViewModels
         {
             _oracleService = oracleService;
             Title = "Oracle Security Manager - Login";
-        }
-
-        public string Host
-        {
-            get => _host;
-            set => SetProperty(ref _host, value);
-        }
-
-        public string Port
-        {
-            get => _port;
-            set => SetProperty(ref _port, value);
-        }
-
-        public string ServiceName
-        {
-            get => _serviceName;
-            set => SetProperty(ref _serviceName, value);
         }
 
         public string Username
@@ -55,28 +33,10 @@ namespace oracle_winform.ViewModels
             set => SetProperty(ref _password, value);
         }
 
-        public bool IsNormalRole
+        public bool IsSysDba
         {
-            get => _isNormalRole;
-            set
-            {
-                if (SetProperty(ref _isNormalRole, value) && value)
-                {
-                    IsSysDbaRole = false;
-                }
-            }
-        }
-
-        public bool IsSysDbaRole
-        {
-            get => _isSysDbaRole;
-            set
-            {
-                if (SetProperty(ref _isSysDbaRole, value) && value)
-                {
-                    IsNormalRole = false;
-                }
-            }
+            get => _isSysDba;
+            set => SetProperty(ref _isSysDba, value);
         }
 
         public string StatusMessage
@@ -101,18 +61,16 @@ namespace oracle_winform.ViewModels
             }
 
             IsBusy = true;
-            IsStatusVisible = false;
+            StatusMessage = "Connecting...";
+            IsStatusVisible = true;
 
             try
             {
                 var config = new OracleConnectionConfig
                 {
-                    Host = Host,
-                    Port = Port,
-                    ServiceName = ServiceName,
                     Username = Username,
                     Password = Password,
-                    IsSysDba = IsSysDbaRole
+                    IsSysDba = IsSysDba
                 };
 
                 var (success, message) = await _oracleService.TestConnectionAsync(config);
@@ -134,6 +92,12 @@ namespace oracle_winform.ViewModels
                     LoginCompleted?.Invoke(this, true);
                     return true;
                 }
+                else
+                {
+                    // Ensure error message is visible
+                    System.Diagnostics.Debug.WriteLine($"[LoginViewModel] Login failed: {message}");
+                    IsStatusVisible = true;
+                }
 
                 return false;
             }
@@ -141,6 +105,7 @@ namespace oracle_winform.ViewModels
             {
                 StatusMessage = $"Error: {ex.Message}";
                 IsStatusVisible = true;
+                System.Diagnostics.Debug.WriteLine($"[LoginViewModel] Exception during login: {ex.Message}");
                 return false;
             }
             finally

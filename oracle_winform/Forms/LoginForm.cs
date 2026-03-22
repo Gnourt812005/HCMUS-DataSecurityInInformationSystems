@@ -9,6 +9,7 @@ namespace oracle_winform.Forms
         private readonly IServiceProvider _serviceProvider;
 
         public string Username => _viewModel.Username;
+        public bool IsSysDba => _viewModel.IsSysDba;
 
         public LoginForm(LoginViewModel viewModel, IServiceProvider serviceProvider)
         {
@@ -23,26 +24,39 @@ namespace oracle_winform.Forms
         private void SetupDataBindings()
         {
             // Bind TextBoxes to ViewModel properties
-            txtHost.DataBindings.Add("Text", _viewModel, nameof(_viewModel.Host), false, DataSourceUpdateMode.OnPropertyChanged);
-            txtPort.DataBindings.Add("Text", _viewModel, nameof(_viewModel.Port), false, DataSourceUpdateMode.OnPropertyChanged);
-            txtServiceName.DataBindings.Add("Text", _viewModel, nameof(_viewModel.ServiceName), false, DataSourceUpdateMode.OnPropertyChanged);
             txtUsername.DataBindings.Add("Text", _viewModel, nameof(_viewModel.Username), false, DataSourceUpdateMode.OnPropertyChanged);
             txtPassword.DataBindings.Add("Text", _viewModel, nameof(_viewModel.Password), false, DataSourceUpdateMode.OnPropertyChanged);
-
-            // Bind RadioButtons to ViewModel
-            rdoNormal.DataBindings.Add("Checked", _viewModel, nameof(_viewModel.IsNormalRole), false, DataSourceUpdateMode.OnPropertyChanged);
-            rdoSysDba.DataBindings.Add("Checked", _viewModel, nameof(_viewModel.IsSysDbaRole), false, DataSourceUpdateMode.OnPropertyChanged);
+            chkIsSysDba.DataBindings.Add("Checked", _viewModel, nameof(_viewModel.IsSysDba), false, DataSourceUpdateMode.OnPropertyChanged);
 
             // Bind Status Label
             lblStatus.DataBindings.Add("Text", _viewModel, nameof(_viewModel.StatusMessage), false, DataSourceUpdateMode.OnPropertyChanged);
             lblStatus.DataBindings.Add("Visible", _viewModel, nameof(_viewModel.IsStatusVisible), false, DataSourceUpdateMode.OnPropertyChanged);
 
-            // Bind Button enabled state via PropertyChanged event
+            // Bind Button enabled state and status color via PropertyChanged event
             _viewModel.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(_viewModel.IsBusy))
                 {
                     btnConnect.Enabled = !_viewModel.IsBusy;
+                }
+                else if (e.PropertyName == nameof(_viewModel.StatusMessage))
+                {
+                    // Color code the status message
+                    if (_viewModel.StatusMessage.Contains("success", StringComparison.OrdinalIgnoreCase) ||
+                        _viewModel.StatusMessage.Contains("connected", StringComparison.OrdinalIgnoreCase))
+                    {
+                        lblStatus.ForeColor = Color.Green;
+                    }
+                    else if (_viewModel.StatusMessage.Contains("error", StringComparison.OrdinalIgnoreCase) ||
+                             _viewModel.StatusMessage.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
+                             _viewModel.StatusMessage.Contains("invalid", StringComparison.OrdinalIgnoreCase))
+                    {
+                        lblStatus.ForeColor = Color.Red;
+                    }
+                    else
+                    {
+                        lblStatus.ForeColor = Color.DarkOrange;
+                    }
                 }
             };
         }

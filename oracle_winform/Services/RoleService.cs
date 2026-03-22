@@ -38,7 +38,7 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetRoles", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetRoles", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
@@ -48,7 +48,7 @@ namespace oracle_winform.Services
                 cmd.Parameters.Add("p_page", OracleDbType.Int32).Value = page;
                 cmd.Parameters.Add("p_size", OracleDbType.Int32).Value = pageSize;
 
-                System.Diagnostics.Debug.WriteLine("[RoleService] Executing PKG_USER_ROLE_MGMT.sp_GetRoles...");
+                System.Diagnostics.Debug.WriteLine("[RoleService] Executing SYS.PKG_USER_ROLE_MGMT.sp_GetRoles...");
                 await cmd.ExecuteNonQueryAsync();
                 System.Diagnostics.Debug.WriteLine("[RoleService] Procedure executed successfully");
 
@@ -106,7 +106,7 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GetRoleInfo", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetRoleInfo", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
@@ -155,6 +155,7 @@ namespace oracle_winform.Services
                     {
                         Owner = objPrivsReader.GetString(objPrivsReader.GetOrdinal("owner")),
                         TableName = objPrivsReader.GetString(objPrivsReader.GetOrdinal("table_name")),
+                        ColumnName = objPrivsReader.GetString(objPrivsReader.GetOrdinal("column_name")),
                         Privilege = objPrivsReader.GetString(objPrivsReader.GetOrdinal("privilege")),
                         Grantable = objPrivsReader.GetString(objPrivsReader.GetOrdinal("grantable"))
                     });
@@ -181,27 +182,13 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_CreateRole", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_CreateRole", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
                 cmd.Parameters.Add("p_password", OracleDbType.Varchar2).Value = (object?)password ?? DBNull.Value;
-                
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-                
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
-
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ??"Failed to create role");
-                }
                 
                 System.Diagnostics.Debug.WriteLine($"[RoleService] ? Role '{roleName}' created successfully");
             }
@@ -223,26 +210,12 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_DropRole", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_DropRole", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
-                
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-                
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
-
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ??"Failed to delete role");
-                }
                 
                 System.Diagnostics.Debug.WriteLine($"[RoleService] ? Role '{roleName}' deleted successfully");
             }
@@ -264,31 +237,13 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_UpdateRolePassword", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_UpdateRolePassword", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
-                // Input parameters
                 cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
                 cmd.Parameters.Add("p_password", OracleDbType.Varchar2).Value = (object?)password ?? DBNull.Value;
 
-                // Output parameters
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
-
-                // Execute procedure
                 await cmd.ExecuteNonQueryAsync();
-
-                // Check result
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ??"Failed to update role password");
-                }
 
                 if (!string.IsNullOrEmpty(password))
                 {
@@ -305,5 +260,96 @@ namespace oracle_winform.Services
                 throw new InvalidOperationException($"Failed to update password for role '{roleName}': {ex.Message}", ex);
             }
         }
+
+        public async Task<(List<UserRole> Roles, PaginationInfo Pagination)> GetUserRolesAsync(
+            string username,
+            string? search = null,
+            int page = 1,
+            int pageSize = 20)
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleService] GetUserRolesAsync - Username: '{username}', Page: {page}");
+
+            var connection = _oracleService.GetConnection();
+
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            var roles = new List<UserRole>();
+            var pagination = new PaginationInfo { CurrentPage = page, PageSize = pageSize };
+
+            try
+            {
+                using var cmd = new OracleCommand("SYS.sp_GetUserRoles", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username;
+                cmd.Parameters.Add("p_search", OracleDbType.Varchar2).Value = (object?)search ?? DBNull.Value;
+                cmd.Parameters.Add("p_page", OracleDbType.Int32).Value = page;
+                cmd.Parameters.Add("p_size", OracleDbType.Int32).Value = pageSize;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                await cmd.ExecuteNonQueryAsync();
+
+                using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
+
+                int totalCount = 0;
+
+                while (await reader.ReadAsync())
+                {
+                    if (totalCount == 0 && !reader.IsDBNull(reader.GetOrdinal("total_count")))
+                    {
+                        totalCount = reader.GetInt32(reader.GetOrdinal("total_count"));
+                    }
+
+                    roles.Add(new UserRole
+                    {
+                        RoleName = reader.GetString(reader.GetOrdinal("granted_role")),
+                        HasAdminOption = reader.GetString(reader.GetOrdinal("admin_option")) == "YES"
+                    });
+                }
+
+                pagination.TotalItems = totalCount;
+
+                System.Diagnostics.Debug.WriteLine($"[RoleService] Fetched {roles.Count} roles for user '{username}'");
+            }
+            catch (OracleException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleService] Failed to get user roles: {ex.Message}");
+                throw new InvalidOperationException($"Failed to get roles for user '{username}': {ex.Message}", ex);
+            }
+
+            return (roles, pagination);
+        }
+
+        public async Task SetRoleAsync(string roleName, string? password = null)
+        {
+            System.Diagnostics.Debug.WriteLine($"[RoleService] SetRoleAsync - Role: '{roleName}', HasPassword: {!string.IsNullOrEmpty(password)}");
+
+            var connection = _oracleService.GetConnection();
+
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            try
+            {
+                using var cmd = new OracleCommand("SYS.sp_SetRole", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
+                cmd.Parameters.Add("p_password", OracleDbType.Varchar2).Value = (object?)password ?? DBNull.Value;
+
+                await cmd.ExecuteNonQueryAsync();
+
+                System.Diagnostics.Debug.WriteLine($"[RoleService] Role '{roleName}' activated successfully");
+            }
+            catch (OracleException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleService] Failed to set role: {ex.Message}");
+                throw new InvalidOperationException($"Failed to set role '{roleName}': {ex.Message}", ex);
+            }
+        }
     }
 }
+

@@ -34,6 +34,8 @@ namespace oracle_winform.Components
         public event EventHandler<SystemPrivilegeItem>? PrivilegeCheckedChanged;
         public event EventHandler? GrantRequested;
         public event EventHandler? RevokeRequested;
+        public event EventHandler? NextPageRequested;
+        public event EventHandler? PreviousPageRequested;
 
         public SystemPrivilegePanel()
         {
@@ -60,6 +62,7 @@ namespace oracle_winform.Components
                 chkSystemPrivileges.Items.Add(priv.Name, priv.IsGranted);
             }
 
+            UpdateAdminOptionPrivilegesList();
             System.Diagnostics.Debug.WriteLine($"[SystemPrivilegePanel] Loaded {SystemPrivileges.Count} system privileges");
         }
 
@@ -79,6 +82,8 @@ namespace oracle_winform.Components
                     System.Diagnostics.Debug.WriteLine($"[SystemPrivilegePanel] {privilegeName} = {privilege.IsGranted}");
                 }
             }
+
+            UpdateAdminOptionPrivilegesList();
         }
 
         private void GrantBtn_Click(object sender, EventArgs e)
@@ -88,7 +93,56 @@ namespace oracle_winform.Components
 
         private void RevokeBtn_Click(object sender, EventArgs e)
         {
-            GrantRequested?.Invoke(this, EventArgs.Empty);
+            RevokeRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void BtnPrevPage_Click(object? sender, EventArgs e)
+        {
+            PreviousPageRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void BtnNextPage_Click(object? sender, EventArgs e)
+        {
+            NextPageRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void chkWithAdminOption_CheckedChanged(object sender, EventArgs e)
+        {
+            bool isChecked = chkWithAdminOption.Checked;
+            chkAdminOptionPrivileges.Visible = isChecked;
+
+            UpdateAdminOptionPrivilegesList();
+        }
+
+        private void UpdateAdminOptionPrivilegesList()
+        {
+            if (chkAdminOptionPrivileges.InvokeRequired)
+            {
+                chkAdminOptionPrivileges.Invoke(() => UpdateAdminOptionPrivilegesList());
+                return;
+            }
+
+            // Lưu lại những item đang được check để giữ lựa chọn của user
+            var previouslyChecked = chkAdminOptionPrivileges.CheckedItems
+                .Cast<string>()
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            chkAdminOptionPrivileges.Items.Clear();
+
+            if (!chkWithAdminOption.Checked)
+            {
+                chkAdminOptionPrivileges.Enabled = false;
+                return;
+            }
+
+            // Thêm tất cả system privilege đang được chọn (IsGranted == true)
+            foreach (var priv in SystemPrivileges.Where(p => p.IsGranted))
+            {
+                bool isChecked = previouslyChecked.Contains(priv.Name) || priv.WithAdmin;
+                chkAdminOptionPrivileges.Items.Add(priv.Name, isChecked);
+            }
+
+            chkAdminOptionPrivileges.Enabled = chkAdminOptionPrivileges.Items.Count > 0;
         }
 
         // ==================== PUBLIC API ====================
@@ -131,6 +185,55 @@ namespace oracle_winform.Components
                 chkSystemPrivileges.SetItemChecked(i, false);
             }
             chkWithAdminOption.Checked = false;
+        }
+
+        public List<string> GetAdminOptionPrivileges()
+        {
+            if (!chkWithAdminOption.Checked)
+                return new List<string>();
+
+            return chkAdminOptionPrivileges.CheckedItems.Cast<string>().ToList();
+        }
+
+        public void SetCurrentGrantedSystemPrivileges(List<string> grantedSystemPrivileges)
+        {
+            if (lblCurrentSysPrivilegesValue.InvokeRequired)
+            {
+                lblCurrentSysPrivilegesValue.Invoke(() => SetCurrentGrantedSystemPrivileges(grantedSystemPrivileges));
+                return;
+            }
+
+            if (grantedSystemPrivileges == null || grantedSystemPrivileges.Count == 0)
+            {
+                lblCurrentSysPrivilegesValue.Text = "No system privileges granted to this role yet.";
+                lblCurrentSysPrivilegesValue.ForeColor = Color.Gray;
+                return;
+            }
+
+            var privText = string.Join("\n✓ ", grantedSystemPrivileges);
+            lblCurrentSysPrivilegesValue.Text = $"✓ {privText}";
+            lblCurrentSysPrivilegesValue.ForeColor = Color.FromArgb(0, 100, 0);
+
+            System.Diagnostics.Debug.WriteLine($"[SystemPrivilegePanel] Updated current system privileges: {grantedSystemPrivileges.Count} entries");
+        }
+
+        public void ClearCurrentGrantedSystemPrivileges()
+        {
+            lblCurrentSysPrivilegesValue.Text = "";
+            lblCurrentSysPrivilegesValue.ForeColor = Color.Gray;
+        }
+
+        public void UpdatePaginationInfo(int currentPage, int totalPages)
+        {
+            if (lblPageInfo.InvokeRequired)
+            {
+                lblPageInfo.Invoke(() => UpdatePaginationInfo(currentPage, totalPages));
+                return;
+            }
+
+            lblPageInfo.Text = $"Page {currentPage} / {totalPages}";
+            btnPrevPage.Enabled = currentPage > 1;
+            btnNextPage.Enabled = currentPage < totalPages;
         }
     }
 }

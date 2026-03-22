@@ -1,4 +1,6 @@
 using Oracle.ManagedDataAccess.Client;
+using Oracle.ManagedDataAccess.Types;
+using oracle_winform.Types;
 using System.Data;
 
 namespace oracle_winform.Services
@@ -24,29 +26,15 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GrantObjectPriv", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GrantObjectPriv", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = grantee;
                 cmd.Parameters.Add("p_objname", OracleDbType.Varchar2).Value = objectName;
                 cmd.Parameters.Add("p_priv", OracleDbType.Varchar2).Value = privilege;
                 cmd.Parameters.Add("p_with_grant", OracleDbType.Int32).Value = withGrant ? 1 : 0;
-                
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-                
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
-
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ?? "Failed to grant object privilege");
-                }
                 
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? Object privilege granted");
             }
@@ -57,7 +45,7 @@ namespace oracle_winform.Services
             }
         }
 
-        public async Task GrantColumnPrivilegeAsync(string grantee, string tableName, string columnName, string privilege)
+        public async Task GrantColumnPrivilegeAsync(string grantee, string tableName, string columnName, string privilege, bool withGrant)
         {
             System.Diagnostics.Debug.WriteLine($"[PrivilegeService] GrantColumnPrivilegeAsync - Grantee: {grantee}, Table: {tableName}, Column: {columnName}");
             
@@ -68,29 +56,15 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GrantColumnPriv", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GrantColumnPriv", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = grantee;
                 cmd.Parameters.Add("p_table", OracleDbType.Varchar2).Value = tableName;
                 cmd.Parameters.Add("p_column", OracleDbType.Varchar2).Value = columnName;
                 cmd.Parameters.Add("p_priv", OracleDbType.Varchar2).Value = privilege;
-                
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-                
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
-
+                cmd.Parameters.Add("p_with_grant", OracleDbType.Int32).Value = withGrant ? 1 : 0;
                 await cmd.ExecuteNonQueryAsync();
-
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ?? "Failed to grant column privilege");
-                }
                 
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? Column privilege granted");
             }
@@ -112,28 +86,14 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_RevokeObjectPriv", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_RevokeObjectPriv", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = grantee;
                 cmd.Parameters.Add("p_objname", OracleDbType.Varchar2).Value = objectName;
                 cmd.Parameters.Add("p_priv", OracleDbType.Varchar2).Value = privilege;
-                
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-                
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
-
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ?? "Failed to revoke privilege");
-                }
                 
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? Privilege revoked");
             }
@@ -155,28 +115,14 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GrantRole", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GrantRole", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = username;
                 cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
                 cmd.Parameters.Add("p_with_admin", OracleDbType.Int32).Value = withAdmin ? 1 : 0;
-                
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-                
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
-
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ?? "Failed to grant role");
-                }
                 
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? Role granted to user");
             }
@@ -198,27 +144,13 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_RevokeRole", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_RevokeRole", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = username;
                 cmd.Parameters.Add("p_role_name", OracleDbType.Varchar2).Value = roleName;
-                
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-                
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
-
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ?? "Failed to revoke role");
-                }
                 
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? Role revoked from user");
             }
@@ -240,28 +172,14 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_GrantSystemPriv", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GrantSystemPriv", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = username;
                 cmd.Parameters.Add("p_priv_name", OracleDbType.Varchar2).Value = privilegeName;
                 cmd.Parameters.Add("p_with_admin", OracleDbType.Int32).Value = withAdmin ? 1 : 0;
-                
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-                
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
-
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ??"Failed to grant system privilege");
-                }
                 
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? System privilege granted");
             }
@@ -283,27 +201,13 @@ namespace oracle_winform.Services
 
             try
             {
-                using var cmd = new OracleCommand("PKG_USER_ROLE_MGMT.sp_RevokeSystemPriv", connection);
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_RevokeSystemPriv", connection);
                 cmd.CommandType = CommandType.StoredProcedure;
 
                 cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = username;
                 cmd.Parameters.Add("p_priv_name", OracleDbType.Varchar2).Value = privilegeName;
-                
-                var statusParam = cmd.Parameters.Add("p_status", OracleDbType.Varchar2, 100);
-                statusParam.Direction = ParameterDirection.Output;
-                
-                var messageParam = cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000);
-                messageParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
-
-                var status = statusParam.Value?.ToString();
-                var message = messageParam.Value?.ToString();
-
-                if (status != "SUCCESS")
-                {
-                    throw new InvalidOperationException(message ??"Failed to revoke system privilege");
-                }
                 
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? System privilege revoked");
             }
@@ -311,6 +215,99 @@ namespace oracle_winform.Services
             {
                 System.Diagnostics.Debug.WriteLine($"[PrivilegeService] ? Failed: {ex.Message}");
                 throw new InvalidOperationException($"Failed to revoke system privilege: {ex.Message}", ex);
+            }
+        }
+
+        public async Task<List<Models.SystemPrivilege>> GetUserSystemPrivilegesAsync(string username)
+        {
+            System.Diagnostics.Debug.WriteLine($"[PrivilegeService] GetUserSystemPrivilegesAsync - User: {username}");
+
+            var connection = _oracleService.GetConnection();
+
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            var privileges = new List<Models.SystemPrivilege>();
+
+            try
+            {
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetUserSysPrivs", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_grantee", OracleDbType.Varchar2).Value = username;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                await cmd.ExecuteNonQueryAsync();
+
+                using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
+
+                while (await reader.ReadAsync())
+                {
+                    privileges.Add(new Models.SystemPrivilege
+                    {
+                        Privilege = reader.GetString(0),
+                        AdminOption = reader.GetString(1)
+                    });
+                }
+
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Found {privileges.Count} system privileges for {username}");
+                return privileges;
+            }
+            catch (OracleException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Failed: {ex.Message}");
+                throw new InvalidOperationException($"Failed to get system privileges: {ex.Message}", ex);
+            }
+        }
+
+        public async Task<(List<string> Privileges, PaginationInfo Pagination)> GetAllSystemPrivilegesAsync(int page = 1, int pageSize = 50)
+        {
+            System.Diagnostics.Debug.WriteLine($"[PrivilegeService] GetAllSystemPrivilegesAsync - Page: {page}, Size: {pageSize}");
+
+            var connection = _oracleService.GetConnection();
+
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            var privileges = new List<string>();
+            var pagination = new PaginationInfo { CurrentPage = page, PageSize = pageSize };
+
+            try
+            {
+                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GetAllSysPrivs", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_page", OracleDbType.Int32).Value = page;
+                cmd.Parameters.Add("p_size", OracleDbType.Int32).Value = pageSize;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                await cmd.ExecuteNonQueryAsync();
+
+                using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
+
+                int totalCount = 0;
+                while (await reader.ReadAsync())
+                {
+                    privileges.Add(reader.GetString(reader.GetOrdinal("name")));
+                    if (totalCount == 0 && !reader.IsDBNull(reader.GetOrdinal("total_count")))
+                    {
+                        totalCount = reader.GetInt32(reader.GetOrdinal("total_count"));
+                    }
+                }
+
+                pagination.TotalItems = totalCount;
+
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Found {privileges.Count} system privileges on page {page}");
+                return (privileges, pagination);
+            }
+            catch (OracleException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeService] Failed: {ex.Message}");
+                throw new InvalidOperationException($"Failed to get all system privileges: {ex.Message}", ex);
             }
         }
     }

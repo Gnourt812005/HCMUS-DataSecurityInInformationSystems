@@ -1,11 +1,11 @@
-﻿-- =============================================================================
+-- =============================================================================
 -- ORACLE DATABASE USER AND ROLE MANAGEMENT - FINAL CONSOLIDATED PACKAGE
 -- =============================================================================
 -- All procedures are now in PKG_USER_ROLE_MGMT package for:
---   ✅ Easier permission management (single GRANT)
---   ✅ Better organization
---   ✅ Version control
---   ✅ Consistent error handling
+--   ? Easier permission management (single GRANT)
+--   ? Better organization
+--   ? Version control
+--   ? Consistent error handling
 -- =============================================================================
 
 -- =============================================================================
@@ -27,29 +27,25 @@ AS
     PROCEDURE sp_CreateUser(
         p_username IN VARCHAR2,
         p_password IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_default_tablespace IN VARCHAR2 DEFAULT NULL,
+        p_temporary_tablespace IN VARCHAR2 DEFAULT NULL
     );
     
     PROCEDURE sp_DropUser(
-        p_username IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_username IN VARCHAR2
     );
     
     PROCEDURE sp_AlterUser(
         p_username IN VARCHAR2,
-        p_password IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_password IN VARCHAR2 DEFAULT NULL,
+        p_default_tablespace IN VARCHAR2 DEFAULT NULL,
+        p_temporary_tablespace IN VARCHAR2 DEFAULT NULL
     );
-    
+
     PROCEDURE sp_GrantToUser(
         p_username IN VARCHAR2,
         p_privilege IN VARCHAR2,
-        p_with_option IN NUMBER,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_option IN NUMBER
     );
     
     -- ============= ROLE MANAGEMENT =============
@@ -70,22 +66,16 @@ AS
     
     PROCEDURE sp_CreateRole(
         p_role_name IN VARCHAR2,
-        p_password IN VARCHAR2 DEFAULT NULL,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_password IN VARCHAR2 DEFAULT NULL
     );
     
     PROCEDURE sp_DropRole(
-        p_role_name IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_role_name IN VARCHAR2
     );
 
     PROCEDURE sp_UpdateRolePassword(
         p_role_name IN VARCHAR2,
-        p_password IN VARCHAR2 DEFAULT NULL,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_password IN VARCHAR2 DEFAULT NULL
     );
     
     -- ============= PRIVILEGE MANAGEMENT =============
@@ -94,9 +84,7 @@ AS
         p_grantee IN VARCHAR2,
         p_objname IN VARCHAR2,
         p_priv IN VARCHAR2,
-        p_with_grant IN NUMBER,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_grant IN NUMBER
     );
     
     PROCEDURE sp_GrantColumnPriv(
@@ -104,50 +92,39 @@ AS
         p_table IN VARCHAR2,
         p_column IN VARCHAR2,
         p_priv IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_grant IN NUMBER
     );
     
     PROCEDURE sp_RevokeObjectPriv(
         p_grantee IN VARCHAR2,
         p_objname IN VARCHAR2,
-        p_priv IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_priv IN VARCHAR2
     );
     
     PROCEDURE sp_GrantRole(
         p_grantee IN VARCHAR2,
         p_role_name IN VARCHAR2,
-        p_with_admin IN NUMBER,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_admin IN NUMBER
     );
     
     PROCEDURE sp_RevokeRole(
         p_grantee IN VARCHAR2,
-        p_role_name IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_role_name IN VARCHAR2
     );
     
     PROCEDURE sp_GrantSystemPriv(
         p_grantee IN VARCHAR2,
         p_priv_name IN VARCHAR2,
-        p_with_admin IN NUMBER,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_admin IN NUMBER
     );
     
     PROCEDURE sp_RevokeSystemPriv(
         p_grantee IN VARCHAR2,
-        p_priv_name IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_priv_name IN VARCHAR2
     );
     
     -- ============= METADATA =============
-    
+
     PROCEDURE sp_GetAllObjects(
         p_cursor OUT SYS_REFCURSOR,
         p_search IN VARCHAR2 DEFAULT NULL,
@@ -156,17 +133,36 @@ AS
         p_page IN NUMBER DEFAULT 1,
         p_size IN NUMBER DEFAULT 50
     );
-    
+
     PROCEDURE sp_GetColumns(
         p_table_name IN VARCHAR2,
         p_cursor OUT SYS_REFCURSOR
     );
-    
+
     PROCEDURE sp_GetExistingPrivs(
         p_grantee IN VARCHAR2,
         p_cursor OUT SYS_REFCURSOR
     );
-    
+
+    PROCEDURE sp_GetUserSysPrivs(
+        p_grantee IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE sp_GetAllSysPrivs(
+        p_page IN NUMBER DEFAULT 1,
+        p_size IN NUMBER DEFAULT 50,
+        p_cursor OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE sp_GetTablespaces(
+        p_cursor OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE sp_GetTemporaryTablespaces(
+        p_cursor OUT SYS_REFCURSOR
+    );
+
 END PKG_USER_ROLE_MGMT;
 /
 
@@ -196,7 +192,6 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     ) AS
         v_offset NUMBER;
         v_search_pattern VARCHAR2(200);
-        v_error_msg VARCHAR2(4000);
     BEGIN
         v_offset := (p_page - 1) * p_size;
         
@@ -212,6 +207,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                         rp.grantee AS username,
                         u.created,
                         u.default_tablespace,
+                        u.temporary_tablespace,
                         u.profile,
                         u.account_status,
                         ROW_NUMBER() OVER (ORDER BY rp.grantee) AS rn,
@@ -232,6 +228,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                         u.username,
                         u.created,
                         u.default_tablespace,
+                        u.temporary_tablespace,
                         u.profile,
                         u.account_status,
                         ROW_NUMBER() OVER (ORDER BY u.username) AS rn,
@@ -246,89 +243,84 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             
     EXCEPTION
         WHEN OTHERS THEN
-            v_error_msg := SQLERRM;
-            OPEN p_cursor FOR
-                SELECT 
-                    'ERROR' AS status,
-                    v_error_msg AS error_message
-                FROM DUAL;
+            RAISE_APPLICATION_ERROR(-20001, 'sp_GetUsers failed: ' || SQLERRM);
     END sp_GetUsers;
     
     /**
      * Create a new database user
      * @param p_username - Username for new user
      * @param p_password - Password for new user
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
+     * @param p_default_tablespace - Default tablespace (NULL = USERS)
+     * @param p_temporary_tablespace - Temporary tablespace (NULL = TEMP)
      */
     PROCEDURE sp_CreateUser(
         p_username IN VARCHAR2,
         p_password IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_default_tablespace IN VARCHAR2 DEFAULT NULL,
+        p_temporary_tablespace IN VARCHAR2 DEFAULT NULL
     ) AS
         v_sql VARCHAR2(500);
         v_valid_username VARCHAR2(128);
+        v_default_ts VARCHAR2(128);
+        v_temp_ts VARCHAR2(128);
     BEGIN
         -- Validate inputs
         IF p_username IS NULL OR LENGTH(TRIM(p_username)) = 0 THEN
-            p_status := 'ERROR';
-            p_message := 'Username cannot be empty';
-            RETURN;
+            RAISE_APPLICATION_ERROR(-20001, 'Username cannot be empty');
         END IF;
-        
+
         IF p_password IS NULL OR LENGTH(TRIM(p_password)) = 0 THEN
-            p_status := 'ERROR';
-            p_message := 'Password cannot be empty';
-            RETURN;
+            RAISE_APPLICATION_ERROR(-20001, 'Password cannot be empty');
         END IF;
-        
+
         v_valid_username := DBMS_ASSERT.SIMPLE_SQL_NAME(p_username);
-        
+
+        -- Use provided tablespace or default to USERS/TEMP
+        IF p_default_tablespace IS NOT NULL AND LENGTH(TRIM(p_default_tablespace)) > 0 THEN
+            v_default_ts := DBMS_ASSERT.SIMPLE_SQL_NAME(p_default_tablespace);
+        ELSE
+            v_default_ts := 'USERS';
+        END IF;
+
+        IF p_temporary_tablespace IS NOT NULL AND LENGTH(TRIM(p_temporary_tablespace)) > 0 THEN
+            v_temp_ts := DBMS_ASSERT.SIMPLE_SQL_NAME(p_temporary_tablespace);
+        ELSE
+            v_temp_ts := 'TEMP';
+        END IF;
+
         v_sql := 'CREATE USER ' || v_valid_username ||
                  ' IDENTIFIED BY "' || p_password || '"' ||
-                 ' DEFAULT TABLESPACE USERS TEMPORARY TABLESPACE TEMP';
-        
+                 ' DEFAULT TABLESPACE ' || v_default_ts ||
+                 ' TEMPORARY TABLESPACE ' || v_temp_ts;
+
         EXECUTE IMMEDIATE v_sql;
-        
+
         -- Grant CREATE SESSION by default
         EXECUTE IMMEDIATE 'GRANT CREATE SESSION TO ' || v_valid_username;
-        
-        p_status := 'SUCCESS';
-        p_message := 'User ' || UPPER(p_username) || ' created successfully';
-        
+
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to create user: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to create user: ' || SQLERRM);
     END sp_CreateUser;
     
     /**
      * Drop a database user
      * @param p_username - Username to drop
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_DropUser(
-        p_username IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_username IN VARCHAR2
     ) AS
         v_sql VARCHAR2(200);
         v_valid_username VARCHAR2(128);
     BEGIN
         -- Validate username
         IF p_username IS NULL OR LENGTH(TRIM(p_username)) = 0 THEN
-            p_status := 'ERROR';
-            p_message := 'Username cannot be empty';
-            RETURN;
+            RAISE_APPLICATION_ERROR(-20001, 'Username cannot be empty');
         END IF;
         
         -- Prevent dropping system users
         IF UPPER(p_username) IN ('SYS', 'SYSTEM', 'DBSNMP', 'SYSMAN') THEN
-            p_status := 'ERROR';
-            p_message := 'Cannot drop system user';
-            RETURN;
+            RAISE_APPLICATION_ERROR(-20001, 'Cannot drop system user');
         END IF;
         
         v_valid_username := DBMS_ASSERT.SIMPLE_SQL_NAME(p_username);
@@ -336,72 +328,78 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         
         EXECUTE IMMEDIATE v_sql;
         
-        p_status := 'SUCCESS';
-        p_message := 'User ' || UPPER(p_username) || ' dropped successfully';
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to drop user: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to drop user: ' || SQLERRM);
     END sp_DropUser;
     
     /**
-     * Alter user password
+     * Alter user - Update password and/or tablespaces
      * @param p_username - Username to alter
-     * @param p_password - New password
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
+     * @param p_password - New password (NULL = no change)
+     * @param p_default_tablespace - New default tablespace (NULL = no change)
+     * @param p_temporary_tablespace - New temporary tablespace (NULL = no change)
      */
     PROCEDURE sp_AlterUser(
         p_username IN VARCHAR2,
-        p_password IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_password IN VARCHAR2 DEFAULT NULL,
+        p_default_tablespace IN VARCHAR2 DEFAULT NULL,
+        p_temporary_tablespace IN VARCHAR2 DEFAULT NULL
     ) AS
         v_sql VARCHAR2(500);
         v_valid_username VARCHAR2(128);
+        v_changes NUMBER := 0;
     BEGIN
-        -- Validate inputs
+        -- Validate username
         IF p_username IS NULL OR LENGTH(TRIM(p_username)) = 0 THEN
-            p_status := 'ERROR';
-            p_message := 'Username cannot be empty';
-            RETURN;
+            RAISE_APPLICATION_ERROR(-20001, 'Username cannot be empty');
         END IF;
-        
-        IF p_password IS NULL OR LENGTH(TRIM(p_password)) = 0 THEN
-            p_status := 'ERROR';
-            p_message := 'Password cannot be empty';
-            RETURN;
-        END IF;
-        
+
         v_valid_username := DBMS_ASSERT.SIMPLE_SQL_NAME(p_username);
-        v_sql := 'ALTER USER ' || v_valid_username || ' IDENTIFIED BY "' || p_password || '"';
-        
+
+        -- Build ALTER USER statement
+        v_sql := 'ALTER USER ' || v_valid_username;
+
+        -- Add password change
+        IF p_password IS NOT NULL AND LENGTH(TRIM(p_password)) > 0 THEN
+            v_sql := v_sql || ' IDENTIFIED BY "' || p_password || '"';
+            v_changes := v_changes + 1;
+        END IF;
+
+        -- Add default tablespace change
+        IF p_default_tablespace IS NOT NULL AND LENGTH(TRIM(p_default_tablespace)) > 0 THEN
+            v_sql := v_sql || ' DEFAULT TABLESPACE ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_default_tablespace);
+            v_changes := v_changes + 1;
+        END IF;
+
+        -- Add temporary tablespace change
+        IF p_temporary_tablespace IS NOT NULL AND LENGTH(TRIM(p_temporary_tablespace)) > 0 THEN
+            v_sql := v_sql || ' TEMPORARY TABLESPACE ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_temporary_tablespace);
+            v_changes := v_changes + 1;
+        END IF;
+
+        -- If no changes specified, return error
+        IF v_changes = 0 THEN
+            RAISE_APPLICATION_ERROR(-20001, 'No changes specified (password, default_tablespace, or temporary_tablespace required)');
+        END IF;
+
         EXECUTE IMMEDIATE v_sql;
-        
-        p_status := 'SUCCESS';
-        p_message := 'Password updated successfully for user ' || UPPER(p_username);
-        
+
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to alter user: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to alter user: ' || SQLERRM);
     END sp_AlterUser;
-    
+
     /**
      * Grant privilege to user
      * @param p_username - Username to grant privilege to
      * @param p_privilege - Privilege string (e.g., "SELECT ON HR.EMPLOYEES")
      * @param p_with_option - 1 = WITH GRANT OPTION, 0 = without
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_GrantToUser(
         p_username IN VARCHAR2,
         p_privilege IN VARCHAR2,
-        p_with_option IN NUMBER,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_option IN NUMBER
     ) AS
         v_sql VARCHAR2(500);
     BEGIN
@@ -413,13 +411,9 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         
         EXECUTE IMMEDIATE v_sql;
         
-        p_status := 'SUCCESS';
-        p_message := 'Privilege granted successfully to ' || UPPER(p_username);
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to grant privilege: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to grant privilege: ' || SQLERRM);
     END sp_GrantToUser;
     
     -- =============================================================================
@@ -441,7 +435,6 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     ) AS
         v_offset NUMBER;
         v_search_pattern VARCHAR2(200);
-        v_error_msg VARCHAR2(4000);
     BEGIN
         -- Calculate offset for pagination
         v_offset := (p_page - 1) * p_size;
@@ -478,14 +471,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             
     EXCEPTION
         WHEN OTHERS THEN
-            -- Capture error message into variable
-            v_error_msg := SQLERRM;
-            -- Return error in cursor
-            OPEN p_cursor FOR
-                SELECT 
-                    'ERROR' AS status,
-                    v_error_msg AS error_message
-                FROM DUAL;
+            RAISE_APPLICATION_ERROR(-20001, 'sp_GetRoles failed: ' || SQLERRM);
     END sp_GetRoles;
     
     /**
@@ -501,7 +487,6 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         p_sys_privs OUT SYS_REFCURSOR,
         p_obj_privs OUT SYS_REFCURSOR
     ) AS
-        v_error_msg VARCHAR2(4000);
     BEGIN
         -- Basic role information
         OPEN p_info FOR
@@ -516,9 +501,12 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                 (SELECT COUNT(*)
                  FROM dba_sys_privs
                  WHERE grantee = r.role) AS sys_priv_count,
-                (SELECT COUNT(*)
+                ((SELECT COUNT(*)
                  FROM dba_tab_privs
-                 WHERE grantee = r.role) AS obj_priv_count
+                 WHERE grantee = r.role) +
+                 (SELECT COUNT(*)
+                 FROM dba_col_privs
+                 WHERE grantee = r.role)) AS obj_priv_count
             FROM dba_roles r
             JOIN sys.user$ u ON r.role = u.name
             WHERE r.role = p_role_name
@@ -536,40 +524,48 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             SELECT 
                 owner,
                 table_name,
+                'All columns' AS column_name,
                 privilege,
                 grantable
             FROM dba_tab_privs
             WHERE grantee = p_role_name
-            ORDER BY owner, table_name, privilege;
+
+            UNION ALL
+
+            -- Get permissions on specific columns
+            SELECT
+                owner,
+                table_name,
+                LISTAGG(column_name, ', ') WITHIN GROUP (ORDER BY column_name) AS column_name,
+                privilege,
+                grantable
+            FROM dba_col_privs
+            WHERE grantee = p_role_name
+            GROUP BY
+                owner,
+                table_name,
+                privilege,
+                grantable;
             
     EXCEPTION
         WHEN OTHERS THEN
-            v_error_msg := SQLERRM;
-            OPEN p_info FOR SELECT 'ERROR' AS status, v_error_msg AS error_message FROM DUAL;
-            OPEN p_sys_privs FOR SELECT NULL AS privilege FROM DUAL WHERE 1=0;
-            OPEN p_obj_privs FOR SELECT NULL AS privilege FROM DUAL WHERE 1=0;
+            RAISE_APPLICATION_ERROR(-20001, 'sp_GetRoleInfo failed: ' || SQLERRM);
     END sp_GetRoleInfo;
     
     /**
      * Create a new database role
      * @param p_role_name - Role name
      * @param p_password - Optional password for role
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_CreateRole(
         p_role_name IN VARCHAR2,
-        p_password IN VARCHAR2 DEFAULT NULL,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_password IN VARCHAR2 DEFAULT NULL
     ) AS
         v_valid_name VARCHAR2(128);
     BEGIN
         -- Validate role name
         IF p_role_name IS NULL OR LENGTH(TRIM(p_role_name)) = 0 THEN
-            p_status := 'ERROR';
-            p_message := 'Role name cannot be empty';
-            RETURN;
+            RAISE_APPLICATION_ERROR(-20001, 'Role name cannot be empty');
         END IF;
         
         v_valid_name := DBMS_ASSERT.SIMPLE_SQL_NAME(p_role_name);
@@ -581,99 +577,69 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             EXECUTE IMMEDIATE 'CREATE ROLE ' || v_valid_name;
         END IF;
         
-        p_status := 'SUCCESS';
-        p_message := 'Role ' || UPPER(p_role_name) || ' created successfully';
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to create role: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to create role: ' || SQLERRM);
     END sp_CreateRole;
     
     /**
      * Drop a database role
      * @param p_role_name - Role name to drop
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_DropRole(
-        p_role_name IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_role_name IN VARCHAR2
     ) AS
         v_valid_name VARCHAR2(128);
     BEGIN
         -- Validate role name
         IF p_role_name IS NULL OR LENGTH(TRIM(p_role_name)) = 0 THEN
-            p_status := 'ERROR';
-            p_message := 'Role name cannot be empty';
-            RETURN;
+            RAISE_APPLICATION_ERROR(-20001, 'Role name cannot be empty');
         END IF;
         
         -- Prevent dropping system roles
         IF UPPER(p_role_name) IN ('DBA', 'CONNECT', 'RESOURCE', 'SELECT_CATALOG_ROLE') THEN
-            p_status := 'ERROR';
-            p_message := 'Cannot drop system role';
-            RETURN;
+            RAISE_APPLICATION_ERROR(-20001, 'Cannot drop system role');
         END IF;
         
         v_valid_name := DBMS_ASSERT.SIMPLE_SQL_NAME(p_role_name);
         EXECUTE IMMEDIATE 'DROP ROLE ' || v_valid_name;
         
-        p_status := 'SUCCESS';
-        p_message := 'Role ' || UPPER(p_role_name) || ' dropped successfully';
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to drop role: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to drop role: ' || SQLERRM);
     END sp_DropRole;
 
     /**
      * Update role password - Set password if provided, remove if NULL
      * @param p_role_name - Role name
      * @param p_password - Password (NULL to remove password requirement)
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_UpdateRolePassword(
         p_role_name IN VARCHAR2,
-        p_password IN VARCHAR2 DEFAULT NULL,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_password IN VARCHAR2 DEFAULT NULL
     ) AS
         v_sql VARCHAR2(500);
         v_valid_name VARCHAR2(128);
-        v_role_exists NUMBER;
     BEGIN
         -- Validate role name
         IF p_role_name IS NULL OR LENGTH(TRIM(p_role_name)) = 0 THEN
-            p_status := 'ERROR';
-            p_message := 'Role name cannot be empty';
-            RETURN;
+            RAISE_APPLICATION_ERROR(-20001, 'Role name cannot be empty');
         END IF;
         
         v_valid_name := DBMS_ASSERT.SIMPLE_SQL_NAME(p_role_name);
         
         -- If password is provided, set it; otherwise remove password requirement
         IF p_password IS NOT NULL AND LENGTH(TRIM(p_password)) > 0 THEN
-            -- Set password
             v_sql := 'ALTER ROLE ' || v_valid_name || ' IDENTIFIED BY "' || p_password || '"';
             EXECUTE IMMEDIATE v_sql;
-            p_status := 'SUCCESS';
-            p_message := 'Password set for role ' || UPPER(p_role_name);
         ELSE
-            -- Remove password
             v_sql := 'ALTER ROLE ' || v_valid_name || ' NOT IDENTIFIED';
             EXECUTE IMMEDIATE v_sql;
-            p_status := 'SUCCESS';
-            p_message := 'Password removed for role ' || UPPER(p_role_name);
         END IF;
         
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to update role password: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to update role password: ' || SQLERRM);
     END sp_UpdateRolePassword;
     
     -- =============================================================================
@@ -686,16 +652,12 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
      * @param p_objname - Object name (e.g., "HR.EMPLOYEES")
      * @param p_priv - Privilege name (SELECT, INSERT, UPDATE, DELETE, etc.)
      * @param p_with_grant - 1 = WITH GRANT OPTION, 0 = without
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_GrantObjectPriv(
         p_grantee IN VARCHAR2,
         p_objname IN VARCHAR2,
         p_priv IN VARCHAR2,
-        p_with_grant IN NUMBER,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_grant IN NUMBER
     ) AS
         v_grant_option VARCHAR2(30) := '';
     BEGIN
@@ -708,45 +670,41 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
                           ' TO ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee) || 
                           v_grant_option;
         
-        p_status := 'SUCCESS';
-        p_message := 'Granted ' || p_priv || ' on ' || p_objname || ' to ' || p_grantee;
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to grant object privilege: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to grant object privilege: ' || SQLERRM);
     END sp_GrantObjectPriv;
     
     /**
      * Grant column-level privilege
      * @param p_grantee - User or role to grant privilege to
      * @param p_table - Table name
-     * @param p_column - Column name
+     * @param p_column - A string of columns name
      * @param p_priv - Privilege (UPDATE, INSERT, REFERENCES)
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
+     * @param p_with_grant - 1 = WITH GRANT OPTION, 0 = without
      */
     PROCEDURE sp_GrantColumnPriv(
         p_grantee IN VARCHAR2,
         p_table IN VARCHAR2,
         p_column IN VARCHAR2,
         p_priv IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_grant IN NUMBER
     ) AS
+        v_sql VARCHAR2(1000); 
     BEGIN
-        EXECUTE IMMEDIATE 'GRANT ' || p_priv ||
-                          ' (' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_column) || ') ' ||
-                          ' ON ' || DBMS_ASSERT.SQL_OBJECT_NAME(p_table) || 
-                          ' TO ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
+        v_sql := 'GRANT ' || p_priv || ' (' || p_column || ') ON ' || 
+             DBMS_ASSERT.SQL_OBJECT_NAME(p_table) || 
+             ' TO ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
+
+        IF p_with_grant = 1 THEN
+            v_sql := v_sql || ' WITH GRANT OPTION';
+        END IF;
         
-        p_status := 'SUCCESS';
-        p_message := 'Granted ' || p_priv || ' on column ' || p_column || ' of ' || p_table || ' to ' || p_grantee;
-        
+        EXECUTE IMMEDIATE v_sql;
+
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to grant column privilege: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to grant column privilege: ' || SQLERRM);
     END sp_GrantColumnPriv;
     
     /**
@@ -754,15 +712,11 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
      * @param p_grantee - User or role to revoke privilege from
      * @param p_objname - Object name
      * @param p_priv - Privilege to revoke
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_RevokeObjectPriv(
         p_grantee IN VARCHAR2,
         p_objname IN VARCHAR2,
-        p_priv IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_priv IN VARCHAR2
     ) AS
         v_sql VARCHAR2(1000);
         v_valid_grantee VARCHAR2(128);
@@ -776,13 +730,9 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         v_sql := 'REVOKE ' || v_valid_priv || ' ON ' || v_valid_objname || ' FROM ' || v_valid_grantee;
         EXECUTE IMMEDIATE v_sql;
         
-        p_status := 'SUCCESS';
-        p_message := 'Object privilege revoked successfully';
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to revoke object privilege: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to revoke object privilege: ' || SQLERRM);
     END sp_RevokeObjectPriv;
     
     /**
@@ -790,15 +740,11 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
      * @param p_grantee - User or role to grant to
      * @param p_role_name - Role name to grant
      * @param p_with_admin - 1 = WITH ADMIN OPTION, 0 = without
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_GrantRole(
         p_grantee IN VARCHAR2,
         p_role_name IN VARCHAR2,
-        p_with_admin IN NUMBER,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_admin IN NUMBER
     ) AS
         v_sql VARCHAR2(500);
         v_valid_grantee VARCHAR2(128);
@@ -815,27 +761,19 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         
         EXECUTE IMMEDIATE v_sql;
         
-        p_status := 'SUCCESS';
-        p_message := 'Role granted successfully';
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to grant role: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to grant role: ' || SQLERRM);
     END sp_GrantRole;
     
     /**
      * Revoke role from user
      * @param p_grantee - User or role to revoke from
      * @param p_role_name - Role name to revoke
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_RevokeRole(
         p_grantee IN VARCHAR2,
-        p_role_name IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_role_name IN VARCHAR2
     ) AS
         v_valid_grantee VARCHAR2(128);
         v_valid_role VARCHAR2(128);
@@ -845,13 +783,9 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         
         EXECUTE IMMEDIATE 'REVOKE ' || v_valid_role || ' FROM ' || v_valid_grantee;
         
-        p_status := 'SUCCESS';
-        p_message := 'Role revoked successfully';
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to revoke role: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to revoke role: ' || SQLERRM);
     END sp_RevokeRole;
     
     /**
@@ -859,22 +793,16 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
      * @param p_grantee - User or role to grant to
      * @param p_priv_name - System privilege name (e.g., CREATE SESSION, CREATE TABLE)
      * @param p_with_admin - 1 = WITH ADMIN OPTION, 0 = without
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_GrantSystemPriv(
         p_grantee IN VARCHAR2,
         p_priv_name IN VARCHAR2,
-        p_with_admin IN NUMBER,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_with_admin IN NUMBER
     ) AS
         v_sql VARCHAR2(500);
         v_valid_grantee VARCHAR2(128);
-        v_valid_priv VARCHAR2(128);
     BEGIN
         v_valid_grantee := DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
-        --v_valid_priv := DBMS_ASSERT.SIMPLE_SQL_NAME(p_priv_name);
         
         v_sql := 'GRANT ' || p_priv_name || ' TO ' || v_valid_grantee;
         
@@ -884,43 +812,29 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         
         EXECUTE IMMEDIATE v_sql;
         
-        p_status := 'SUCCESS';
-        p_message := 'System privilege granted successfully';
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to grant system privilege: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to grant system privilege: ' || SQLERRM);
     END sp_GrantSystemPriv;
     
     /**
      * Revoke system privilege from user
      * @param p_grantee - User or role to revoke from
      * @param p_priv_name - System privilege name
-     * @param p_status - Output status (SUCCESS/ERROR)
-     * @param p_message - Output message
      */
     PROCEDURE sp_RevokeSystemPriv(
         p_grantee IN VARCHAR2,
-        p_priv_name IN VARCHAR2,
-        p_status OUT VARCHAR2,
-        p_message OUT VARCHAR2
+        p_priv_name IN VARCHAR2
     ) AS
         v_valid_grantee VARCHAR2(128);
-        v_valid_priv VARCHAR2(128);
     BEGIN
         v_valid_grantee := DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
-        -- v_valid_priv := DBMS_ASSERT.SIMPLE_SQL_NAME(p_priv_name);
         
         EXECUTE IMMEDIATE 'REVOKE ' || p_priv_name || ' FROM ' || v_valid_grantee;
         
-        p_status := 'SUCCESS';
-        p_message := 'System privilege revoked successfully';
-        
     EXCEPTION
         WHEN OTHERS THEN
-            p_status := 'ERROR';
-            p_message := 'Failed to revoke system privilege: ' || SQLERRM;
+            RAISE_APPLICATION_ERROR(-20001, 'Failed to revoke system privilege: ' || SQLERRM);
     END sp_RevokeSystemPriv;
     
     -- =============================================================================
@@ -946,7 +860,6 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
     ) AS
         v_offset NUMBER;
         v_search_pattern VARCHAR2(200);
-        v_error_msg VARCHAR2(4000);
     BEGIN
         -- Calculate offset for pagination
         v_offset := (p_page - 1) * p_size;
@@ -994,13 +907,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             
     EXCEPTION
         WHEN OTHERS THEN
-            -- Capture error message into variable
-            v_error_msg := SQLERRM;
-            OPEN p_cursor FOR
-                SELECT 
-                    'ERROR' AS status,
-                    v_error_msg AS error_message
-                FROM DUAL;
+            RAISE_APPLICATION_ERROR(-20001, 'sp_GetAllObjects failed: ' || SQLERRM);
     END sp_GetAllObjects;
     
     /**
@@ -1013,7 +920,6 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         p_cursor OUT SYS_REFCURSOR
     ) AS
         v_valid_table VARCHAR2(128);
-        v_error_msg VARCHAR2(4000);
     BEGIN
         v_valid_table := DBMS_ASSERT.SIMPLE_SQL_NAME(p_table_name);
         
@@ -1025,13 +931,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             
     EXCEPTION
         WHEN OTHERS THEN
-            -- Capture error message into variable
-            v_error_msg := SQLERRM;
-            OPEN p_cursor FOR
-                SELECT 
-                    'ERROR' AS status,
-                    v_error_msg AS error_message
-                FROM DUAL;
+            RAISE_APPLICATION_ERROR(-20001, 'sp_GetColumns failed: ' || SQLERRM);
     END sp_GetColumns;
     
     /**
@@ -1044,26 +944,193 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         p_cursor OUT SYS_REFCURSOR
     ) AS
         v_valid_grantee VARCHAR2(128);
-        v_error_msg VARCHAR2(4000);
     BEGIN
         v_valid_grantee := DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
-        
+
         OPEN p_cursor FOR
             SELECT privilege, owner, table_name, grantable
             FROM dba_tab_privs
             WHERE grantee = UPPER(v_valid_grantee)
+            UNION ALL
+            SELECT privilege || ' (' || column_name || ')', owner, table_name, grantable
+            FROM dba_col_privs
+            WHERE grantee = UPPER(v_valid_grantee)
             ORDER BY owner, table_name, privilege;
-            
+
     EXCEPTION
         WHEN OTHERS THEN
-            -- Capture error message into variable
-            v_error_msg := SQLERRM;
-            OPEN p_cursor FOR
-                SELECT 
-                    'ERROR' AS status,
-                    v_error_msg AS error_message
-                FROM DUAL;
+            RAISE_APPLICATION_ERROR(-20001, 'sp_GetExistingPrivs failed: ' || SQLERRM);
     END sp_GetExistingPrivs;
-    
+
+    /**
+     * Get system privileges for a user
+     * @param p_grantee - Username
+     * @param p_cursor - Output cursor with privilege + admin_option
+     */
+    PROCEDURE sp_GetUserSysPrivs(
+        p_grantee IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT privilege, admin_option
+            FROM dba_sys_privs
+            WHERE grantee = UPPER(p_grantee);
+    END sp_GetUserSysPrivs;
+
+    /**
+     * Get all system privileges supported by Oracle
+     * @param p_cursor - Output cursor with privilege names
+     */
+    PROCEDURE sp_GetAllSysPrivs(
+        p_page IN NUMBER DEFAULT 1,
+        p_size IN NUMBER DEFAULT 50,
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+        v_offset NUMBER;
+    BEGIN
+        v_offset := (p_page - 1) * p_size;
+
+        OPEN p_cursor FOR
+            SELECT *
+            FROM (
+                SELECT
+                    name,
+                    ROW_NUMBER() OVER (ORDER BY name) AS rn,
+                    COUNT(*) OVER () AS total_count
+                FROM system_privilege_map
+            )
+            WHERE rn > v_offset
+              AND rn <= (v_offset + p_size)
+            ORDER BY name;
+    END sp_GetAllSysPrivs;
+
+    PROCEDURE sp_GetTablespaces(
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT tablespace_name
+            FROM dba_tablespaces
+            WHERE contents = 'PERMANENT'
+              AND status = 'ONLINE';
+    END;
+
+    PROCEDURE sp_GetTemporaryTablespaces(
+        p_cursor OUT SYS_REFCURSOR
+    ) AS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT tablespace_name
+            FROM dba_tablespaces
+            WHERE contents = 'TEMPORARY'
+              AND status = 'ONLINE';
+    END;
+
 END PKG_USER_ROLE_MGMT;
 /
+
+-- =============================================================================
+-- STANDALONE PROCEDURES FOR LOGIN PHASE (AUTHID DEFINER for privileges)
+-- =============================================================================
+
+/**
+ * Get roles granted to a specific user (with pagination)
+ * STANDALONE PROCEDURE - Uses definer's rights to query dba_role_privs
+ * @param p_username - Username to fetch roles for
+ * @param p_search - Optional search filter
+ * @param p_page - Page number (1-based)
+ * @param p_size - Records per page
+ * @param p_cursor - Output cursor with role data
+ */
+CREATE OR REPLACE PROCEDURE sp_GetUserRoles(
+    p_username IN VARCHAR2,
+    p_search IN VARCHAR2 DEFAULT NULL,
+    p_page IN NUMBER DEFAULT 1,
+    p_size IN NUMBER DEFAULT 20,
+    p_cursor OUT SYS_REFCURSOR
+)
+AUTHID DEFINER
+AS
+    v_offset NUMBER;
+BEGIN
+    v_offset := (p_page - 1) * p_size;
+    
+    OPEN p_cursor FOR
+        WITH user_roles AS (
+            SELECT 
+                granted_role,
+                admin_option,
+                ROW_NUMBER() OVER (ORDER BY granted_role) AS rn
+            FROM dba_role_privs
+            WHERE grantee = UPPER(p_username)
+              AND (p_search IS NULL OR UPPER(granted_role) LIKE '%' || UPPER(p_search) || '%')
+        ),
+        total AS (
+            SELECT COUNT(*) AS total_count
+            FROM user_roles
+        )
+        SELECT 
+            ur.granted_role,
+            ur.admin_option,
+            t.total_count
+        FROM user_roles ur
+        CROSS JOIN total t
+        WHERE ur.rn > v_offset
+          AND ur.rn <= v_offset + p_size
+        ORDER BY ur.granted_role;
+        
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Error fetching user roles: ' || SQLERRM);
+END sp_GetUserRoles;
+/
+
+/**
+ * Set active role for current session
+ * STANDALONE PROCEDURE - Executes with caller's privileges for SET ROLE
+ * @param p_role_name - Role to activate
+ * @param p_password - Optional password (for password-protected roles)
+ */
+CREATE OR REPLACE PROCEDURE sp_SetRole(
+    p_role_name IN VARCHAR2,
+    p_password IN VARCHAR2 DEFAULT NULL
+)
+AUTHID CURRENT_USER
+AS
+    v_sql VARCHAR2(1000);
+    v_count NUMBER;
+BEGIN
+    -- Validate role exists and is granted to current user
+    SELECT COUNT(*)
+    INTO v_count
+    FROM user_role_privs
+    WHERE granted_role = UPPER(p_role_name);
+      
+    IF v_count = 0 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Role ' || p_role_name || ' is not granted to current user');
+    END IF;
+    
+    -- Execute SET ROLE command (runs as current user)
+    IF p_password IS NOT NULL AND LENGTH(TRIM(p_password)) > 0 THEN
+        v_sql := 'SET ROLE ' || DBMS_ASSERT.ENQUOTE_NAME(UPPER(p_role_name)) || 
+                 ' IDENTIFIED BY "' || p_password || '"';
+    ELSE
+        v_sql := 'SET ROLE ' || DBMS_ASSERT.ENQUOTE_NAME(UPPER(p_role_name));
+    END IF;
+    
+    EXECUTE IMMEDIATE v_sql;
+    
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Error setting role: ' || SQLERRM);
+END sp_SetRole;
+/
+
+-- =============================================================================
+-- GRANT PERMISSIONS & CREATE PUBLIC SYNONYMS
+-- =============================================================================
+
+-- Grant execute on standalone procedures to all users
+GRANT EXECUTE ON sp_GetUserRoles TO PUBLIC;
+GRANT EXECUTE ON sp_SetRole TO PUBLIC;
