@@ -1,0 +1,103 @@
+using oracle_winform.Services.DichVu;
+using oracle_winform.ViewModels.DichVu;
+
+namespace oracle_winform.Forms.DichVu
+{
+    public partial class DichVuListView : Form
+    {
+        private readonly MockDichVuService _service;
+        private readonly DichVuListViewModel _viewModel;
+        private readonly BindingSource _bindingSource = new();
+
+        public DichVuListView()
+        {
+            InitializeComponent();
+
+            _service = new MockDichVuService();
+            _viewModel = new DichVuListViewModel(_service);
+            _viewModel.ErrorOccurred += OnError;
+
+            _bindingSource.DataSource = _viewModel.Items;
+            dgvDichVu.DataSource = _bindingSource;
+
+            Shown += DichVuListView_Shown;
+        }
+
+        private async void DichVuListView_Shown(object? sender, EventArgs e)
+        {
+            await _viewModel.LoadAsync();
+            _bindingSource.ResetBindings(false);
+            UpdatePageInfo();
+        }
+
+        private async void BtnCreate_Click(object? sender, EventArgs e)
+        {
+            using var create = new DichVuCreateView();
+            if (create.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            await _viewModel.CreateAsync(create.MaHsba, create.LoaiDv, create.NgayDv, create.MaKtv, create.KetQua);
+            _bindingSource.ResetBindings(false);
+            UpdatePageInfo();
+        }
+
+        private void BtnViewDetail_Click(object? sender, EventArgs e)
+        {
+            OpenDetail();
+        }
+
+        private void DgvDichVu_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex >= 0)
+            {
+                OpenDetail();
+            }
+        }
+
+        private async void BtnPreviousPage_Click(object? sender, EventArgs e)
+        {
+            await _viewModel.PreviousPageAsync();
+            _bindingSource.ResetBindings(false);
+            UpdatePageInfo();
+        }
+
+        private async void BtnNextPage_Click(object? sender, EventArgs e)
+        {
+            await _viewModel.NextPageAsync();
+            _bindingSource.ResetBindings(false);
+            UpdatePageInfo();
+        }
+
+        private void UpdatePageInfo()
+        {
+            lblPageInfo.Text = $"Page {_viewModel.CurrentPage} / {_viewModel.TotalPages}";
+            btnPreviousPage.Enabled = _viewModel.CurrentPage > 1;
+            btnNextPage.Enabled = _viewModel.CurrentPage < _viewModel.TotalPages;
+        }
+
+        private void OpenDetail()
+        {
+            if (dgvDichVu.CurrentRow?.DataBoundItem is not DichVuListItemViewModel row)
+            {
+                MessageBox.Show("Vui lòng ch?n m?t b?n ghi d?ch v?.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using var detail = new DichVuDetailView(_service, row.MaHsba, row.LoaiDv, row.NgayDv);
+            detail.ShowDialog(this);
+        }
+
+        private void OnError(object? sender, string message)
+        {
+            MessageBox.Show(message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            _viewModel.ErrorOccurred -= OnError;
+            base.OnFormClosing(e);
+        }
+    }
+}
