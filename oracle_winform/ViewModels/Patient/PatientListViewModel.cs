@@ -6,7 +6,7 @@ namespace oracle_winform.ViewModels.Patient
 {
     public partial class PatientListViewModel : BaseViewModel
     {
-        private readonly MockPatientService _mockPatientService;
+        private readonly IPatientService _patientService;
 
         [ObservableProperty]
         private ObservableCollection<PatientListItemViewModel> patients = new();
@@ -28,9 +28,9 @@ namespace oracle_winform.ViewModels.Patient
 
         public event EventHandler<string>? ErrorOccurred;
 
-        public PatientListViewModel(MockPatientService mockPatientService)
+        public PatientListViewModel(IPatientService patientService)
         {
-            _mockPatientService = mockPatientService;
+            _patientService = patientService;
             Title = "Danh sách b?nh nhân";
         }
 
@@ -41,10 +41,10 @@ namespace oracle_winform.ViewModels.Patient
             try
             {
                 IsBusy = true;
-                var (data, pagination) = await _mockPatientService.GetPatientsAsync(CurrentPage, PageSize);
+                var pageData = await _patientService.GetPatientsAsync(CurrentPage, PageSize);
 
                 Patients.Clear();
-                foreach (var item in data)
+                foreach (var item in pageData.Items)
                 {
                     Patients.Add(new PatientListItemViewModel
                     {
@@ -56,8 +56,8 @@ namespace oracle_winform.ViewModels.Patient
                     });
                 }
 
-                TotalItems = pagination.TotalItems;
-                TotalPages = pagination.TotalPages;
+                TotalItems = pageData.Pagination.TotalItems;
+                TotalPages = pageData.Pagination.TotalPages;
             }
             catch (Exception ex)
             {
@@ -87,19 +87,10 @@ namespace oracle_winform.ViewModels.Patient
             }
         }
 
-        public async Task CreatePatientAsync(string tenBn, string phai, DateTime ngaySinh, string cccd)
+        public Task CreatePatientAsync(string tenBn, string phai, DateTime ngaySinh, string cccd)
         {
-            try
-            {
-                await _mockPatientService.CreatePatientAsync(tenBn, phai, ngaySinh, cccd);
-
-                // Reload current page, but if the new item creates a new page user can navigate to it.
-                await LoadPatientsAsync();
-            }
-            catch (Exception ex)
-            {
-                ErrorOccurred?.Invoke(this, $"Failed to create patient: {ex.Message}");
-            }
+            ErrorOccurred?.Invoke(this, "Create patient API is not implemented yet in real service.");
+            return Task.CompletedTask;
         }
     }
 

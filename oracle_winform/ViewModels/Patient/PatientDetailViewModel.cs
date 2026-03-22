@@ -5,7 +5,7 @@ namespace oracle_winform.ViewModels.Patient
 {
     public partial class PatientDetailViewModel : BaseViewModel
     {
-        private readonly MockPatientService _mockPatientService;
+        private readonly IPatientService _patientService;
 
         [ObservableProperty]
         private int maBn;
@@ -45,9 +45,9 @@ namespace oracle_winform.ViewModels.Patient
 
         public event EventHandler<string>? ErrorOccurred;
 
-        public PatientDetailViewModel(MockPatientService mockPatientService)
+        public PatientDetailViewModel(IPatientService patientService)
         {
-            _mockPatientService = mockPatientService;
+            _patientService = patientService;
             Title = "Chi ti?t b?nh nhân";
         }
 
@@ -59,7 +59,7 @@ namespace oracle_winform.ViewModels.Patient
             {
                 IsBusy = true;
 
-                var patient = await _mockPatientService.GetPatientByIdAsync(patientId);
+                var patient = await _patientService.GetPatientByIdAsync(patientId);
                 if (patient == null)
                 {
                     ErrorOccurred?.Invoke(this, $"Patient {patientId} not found");

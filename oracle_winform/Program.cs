@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using oracle_winform.Services;
+using oracle_winform.Services.Patient;
 using oracle_winform.ViewModels;
 using oracle_winform.Forms;
-using oracle_winform.Forms.Patient;
 
 namespace oracle_winform
 {
@@ -77,6 +77,7 @@ namespace oracle_winform
             services.AddSingleton<IRoleService, RoleService>();
             services.AddSingleton<IMetadataService, MetadataService>();
             services.AddSingleton<IPrivilegeService, PrivilegeService>();
+            services.AddSingleton<IPatientService, PatientService>();
 
             // Register ViewModels
             services.AddTransient<LoginViewModel>();

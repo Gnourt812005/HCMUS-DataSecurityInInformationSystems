@@ -54,7 +54,7 @@ namespace oracle_winform.Services.Patient
                         totalCount = reader.GetInt32Value("TOTAL_COUNT");
                     }
 
-                    result.Items.Add(MapPatient(reader));
+                    result.Items.Add(MapPatientListRow(reader));
                 }
 
                 result.Pagination.TotalItems = totalCount;
@@ -150,6 +150,18 @@ namespace oracle_winform.Services.Patient
             {
                 throw new InvalidOperationException($"Failed to delete patient: {ex.Message}", ex);
             }
+        }
+
+        private static PatientModel MapPatientListRow(IDataRecord record)
+        {
+            return new PatientModel
+            {
+                MaBn = record.GetInt32Value("MA_BN"),
+                TenBn = record.GetStringValue("TEN_BN"),
+                Phai = record.GetStringValue("PHAI"),
+                NgaySinh = record.GetDateTimeValue("NGAY_SINH"),
+                Cccd = record.GetStringValue("CCCD")
+            };
         }
 
         private static PatientModel MapPatient(IDataRecord record)

@@ -3,13 +3,16 @@
 -- 50 Kỹ thuật viên
 -- 100000 Bệnh nhân (Tạm thời seed 100 bệnh nhân)
 
-ALTER SESSION SET CURRENT_SCHEMA = ADMIN_HOSPITAL;
+-- RUN as ADMIN_HOSPITAL to create users and assign roles
 
+ALTER SESSION SET CURRENT_SCHEMA = ADMIN_HOSPITAL;
+/
 SET SERVEROUTPUT ON;
 
 BEGIN
     DBMS_OUTPUT.PUT_LINE('Seeding 20 Điều phối viên...');
     FOR i IN 1..20 LOOP
+        -- DBMS_OUTPUT.PUT_LINE('Creating Điều phối viên ' || '079100' || TO_CHAR(i, 'FM000000'));    
         ADMIN_HOSPITAL.CREATE_NEW_USER('Test@123', 0, '079100' || TO_CHAR(i, 'FM000000'));
     END LOOP;
 
@@ -24,7 +27,7 @@ BEGIN
     END LOOP;
 
     DBMS_OUTPUT.PUT_LINE('Seeding 100000 Bệnh nhân...');
-    FOR i IN 1..100000 LOOP
+    FOR i IN 1..100 LOOP
         ADMIN_HOSPITAL.CREATE_NEW_USER('Test@123', 3, '079103' || TO_CHAR(i, 'FM000000'));
     END LOOP;
     
