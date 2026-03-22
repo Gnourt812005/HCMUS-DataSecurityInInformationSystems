@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using oracle_winform.Services;
 using oracle_winform.ViewModels;
 using oracle_winform.Forms;
+using oracle_winform.Forms.Patient;
 
 namespace oracle_winform
 {
@@ -15,10 +16,13 @@ namespace oracle_winform
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
 
+            // TEMP: Open Dashboard UI directly for Project 2 phase-1 (mock flow)
+            Application.Run(new DashboardForm());
+            return;
+
+            /*
             // Load database configuration from .env
             try
             {
@@ -83,6 +87,7 @@ namespace oracle_winform
                     break;
                 }
             }
+            */
         }
 
         private static void ConfigureServices(IServiceCollection services)
