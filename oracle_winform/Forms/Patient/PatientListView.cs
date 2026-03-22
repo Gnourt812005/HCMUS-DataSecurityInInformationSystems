@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using oracle_winform.Services.Patient;
 using oracle_winform.ViewModels.Patient;
 
@@ -7,14 +8,16 @@ namespace oracle_winform.Forms.Patient
     {
         private readonly BindingSource _bindingSource = new();
         private readonly PatientListViewModel _viewModel;
-        private readonly MockPatientService _mockPatientService;
+        private readonly IPatientService _patientService;
 
         public PatientListView()
         {
             InitializeComponent();
 
-            _mockPatientService = new MockPatientService();
-            _viewModel = new PatientListViewModel(_mockPatientService);
+            _patientService = Program.ServiceProvider?.GetRequiredService<IPatientService>()
+                ?? throw new InvalidOperationException("Service provider is not initialized.");
+
+            _viewModel = new PatientListViewModel(_patientService);
             _viewModel.ErrorOccurred += OnErrorOccurred;
 
             _bindingSource.DataSource = _viewModel.Patients;
@@ -90,7 +93,7 @@ namespace oracle_winform.Forms.Patient
                 return;
             }
 
-            using var detail = new PatientDetailView(patient.MaBn, _mockPatientService);
+            using var detail = new PatientDetailView(patient.MaBn, _patientService);
             detail.ShowDialog(this);
         }
 

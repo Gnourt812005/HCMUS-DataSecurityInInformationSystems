@@ -24,7 +24,7 @@ namespace oracle_winform.Services.Employee
             try
             {
                 // Assumed existing as requested by user
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetNhanVienById", connection)
+                using var cmd = new OracleCommand("sp_GetNhanVienById", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -58,7 +58,7 @@ namespace oracle_winform.Services.Employee
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_UpdateNhanVienInfo", connection)
+                using var cmd = new OracleCommand("sp_UpdateNhanVienInfo", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };

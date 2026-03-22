@@ -8,12 +8,12 @@ namespace oracle_winform.Forms.Patient
         private readonly PatientDetailViewModel _viewModel;
         private readonly int _patientId;
 
-        public PatientDetailView(int patientId, MockPatientService mockPatientService)
+        public PatientDetailView(int patientId, IPatientService patientService)
         {
             InitializeComponent();
 
             _patientId = patientId;
-            _viewModel = new PatientDetailViewModel(mockPatientService);
+            _viewModel = new PatientDetailViewModel(patientService);
             _viewModel.ErrorOccurred += OnErrorOccurred;
 
             Shown += PatientDetailView_Shown;

@@ -7,7 +7,7 @@
 --   p_search_text: Optional search text (searches in TEN_BN and CCCD)
 --   p_cursor: OUT cursor with result set
 -- =====================================================================
-CREATE OR REPLACE PROCEDURE sp_GetBenhNhanWithPagination(
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetBenhNhanWithPagination(
     p_page_number   IN NUMBER,
     p_page_size     IN NUMBER,
     p_search_text   IN VARCHAR2 DEFAULT NULL,
@@ -36,22 +36,15 @@ BEGIN
                         ELSE '%' 
                       END;
     
-    -- Open cursor with paginated results + total_count
+    -- Return only list UI fields + TOTAL_COUNT
     OPEN p_cursor FOR
         SELECT * FROM (
-            SELECT 
+            SELECT
                 MA_BN,
                 TEN_BN,
                 PHAI,
                 NGAY_SINH,
                 CCCD,
-                SO_NHA,
-                TEN_Duong,
-                QUAN_HUYEN,
-                TINH_TP,
-                TIEN_SU_BENH,
-                TIEN_SU_BENH_GD,
-                DI_UNG_THUOC,
                 ROW_NUMBER() OVER (ORDER BY MA_BN DESC) AS RN,
                 COUNT(*) OVER () AS TOTAL_COUNT
             FROM ADMIN_HOSPITAL.BENH_NHAN
@@ -69,6 +62,43 @@ END sp_GetBenhNhanWithPagination;
 /
 
 -- =====================================================================
+-- PROCEDURE: sp_GetBenhNhanById
+-- Description: Get full patient information by MA_BN
+-- =====================================================================
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetBenhNhanById(
+    p_ma_bn     IN NUMBER,
+    p_cursor    OUT SYS_REFCURSOR
+) AUTHID CURRENT_USER
+AS
+BEGIN
+    IF p_ma_bn IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Patient ID (MA_BN) cannot be null');
+    END IF;
+
+    OPEN p_cursor FOR
+        SELECT
+            MA_BN,
+            TEN_BN,
+            PHAI,
+            NGAY_SINH,
+            CCCD,
+            SO_NHA,
+            TEN_Duong,
+            QUAN_HUYEN,
+            TINH_TP,
+            TIEN_SU_BENH,
+            TIEN_SU_BENH_GD,
+            DI_UNG_THUOC
+        FROM ADMIN_HOSPITAL.BENH_NHAN
+        WHERE MA_BN = p_ma_bn;
+
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Get BenhNhan by id error: ' || SQLERRM);
+END sp_GetBenhNhanById;
+/
+
+-- =====================================================================
 -- 2. PROCEDURE: sp_UpdateBenhNhanInfo
 -- Description: Update patient personal information (address, etc.)
 -- Parameters:
@@ -78,7 +108,7 @@ END sp_GetBenhNhanWithPagination;
 --   p_quan_huyen: District
 --   p_tinh_tp: Province
 -- =====================================================================
-CREATE OR REPLACE PROCEDURE sp_UpdateBenhNhanInfo(
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_UpdateBenhNhanInfo(
     p_ma_bn         IN NUMBER,
     p_so_nha        IN VARCHAR2,
     p_ten_duong     IN NVARCHAR2,
@@ -128,7 +158,7 @@ END sp_UpdateBenhNhanInfo;
 --   p_que_quan: Home province
 --   p_so_dt: Phone number
 -- =====================================================================
-CREATE OR REPLACE PROCEDURE sp_UpdateNhanVienInfo(
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_UpdateNhanVienInfo(
     p_ma_nv         IN NUMBER,
     p_que_quan      IN NVARCHAR2,
     p_so_dt         IN VARCHAR2
@@ -173,7 +203,7 @@ END sp_UpdateNhanVienInfo;
 --   p_ma_bn: Patient ID (MA_BN)
 --   p_force: Force delete even if patient has related records (default FALSE)
 -- =====================================================================
-CREATE OR REPLACE PROCEDURE sp_DeleteBenhNhan(
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_DeleteBenhNhan(
     p_ma_bn         IN NUMBER,
     p_force         IN BOOLEAN DEFAULT FALSE
 ) AUTHID CURRENT_USER
