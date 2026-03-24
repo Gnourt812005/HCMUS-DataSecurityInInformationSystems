@@ -150,6 +150,9 @@ namespace oracle_winform.ViewModels
             System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Loaded data for user: {Username}");
             System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel]   DefaultTablespace: {DefaultTablespace}");
             System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel]   TemporaryTablespace: {TempTablespace}");
+
+            // Load current system privileges
+            _ = LoadCurrentSystemPrivilegesFromDatabaseAsync();
         }
 
         public async Task SaveChangesAsync()
@@ -538,8 +541,6 @@ namespace oracle_winform.ViewModels
                     });
                 }
 
-                LoadCurrentSystemPrivilegesDisplay();
-
                 System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Loaded {SystemPrivileges.Count} system privileges page {SysPrivCurrentPage}/{SysPrivTotalPages}");
             }
             catch (Exception ex)
@@ -582,8 +583,9 @@ namespace oracle_winform.ViewModels
                     grantCount++;
                 }
 
-                // Reload data
+                // Reload both list and display
                 await LoadSystemPrivilegesAsync();
+                await LoadCurrentSystemPrivilegesFromDatabaseAsync();
 
                 SuccessNotification?.Invoke(this, $"Granted {grantCount} system privilege(s) successfully");
             }
@@ -617,8 +619,9 @@ namespace oracle_winform.ViewModels
                     }
                 }
 
-                // Reload data
+                // Reload both list and display
                 await LoadSystemPrivilegesAsync();
+                await LoadCurrentSystemPrivilegesFromDatabaseAsync();
 
                 if (revokeCount > 0)
                 {
@@ -636,21 +639,35 @@ namespace oracle_winform.ViewModels
             }
         }
 
-        public void LoadCurrentSystemPrivilegesDisplay()
+        private async Task LoadCurrentSystemPrivilegesFromDatabaseAsync()
         {
-            DisplaySystemCurrentPrivilege.Clear();
+            if (User == null) return;
 
-            foreach (var priv in SystemPrivileges.Where(p => p.IsGranted))
+            try
             {
-                string display = priv.Name;
-                if (priv.WithAdmin)
-                {
-                    display += " (WITH ADMIN OPTION)";
-                }
-                DisplaySystemCurrentPrivilege.Add(display);
-            }
+                var userSystemPrivileges = await _privilegeService.GetUserSystemPrivilegesAsync(User.Username);
 
-            OnPropertyChanged(nameof(DisplaySystemCurrentPrivilege));
+                DisplaySystemCurrentPrivilege.Clear();
+
+                foreach (var priv in userSystemPrivileges)
+                {
+                    string display = priv.Privilege;
+                    if (priv.AdminOption == "YES")
+                    {
+                        display += " (WITH ADMIN OPTION)";
+                    }
+                    DisplaySystemCurrentPrivilege.Add(display);
+                }
+
+                OnPropertyChanged(nameof(DisplaySystemCurrentPrivilege));
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Loaded {DisplaySystemCurrentPrivilege.Count} current system privileges for {User.Username}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Error loading current system privileges: {ex.Message}");
+                DisplaySystemCurrentPrivilege.Clear();
+            }
         }
     }
 }
