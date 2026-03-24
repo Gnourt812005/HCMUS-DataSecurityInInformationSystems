@@ -1,5 +1,4 @@
 using Oracle.ManagedDataAccess.Client;
-using oracle_winform.Models;
 using oracle_winform.Types;
 using System.Data;
 
@@ -28,11 +27,11 @@ namespace oracle_winform.Services
                     throw new FileNotFoundException($".env file not found at: {envPath}");
                 }
 
-                DotNetEnv.Env.Load(envPath);
-                
-                _host = Environment.GetEnvironmentVariable("ORACLE_HOST");
-                _port = Environment.GetEnvironmentVariable("ORACLE_PORT");
-                _serviceName = Environment.GetEnvironmentVariable("ORACLE_SERVICE_NAME");
+                var envVars = ParseEnvFile(envPath);
+
+                _host = GetEnvValue(envVars, "ORACLE_HOST");
+                _port = GetEnvValue(envVars, "ORACLE_PORT");
+                _serviceName = GetEnvValue(envVars, "ORACLE_SERVICE_NAME");
 
                 if (string.IsNullOrEmpty(_host) || string.IsNullOrEmpty(_port) || string.IsNullOrEmpty(_serviceName))
                 {
@@ -48,6 +47,45 @@ namespace oracle_winform.Services
             }
         }
 
+        private static Dictionary<string, string> ParseEnvFile(string envPath)
+        {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var rawLine in File.ReadAllLines(envPath))
+            {
+                var line = rawLine.Trim();
+                if (string.IsNullOrWhiteSpace(line) || line.StartsWith('#'))
+                    continue;
+
+                var separatorIndex = line.IndexOf('=');
+                if (separatorIndex <= 0)
+                    continue;
+
+                var key = line[..separatorIndex].Trim();
+                var value = line[(separatorIndex + 1)..].Trim();
+
+                if ((value.StartsWith('"') && value.EndsWith('"')) ||
+                    (value.StartsWith('\'') && value.EndsWith('\'')))
+                {
+                    value = value[1..^1];
+                }
+
+                result[key] = value;
+            }
+
+            return result;
+        }
+
+        private static string? GetEnvValue(Dictionary<string, string> envVars, string key)
+        {
+            if (envVars.TryGetValue(key, out var fileValue) && !string.IsNullOrWhiteSpace(fileValue))
+            {
+                return fileValue;
+            }
+
+            return Environment.GetEnvironmentVariable(key);
+        }
+
         /// <summary>
         /// Initialize and open a persistent connection to Oracle Database
         /// </summary>
@@ -55,7 +93,7 @@ namespace oracle_winform.Services
         {
             System.Diagnostics.Debug.WriteLine("[OracleService] InitializeConnection called");
             System.Diagnostics.Debug.WriteLine($"[OracleService] Connecting as: {config.Username} (IsSysDba: {config.IsSysDba})");
-            
+
             if (string.IsNullOrEmpty(_host))
             {
                 throw new InvalidOperationException("Database configuration not loaded. Call LoadDatabaseConfig() first.");
@@ -80,10 +118,10 @@ namespace oracle_winform.Services
 
             var dbaMode = config.IsSysDba ? "DBA Privilege=SYSDBA;" : string.Empty;
             var connectionString = $"Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={_host})(PORT={_port}))(CONNECT_DATA=(SERVICE_NAME={_serviceName})));User Id={config.Username};Password={config.Password};{dbaMode}";
-            
+
             _connection = new OracleConnection(connectionString);
             _connection.Open();
-            
+
             System.Diagnostics.Debug.WriteLine($"[OracleService] ? New connection established. User: {GetCurrentUser()}, State: {_connection.State}");
         }
 
@@ -93,7 +131,7 @@ namespace oracle_winform.Services
         public async Task<(bool Success, string Message)> TestConnectionAsync(OracleConnectionConfig config)
         {
             System.Diagnostics.Debug.WriteLine("[OracleService] TestConnectionAsync called");
-            
+
             if (string.IsNullOrEmpty(_host))
             {
                 return (false, "Database configuration not loaded.");
@@ -131,12 +169,12 @@ namespace oracle_winform.Services
         public OracleConnection? GetConnection()
         {
             System.Diagnostics.Debug.WriteLine($"[OracleService] GetConnection called. State: {_connection?.State}");
-            
+
             if (_connection == null || _connection.State != ConnectionState.Open)
             {
                 System.Diagnostics.Debug.WriteLine("[OracleService] WARNING: Connection is not open!");
             }
-            
+
             return _connection;
         }
 
@@ -153,7 +191,7 @@ namespace oracle_winform.Services
                 using var cmd = _connection.CreateCommand();
                 cmd.CommandText = "SELECT USER FROM DUAL";
                 var result = cmd.ExecuteScalar();
-                return result?.ToString()  ?? "Unknown";
+                return result?.ToString() ?? "Unknown";
             }
             catch
             {
@@ -167,7 +205,7 @@ namespace oracle_winform.Services
         public void CloseConnection()
         {
             System.Diagnostics.Debug.WriteLine("[OracleService] CloseConnection called");
-            
+
             if (_connection != null)
             {
                 try
