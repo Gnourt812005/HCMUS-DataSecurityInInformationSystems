@@ -57,6 +57,10 @@ namespace oracle_winform.Forms
             // System Privileges Tab
             systemPrivilegePanel.SystemPrivileges = _viewModel.SystemPrivileges;
 
+            // Current Privileges Tab
+            currentPrivilegesSummaryPanel.SetObjectPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+            currentPrivilegesSummaryPanel.SetSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+
             // Listen to ViewModel property changes
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
@@ -92,16 +96,31 @@ namespace oracle_winform.Forms
                     _viewModel.LoadCurrentSystemPrivilegesFromCache();
 
                     systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                    currentPrivilegesSummaryPanel.SetObjectPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                    currentPrivilegesSummaryPanel.SetSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
                 }
                 else
                 {
                     systemPrivilegePanel.ClearCurrentGrantedSystemPrivileges();
+                    currentPrivilegesSummaryPanel.Clear();
                 }
             }
             if (e.PropertyName == nameof(_viewModel.HasPassword))
             {
                 txtPassword.Visible = _viewModel.HasPassword;
                 _isDirty = true;
+            }
+            if (e.PropertyName == nameof(_viewModel.DisplayObjectCurrentPrivilege))
+            {
+                currentPrivilegesSummaryPanel.SetObjectPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+            }
+            if (e.PropertyName == nameof(_viewModel.DisplaySelectedObjectPrivileges))
+            {
+                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplaySelectedObjectPrivileges);
+            }
+            if (e.PropertyName == nameof(_viewModel.DisplaySystemCurrentPrivilege))
+            {
+                currentPrivilegesSummaryPanel.SetSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
             }
         }
 
@@ -216,9 +235,9 @@ namespace oracle_winform.Forms
             _viewModel.SelectedDatabaseObject = obj;
 
             if (privilegePanel.InvokeRequired)
-                privilegePanel.Invoke(() => privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege));
+                privilegePanel.Invoke(() => privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplaySelectedObjectPrivileges));
             else
-                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplaySelectedObjectPrivileges);
         }
 
         private void SetupColumnsUpdateListener()
@@ -280,10 +299,13 @@ namespace oracle_winform.Forms
             if (_viewModel.CurrentRoleInfo != null)
             {
                 systemPrivilegePanel.SetCurrentGrantedSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                currentPrivilegesSummaryPanel.SetObjectPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
+                currentPrivilegesSummaryPanel.SetSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
             }
             else
             {
                 systemPrivilegePanel.ClearCurrentGrantedSystemPrivileges();
+                currentPrivilegesSummaryPanel.Clear();
             }
         }
 
@@ -392,15 +414,14 @@ namespace oracle_winform.Forms
                     return;
                 }
 
-                await _viewModel.GrantPrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges, grantOptionPrivileges);
+                var selectedObject = privilegePanel.SelectedObject;
+                
+                await _viewModel.GrantPrivilegesAsync(selectedObject, checkedPrivileges, grantOptionPrivileges);
                 MessageBox.Show("Privileges granted successfully!", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                if (privilegePanel.SelectedObject != null)
-                {
-                    _viewModel.LoadCurrentObjectPrivilegesFromCache(privilegePanel.SelectedObject);
-                    privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
-                }
+                // Update the privilege panel's selected object display using new property
+                _viewModel.LoadCurrentObjectPrivilegesFromCache(selectedObject);
 
                 // Refresh after grant
                 await _viewModel.LoadPrivilegesData();
@@ -441,15 +462,13 @@ namespace oracle_winform.Forms
 
                 if (result == DialogResult.Yes)
                 {
-                    await _viewModel.RevokePrivilegesAsync(privilegePanel.SelectedObject, checkedPrivileges);
+                    var selectedObject = privilegePanel.SelectedObject;
+                    
+                    await _viewModel.RevokePrivilegesAsync(selectedObject, checkedPrivileges);
                     MessageBox.Show("Privileges revoked successfully!", "Success",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                    if (privilegePanel.SelectedObject != null)
-                    {
-                        _viewModel.LoadCurrentObjectPrivilegesFromCache(privilegePanel.SelectedObject);
-                        privilegePanel.SetCurrentGrantedPrivileges(_viewModel.DisplayObjectCurrentPrivilege);
-                    }
+                    _viewModel.LoadCurrentObjectPrivilegesFromCache(selectedObject);
 
                     // Refresh after revoke
                     await _viewModel.LoadPrivilegesData();

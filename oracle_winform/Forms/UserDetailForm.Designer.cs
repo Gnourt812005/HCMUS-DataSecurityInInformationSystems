@@ -39,6 +39,7 @@
             tabRoles = new TabPage();
             tabObjectPrivileges = new TabPage();
             tabSystemPrivileges = new TabPage();
+            tabCurrentPrivileges = new TabPage();
             pnlHeader.SuspendLayout();
             tabControl.SuspendLayout();
             tabGeneral.SuspendLayout();
@@ -123,6 +124,7 @@
             tabControl.Controls.Add(tabRoles);
             tabControl.Controls.Add(tabObjectPrivileges);
             tabControl.Controls.Add(tabSystemPrivileges);
+            tabControl.Controls.Add(tabCurrentPrivileges);
             tabControl.Location = new Point(0, 80);
             tabControl.Margin = new Padding(3, 4, 3, 4);
             tabControl.Name = "tabControl";
@@ -318,6 +320,17 @@
             tabSystemPrivileges.TabIndex = 3;
             tabSystemPrivileges.Text = "System Privileges";
             // 
+            // tabCurrentPrivileges
+            // 
+            tabCurrentPrivileges.BackColor = Color.White;
+            tabCurrentPrivileges.Location = new Point(4, 29);
+            tabCurrentPrivileges.Margin = new Padding(3, 4, 3, 4);
+            tabCurrentPrivileges.Name = "tabCurrentPrivileges";
+            tabCurrentPrivileges.Padding = new Padding(23, 26, 23, 26);
+            tabCurrentPrivileges.Size = new Size(1135, 687);
+            tabCurrentPrivileges.TabIndex = 4;
+            tabCurrentPrivileges.Text = "Current Privileges";
+            // 
             // UserDetailForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
@@ -363,5 +376,6 @@
         private TabPage tabRoles;
         private TabPage tabObjectPrivileges;
         private TabPage tabSystemPrivileges;
+        private TabPage tabCurrentPrivileges;
     }
 }

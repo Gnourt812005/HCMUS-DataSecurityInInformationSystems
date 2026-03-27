@@ -75,6 +75,9 @@ namespace oracle_winform.ViewModels
         [ObservableProperty]
         private List<string> _displayObjectCurrentPrivilege = new();
 
+        [ObservableProperty]
+        private List<string> _displayAllObjectCurrentPrivileges = new();
+
         // ============================================================================
         // SYSTEM PRIVILEGES PROPERTIES
         // ============================================================================
@@ -153,6 +156,7 @@ namespace oracle_winform.ViewModels
 
             // Load current system privileges
             _ = LoadCurrentSystemPrivilegesFromDatabaseAsync();
+            _ = LoadAllCurrentObjectPrivilegesAsync();
         }
 
         public async Task SaveChangesAsync()
@@ -374,6 +378,7 @@ namespace oracle_winform.ViewModels
                     }
                 }
 
+                await LoadAllCurrentObjectPrivilegesAsync();
                 SuccessNotification?.Invoke(this, $"Granted {grantCount} privilege(s)");
             }
             catch (Exception ex)
@@ -411,6 +416,7 @@ namespace oracle_winform.ViewModels
                     privilege.IsChecked = false;
                 }
 
+                await LoadAllCurrentObjectPrivilegesAsync();
                 SuccessNotification?.Invoke(this, $"Revoked {revokeCount} privilege(s)");
             }
             catch (Exception ex)
@@ -459,6 +465,40 @@ namespace oracle_winform.ViewModels
             {
                 System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Error loading current privileges: {ex.Message}");
                 DisplayObjectCurrentPrivilege.Clear();
+            }
+        }
+
+        public async Task LoadAllCurrentObjectPrivilegesAsync()
+        {
+            if (User == null) return;
+
+            try
+            {
+                // Query all real-time privileges for this user
+                var existingPrivileges = await _metadataService.GetExistingPrivilegesAsync(User.Username);
+
+                DisplayAllObjectCurrentPrivileges.Clear();
+
+                // Load ALL object privileges for this user (not filtered by selected object)
+                foreach (var priv in existingPrivileges)
+                {
+                    string display = priv.PrivilegeSql;
+                    if (priv.WithGrantOption)
+                    {
+                        display += " (WITH GRANT OPTION)";
+                    }
+
+                    DisplayAllObjectCurrentPrivileges.Add(display);
+                }
+
+                OnPropertyChanged(nameof(DisplayAllObjectCurrentPrivileges));
+
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Loaded {DisplayAllObjectCurrentPrivileges.Count} all current object privileges for {User.Username}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Error loading all current object privileges: {ex.Message}");
+                DisplayAllObjectCurrentPrivileges.Clear();
             }
         }
 

@@ -40,12 +40,15 @@ namespace oracle_winform.Forms
             privilegePanel = new oracle_winform.Components.PrivilegeManagementPanel();
             tabSystemPrivileges = new TabPage();
             systemPrivilegePanel = new oracle_winform.Components.SystemPrivilegePanel();
+            tabCurrentPrivileges = new TabPage();
+            currentPrivilegesSummaryPanel = new oracle_winform.Components.CurrentPrivilegesSummaryPanel();
             pnlHeader.SuspendLayout();
             tabControl.SuspendLayout();
             tabGeneral.SuspendLayout();
             tabUsers.SuspendLayout();
             tabObjectPrivileges.SuspendLayout();
             tabSystemPrivileges.SuspendLayout();
+            tabCurrentPrivileges.SuspendLayout();
             SuspendLayout();
             // 
             // pnlHeader
@@ -128,6 +131,7 @@ namespace oracle_winform.Forms
             tabControl.Controls.Add(tabUsers);
             tabControl.Controls.Add(tabObjectPrivileges);
             tabControl.Controls.Add(tabSystemPrivileges);
+            tabControl.Controls.Add(tabCurrentPrivileges);
             tabControl.Location = new Point(0, 100);
             tabControl.Margin = new Padding(4, 5, 4, 5);
             tabControl.Name = "tabControl";
@@ -330,6 +334,29 @@ namespace oracle_winform.Forms
             systemPrivilegePanel.Size = new Size(1363, 449);
             systemPrivilegePanel.TabIndex = 0;
             // 
+            // tabCurrentPrivileges
+            // 
+            tabCurrentPrivileges.BackColor = Color.White;
+            tabCurrentPrivileges.Controls.Add(currentPrivilegesSummaryPanel);
+            tabCurrentPrivileges.Location = new Point(4, 34);
+            tabCurrentPrivileges.Margin = new Padding(4, 5, 4, 5);
+            tabCurrentPrivileges.Name = "tabCurrentPrivileges";
+            tabCurrentPrivileges.Padding = new Padding(29, 33, 29, 33);
+            tabCurrentPrivileges.Size = new Size(1421, 515);
+            tabCurrentPrivileges.TabIndex = 4;
+            tabCurrentPrivileges.Text = "Current Privileges";
+            // 
+            // currentPrivilegesSummaryPanel
+            // 
+            currentPrivilegesSummaryPanel.AutoSize = true;
+            currentPrivilegesSummaryPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            currentPrivilegesSummaryPanel.Dock = DockStyle.Fill;
+            currentPrivilegesSummaryPanel.Location = new Point(29, 33);
+            currentPrivilegesSummaryPanel.Margin = new Padding(6, 8, 6, 8);
+            currentPrivilegesSummaryPanel.Name = "currentPrivilegesSummaryPanel";
+            currentPrivilegesSummaryPanel.Size = new Size(1363, 449);
+            currentPrivilegesSummaryPanel.TabIndex = 0;
+            // 
             // RoleDetailForm
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
@@ -352,6 +379,7 @@ namespace oracle_winform.Forms
             tabObjectPrivileges.ResumeLayout(false);
             tabObjectPrivileges.PerformLayout();
             tabSystemPrivileges.ResumeLayout(false);
+            tabCurrentPrivileges.ResumeLayout(false);
             ResumeLayout(false);
         }
 
@@ -379,6 +407,8 @@ namespace oracle_winform.Forms
         private Components.PrivilegeManagementPanel privilegePanel;
         private TabPage tabSystemPrivileges;
         private Components.SystemPrivilegePanel systemPrivilegePanel;
+        private TabPage tabCurrentPrivileges;
+        private Components.CurrentPrivilegesSummaryPanel currentPrivilegesSummaryPanel;
         private Button btnBack;
     }
 }

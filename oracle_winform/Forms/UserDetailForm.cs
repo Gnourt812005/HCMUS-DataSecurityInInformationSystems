@@ -29,6 +29,7 @@ namespace oracle_winform.Forms
         private Button btnRevokeRole;
         private PrivilegeManagementPanel privilegePanel;
         private SystemPrivilegePanel systemPrivilegePanel;
+        private CurrentPrivilegesSummaryPanel currentPrivilegesSummaryPanel;
         private bool _isGeneralDirty = false;
         private bool _isRolesDirty = false;
 
@@ -57,6 +58,9 @@ namespace oracle_winform.Forms
 
             // ✅ Setup System Privileges Tab
             SetupSystemPrivilegesTab();
+
+            // ✅ Setup Current Privileges Tab
+            SetupCurrentPrivilegesTab();
         }
 
         private async void LoadTablespacesAsync()
@@ -509,6 +513,41 @@ namespace oracle_winform.Forms
 
             System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupSystemPrivilegesTab completed");
         }
+
+        // ============================================================================
+        // CURRENT PRIVILEGES TAB IMPLEMENTATION
+        // ============================================================================
+
+        private void SetupCurrentPrivilegesTab()
+        {
+            currentPrivilegesSummaryPanel = new CurrentPrivilegesSummaryPanel
+            {
+                Dock = DockStyle.Fill
+            };
+
+            // Setup bindings
+            currentPrivilegesSummaryPanel.SetObjectPrivileges(_viewModel.DisplayAllObjectCurrentPrivileges);
+            currentPrivilegesSummaryPanel.SetSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+
+            // Subscribe to property changes
+            _viewModel.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(_viewModel.DisplayAllObjectCurrentPrivileges))
+                {
+                    currentPrivilegesSummaryPanel.SetObjectPrivileges(_viewModel.DisplayAllObjectCurrentPrivileges);
+                }
+                if (e.PropertyName == nameof(_viewModel.DisplaySystemCurrentPrivilege))
+                {
+                    currentPrivilegesSummaryPanel.SetSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                }
+            };
+
+            tabCurrentPrivileges.Controls.Add(currentPrivilegesSummaryPanel);
+
+            System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupCurrentPrivilegesTab completed");
+        }
+
+
 
         private async Task LoadSystemPrivilegesAndRefreshAsync()
         {
