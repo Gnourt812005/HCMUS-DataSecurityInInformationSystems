@@ -19,6 +19,7 @@
         {
             pnlHeader = new Panel();
             btnTogglePrivilegeType = new Button();
+            btnRevoke = new Button();
             lblTitle = new Label();
             dgvPrivileges = new DataGridView();
             pnlHeader.SuspendLayout();
@@ -29,6 +30,7 @@
             // 
             pnlHeader.BackColor = Color.FromArgb(240, 240, 240);
             pnlHeader.BorderStyle = BorderStyle.FixedSingle;
+            pnlHeader.Controls.Add(btnRevoke);
             pnlHeader.Controls.Add(btnTogglePrivilegeType);
             pnlHeader.Controls.Add(lblTitle);
             pnlHeader.Dock = DockStyle.Top;
@@ -37,6 +39,21 @@
             pnlHeader.Padding = new Padding(10);
             pnlHeader.Size = new Size(800, 60);
             pnlHeader.TabIndex = 0;
+            // 
+            // btnRevoke
+            // 
+            btnRevoke.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnRevoke.BackColor = Color.FromArgb(220, 53, 69);
+            btnRevoke.FlatStyle = FlatStyle.Flat;
+            btnRevoke.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnRevoke.ForeColor = Color.White;
+            btnRevoke.Location = new Point(490, 17);
+            btnRevoke.Name = "btnRevoke";
+            btnRevoke.Size = new Size(100, 28);
+            btnRevoke.TabIndex = 2;
+            btnRevoke.Text = "🗑️ Revoke";
+            btnRevoke.UseVisualStyleBackColor = false;
+            btnRevoke.Click += BtnRevoke_Click;
             // 
             // btnTogglePrivilegeType
             // 
@@ -98,6 +115,7 @@
         private Panel pnlHeader;
         private Label lblTitle;
         private Button btnTogglePrivilegeType;
+        private Button btnRevoke;
         private DataGridView dgvPrivileges;
     }
 }

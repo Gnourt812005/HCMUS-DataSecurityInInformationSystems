@@ -7,6 +7,9 @@ namespace oracle_winform.Components
         private List<string> _currentObjectPrivileges = new();
         private List<string> _currentSystemPrivileges = new();
 
+        // Event for revoke request
+        public event EventHandler<RevokePrivilegeEventArgs>? RevokeRequested;
+
         public CurrentPrivilegesSummaryPanel()
         {
             InitializeComponent();
@@ -17,6 +20,10 @@ namespace oracle_winform.Components
         {
             dgvPrivileges.AutoGenerateColumns = false;
             dgvPrivileges.Columns.Clear();
+
+            // Allow multi-select on rows
+            dgvPrivileges.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvPrivileges.MultiSelect = true;
 
             // Object privilege columns
             dgvPrivileges.Columns.Add(new DataGridViewTextBoxColumn
@@ -327,5 +334,103 @@ namespace oracle_winform.Components
                 System.Diagnostics.Debug.WriteLine($"[CurrentPrivilegesSummaryPanel] Error toggling view: {ex.Message}");
             }
         }
+
+        private void BtnRevoke_Click(object? sender, EventArgs e)
+        {
+            RevokeSelectedPrivileges();
+        }
+
+        // ============================================================================
+        // REVOKE FUNCTIONALITY
+        // ============================================================================
+
+        /// <summary>
+        /// Gets the selected privilege strings from the DataGridView
+        /// </summary>
+        public List<string> GetSelectedPrivileges()
+        {
+            var selectedPrivileges = new List<string>();
+
+            foreach (DataGridViewRow row in dgvPrivileges.SelectedRows)
+            {
+                try
+                {
+                    // Reconstruct the privilege string from the row data
+                    bool isSystemMode = btnTogglePrivilegeType?.Tag?.ToString() == "System";
+
+                    if (isSystemMode)
+                    {
+                        // System privilege: Just the privilege name
+                        var privilegeName = row.Cells["colObject"].Value?.ToString();
+                        if (!string.IsNullOrEmpty(privilegeName))
+                        {
+                            bool withAdmin = (bool)(row.Cells["colGrantOption"].Value ?? false);
+                            string privString = privilegeName;
+                            if (withAdmin)
+                                privString += " (WITH ADMIN OPTION)";
+                            selectedPrivileges.Add(privString);
+                        }
+                    }
+                    else
+                    {
+                        // Object privilege: Reconstruct from grid cells
+                        var owner = row.Cells["colOwner"].Value?.ToString() ?? "";
+                        var obj = row.Cells["colObject"].Value?.ToString() ?? "";
+                        var privilege = row.Cells["colPrivilege"].Value?.ToString() ?? "";
+                        var column = row.Cells["colColumns"].Value?.ToString() ?? "";
+                        bool withGrant = (bool)(row.Cells["colGrantOption"].Value ?? false);
+
+                        // Reconstruct the privilege string
+                        string privString = $"{privilege} ON {owner}.{obj}";
+                        if (!string.IsNullOrEmpty(column) && column != "(All columns)")
+                            privString += $" ({column})";
+                        if (withGrant)
+                            privString += " (WITH GRANT OPTION)";
+
+                        selectedPrivileges.Add(privString);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[GetSelectedPrivileges] Error processing row: {ex.Message}");
+                }
+            }
+
+            return selectedPrivileges;
+        }
+
+        /// <summary>
+        /// Triggers revoke for selected privileges
+        /// </summary>
+        public void RevokeSelectedPrivileges()
+        {
+            var selectedPrivileges = GetSelectedPrivileges();
+
+            if (selectedPrivileges.Count == 0)
+            {
+                MessageBox.Show("Please select at least one privilege to revoke", "Information",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var isSystemMode = btnTogglePrivilegeType?.Tag?.ToString() == "System";
+
+            var eventArgs = new RevokePrivilegeEventArgs
+            {
+                PrivilegeStrings = selectedPrivileges,
+                IsSystemPrivilege = isSystemMode
+            };
+
+            RevokeRequested?.Invoke(this, eventArgs);
+        }
+    }
+
+    /// <summary>
+    /// EventArgs for revoke privilege request
+    /// </summary>
+    public class RevokePrivilegeEventArgs : EventArgs
+    {
+        public List<string> PrivilegeStrings { get; set; } = new();
+        public bool IsSystemPrivilege { get; set; }
     }
 }

@@ -59,7 +59,8 @@ namespace oracle_winform.Components
 
             foreach (var priv in SystemPrivileges)
             {
-                chkSystemPrivileges.Items.Add(priv.Name, priv.IsGranted);
+                //chkSystemPrivileges.Items.Add(priv.Name, priv.IsGranted);
+                chkSystemPrivileges.Items.Add(priv.Name, false);
             }
 
             UpdateAdminOptionPrivilegesList();
