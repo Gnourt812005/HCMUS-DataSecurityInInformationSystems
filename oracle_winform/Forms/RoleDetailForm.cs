@@ -163,6 +163,9 @@ namespace oracle_winform.Forms
 
         private void SetupEvents()
         {
+            // Hide grant option for roles (roles don't support WITH GRANT OPTION)
+            privilegePanel.ShowGrantOption = false;
+
             // Store handlers as fields
             _grantRequestedHandler = async (s, e) => await OnGrantPrivilegesAsync();
             _revokeRequestedHandler = async (s, e) => await OnRevokePrivilegesAsync();

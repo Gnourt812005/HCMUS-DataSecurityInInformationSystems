@@ -16,6 +16,24 @@ namespace oracle_winform.Components
         private Dictionary<string, CheckBox> _privilegeCheckBoxes = new();
         private Dictionary<string, Panel> _columnPanels = new();
 
+
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool ShowGrantOption 
+        { 
+            get => _showGrantOption;
+            set
+            {
+                if (_showGrantOption != value)
+                {
+                    _showGrantOption = value;
+                    // Apply visibility immediately when property changes
+                    ApplyGrantOptionVisibility();
+                }
+            }
+        }
+
+        private bool _showGrantOption = true;
+
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public ObservableCollection<DatabaseObject> DatabaseObjects
         {
@@ -95,6 +113,19 @@ namespace oracle_winform.Components
             InitializeObjectTypes();
         }
 
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            // Apply visibility based on initial ShowGrantOption value
+            ApplyGrantOptionVisibility();
+            
+            // Initialize grant option privileges visibility based on checkbox state
+            if (chkWithGrantOption != null)
+            {
+                chkGrantOptionPrivileges.Visible = chkWithGrantOption.Checked;
+            }
+        }
+
         private void InitializeObjectTypes()
         {
             cboObjectType.Items.AddRange(new object[]
@@ -103,6 +134,30 @@ namespace oracle_winform.Components
                 "SEQUENCE", "PROCEDURE", "FUNCTION", "PACKAGE"
             });
             cboObjectType.SelectedIndex = 0;
+        }
+
+        private void ApplyGrantOptionVisibility()
+        {
+            // Find and hide grant option controls if ShowGrantOption is false
+            try
+            {
+                // Method 2: Hide individual controls for grant options
+                if (chkWithGrantOption != null)
+                {
+                    chkWithGrantOption.Visible = ShowGrantOption;
+                    System.Diagnostics.Debug.WriteLine($"[ApplyGrantOptionVisibility] chkWithGrantOption visibility set to {ShowGrantOption}");
+                }
+
+                if (chkGrantOptionPrivileges != null)
+                {
+                    chkGrantOptionPrivileges.Visible = ShowGrantOption;
+                    System.Diagnostics.Debug.WriteLine($"[ApplyGrantOptionVisibility] chkGrantOptionPrivileges visibility set to {ShowGrantOption}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PrivilegeManagementPanel] Error applying grant option visibility: {ex.Message}");
+            }
         }
 
         private void OnDatabaseObjectsChanged(object? sender, NotifyCollectionChangedEventArgs e)
