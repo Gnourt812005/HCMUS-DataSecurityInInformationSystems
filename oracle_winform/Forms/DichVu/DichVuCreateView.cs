@@ -8,9 +8,14 @@ namespace oracle_winform.Forms.DichVu
         public int MaKtv => int.TryParse(txtMaKtv.Text.Trim(), out var v) ? v : 0;
         public string KetQua => txtKetQua.Text.Trim();
 
-        public DichVuCreateView()
+        public DichVuCreateView(int? maHsba = null)
         {
             InitializeComponent();
+            if (maHsba.HasValue)
+            {
+                txtMaHsba.Text = maHsba.Value.ToString();
+                txtMaHsba.ReadOnly = true;
+            }
         }
 
         private void BtnSave_Click(object? sender, EventArgs e)
