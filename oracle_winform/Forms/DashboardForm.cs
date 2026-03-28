@@ -1,6 +1,7 @@
 ﻿using oracle_winform.Forms.DichVu;
 using oracle_winform.Forms.Patient;
 using oracle_winform.Forms.PersonalInfo;
+using oracle_winform.Forms.MedicalRecord;
 using oracle_winform.Services.PersonalInfo;
 
 namespace oracle_winform.Forms
@@ -45,7 +46,8 @@ namespace oracle_winform.Forms
 
         private void CardHsba_Click(object? sender, EventArgs e)
         {
-            MessageBox.Show("Màn hình Hồ sơ bệnh án sẽ triển khai ở bước tiếp theo.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            using var form = new MedicalRecordListView();
+            form.ShowDialog(this);
         }
 
         private void CardDichVu_Click(object? sender, EventArgs e)
