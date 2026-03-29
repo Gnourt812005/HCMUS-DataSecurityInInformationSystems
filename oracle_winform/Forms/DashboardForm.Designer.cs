@@ -8,6 +8,7 @@
         private Label lblUser;
         private Label lblRole;
         private Button btnLogout;
+        private Button btnNotification;
         private FlowLayoutPanel pnlDashboard;
         private Panel cardBenhNhan;
         private Label lblBenhNhanIcon;
@@ -46,6 +47,7 @@
             lblUser = new Label();
             lblRole = new Label();
             btnLogout = new Button();
+            btnNotification = new Button();
             pnlDashboard = new FlowLayoutPanel();
             cardBenhNhan = new Panel();
             lblBenhNhanDesc = new Label();
@@ -83,6 +85,7 @@
             pnlHeader.Controls.Add(lblUser);
             pnlHeader.Controls.Add(lblRole);
             pnlHeader.Controls.Add(btnLogout);
+            pnlHeader.Controls.Add(btnNotification);
             pnlHeader.Dock = DockStyle.Top;
             pnlHeader.Location = new Point(0, 0);
             pnlHeader.Name = "pnlHeader";
@@ -96,7 +99,7 @@
             lblTitle.ForeColor = Color.White;
             lblTitle.Location = new Point(20, 25);
             lblTitle.Name = "lblTitle";
-            lblTitle.Size = new Size(374, 37);
+            lblTitle.Size = new Size(388, 37);
             lblTitle.TabIndex = 0;
             lblTitle.Text = "Hospital Management Demo";
             // 
@@ -108,7 +111,7 @@
             lblUser.ForeColor = Color.White;
             lblUser.Location = new Point(630, 20);
             lblUser.Name = "lblUser";
-            lblUser.Size = new Size(78, 19);
+            lblUser.Size = new Size(75, 19);
             lblUser.TabIndex = 1;
             lblUser.Text = "User: N/A";
             // 
@@ -120,7 +123,7 @@
             lblRole.ForeColor = Color.White;
             lblRole.Location = new Point(630, 44);
             lblRole.Name = "lblRole";
-            lblRole.Size = new Size(72, 19);
+            lblRole.Size = new Size(66, 19);
             lblRole.TabIndex = 2;
             lblRole.Text = "Role: N/A";
             // 
@@ -139,6 +142,22 @@
             btnLogout.UseVisualStyleBackColor = false;
             btnLogout.Click += BtnLogout_Click;
             // 
+            // btnNotification
+            // 
+            btnNotification.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnNotification.BackColor = Color.Transparent;
+            btnNotification.FlatAppearance.BorderSize = 0;
+            btnNotification.FlatStyle = FlatStyle.Flat;
+            btnNotification.Font = new Font("Segoe UI Emoji", 14F);
+            btnNotification.ForeColor = Color.White;
+            btnNotification.Location = new Point(827, 28);
+            btnNotification.Name = "btnNotification";
+            btnNotification.Size = new Size(35, 35);
+            btnNotification.TabIndex = 4;
+            btnNotification.Text = "🔔";
+            btnNotification.UseVisualStyleBackColor = false;
+            btnNotification.Click += BtnNotification_Click;
+            // 
             // pnlDashboard
             // 
             pnlDashboard.AutoScroll = true;
@@ -149,13 +168,11 @@
             pnlDashboard.Controls.Add(cardThongTinNhanVien);
             pnlDashboard.Controls.Add(cardThongTinBenhNhan);
             pnlDashboard.Dock = DockStyle.Fill;
-            pnlDashboard.FlowDirection = FlowDirection.LeftToRight;
             pnlDashboard.Location = new Point(0, 90);
             pnlDashboard.Name = "pnlDashboard";
             pnlDashboard.Padding = new Padding(40);
             pnlDashboard.Size = new Size(980, 550);
             pnlDashboard.TabIndex = 1;
-            pnlDashboard.WrapContents = true;
             // 
             // cardBenhNhan
             // 
@@ -207,7 +224,7 @@
             lblBenhNhanIcon.Name = "lblBenhNhanIcon";
             lblBenhNhanIcon.Size = new Size(90, 58);
             lblBenhNhanIcon.TabIndex = 0;
-            lblBenhNhanIcon.Text = "🧑";
+            lblBenhNhanIcon.Text = "\U0001f9d1";
             lblBenhNhanIcon.TextAlign = ContentAlignment.MiddleCenter;
             lblBenhNhanIcon.Click += CardBenhNhan_Click;
             // 
@@ -315,7 +332,7 @@
             lblDichVuIcon.Name = "lblDichVuIcon";
             lblDichVuIcon.Size = new Size(90, 58);
             lblDichVuIcon.TabIndex = 0;
-            lblDichVuIcon.Text = "🧪";
+            lblDichVuIcon.Text = "\U0001f9ea";
             lblDichVuIcon.TextAlign = ContentAlignment.MiddleCenter;
             lblDichVuIcon.Click += CardDichVu_Click;
             // 
@@ -327,7 +344,7 @@
             cardThongTinNhanVien.Controls.Add(lblThongTinNvTitle);
             cardThongTinNhanVien.Controls.Add(lblThongTinNvIcon);
             cardThongTinNhanVien.Cursor = Cursors.Hand;
-            cardThongTinNhanVien.Location = new Point(742, 43);
+            cardThongTinNhanVien.Location = new Point(43, 266);
             cardThongTinNhanVien.Margin = new Padding(3, 3, 20, 20);
             cardThongTinNhanVien.Name = "cardThongTinNhanVien";
             cardThongTinNhanVien.Size = new Size(210, 200);
@@ -381,7 +398,7 @@
             cardThongTinBenhNhan.Controls.Add(lblThongTinBnTitle);
             cardThongTinBenhNhan.Controls.Add(lblThongTinBnIcon);
             cardThongTinBenhNhan.Cursor = Cursors.Hand;
-            cardThongTinBenhNhan.Location = new Point(43, 276);
+            cardThongTinBenhNhan.Location = new Point(276, 266);
             cardThongTinBenhNhan.Margin = new Padding(3, 3, 20, 20);
             cardThongTinBenhNhan.Name = "cardThongTinBenhNhan";
             cardThongTinBenhNhan.Size = new Size(210, 200);
@@ -423,7 +440,7 @@
             lblThongTinBnIcon.Name = "lblThongTinBnIcon";
             lblThongTinBnIcon.Size = new Size(90, 58);
             lblThongTinBnIcon.TabIndex = 0;
-            lblThongTinBnIcon.Text = "🧾";
+            lblThongTinBnIcon.Text = "\U0001f9fe";
             lblThongTinBnIcon.TextAlign = ContentAlignment.MiddleCenter;
             lblThongTinBnIcon.Click += CardThongTinBenhNhan_Click;
             // 

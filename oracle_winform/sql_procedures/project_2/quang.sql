@@ -27,6 +27,7 @@ CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetThongBaoWithPagination(
     p_page_number   IN NUMBER,
     p_page_size     IN NUMBER,
     p_search_text   IN NVARCHAR2 DEFAULT NULL,
+    p_search_date   IN NVARCHAR2 DEFAULT NULL,
     p_cursor        OUT SYS_REFCURSOR
 ) AUTHID CURRENT_USER
 AS
@@ -60,9 +61,8 @@ BEGIN
                    -- Search in location (DIADIEM)
                    OR UPPER(DIADIEM) LIKE v_search_param
                    -- Safe search on CLOB content (NOI_DUNG)
-                   OR DBMS_LOB.INSTR(UPPER(NOI_DUNG), UPPER(p_search_text)) > 0
-                   -- Search on date/time (convert immediately to string to search)
-                   OR INSTR(TO_CHAR(NGAYGIO, 'YYYY-MM-DD HH24:MI:SS'), UPPER(p_search_text)) > 0)
+                   OR DBMS_LOB.INSTR(UPPER(NOI_DUNG), UPPER(p_search_text)) > 0)
+                   AND (p_search_date IS NULL OR TO_CHAR(NGAYGIO, 'YYYY-MM-DD') = p_search_date)
         )
         WHERE RN > v_offset AND RN <= (v_offset + p_page_size)
         ORDER BY RN;

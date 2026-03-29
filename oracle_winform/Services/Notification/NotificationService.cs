@@ -17,7 +17,7 @@ namespace oracle_winform.Services.Notification
             _oracleService = oracleService;
         }
 
-        public async Task<NotificationListModel> GetThongBaoWithPaginationAsync(int page = 1, int pageSize = 20, string? search = null)
+        public async Task<NotificationListModel> GetThongBaoWithPaginationAsync(int page = 1, int pageSize = 20, string? search = null, string? date = null)
         {
             var connection = _oracleService.GetConnection();
             if (connection == null || connection.State != ConnectionState.Open)
@@ -38,6 +38,7 @@ namespace oracle_winform.Services.Notification
                 cmd.Parameters.Add("p_page_number", OracleDbType.Int32).Value = page;
                 cmd.Parameters.Add("p_page_size", OracleDbType.Int32).Value = pageSize;
                 cmd.Parameters.Add("p_search_text", OracleDbType.NVarchar2).Value = (object?)search ?? DBNull.Value;
+                cmd.Parameters.Add("p_search_date", OracleDbType.NVarchar2).Value = (object?)date ?? DBNull.Value;
 
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
                 cursorParam.Direction = ParameterDirection.Output;

@@ -5,6 +5,7 @@ using oracle_winform.Services.Notification;
 using oracle_winform.Services.Patient;
 using oracle_winform.ViewModels;
 using oracle_winform.ViewModels.MedicalRecord;
+using oracle_winform.ViewModels.Notification;
 
 namespace oracle_winform
 {
@@ -89,6 +90,7 @@ namespace oracle_winform
             services.AddTransient<UsersViewModel>();
             services.AddTransient<UserDetailViewModel>();
             services.AddTransient<MedicalRecordListViewModel>();
+            services.AddTransient<NotificationListViewModel>();
 
             // Register Forms
             services.AddTransient<LoginForm>();

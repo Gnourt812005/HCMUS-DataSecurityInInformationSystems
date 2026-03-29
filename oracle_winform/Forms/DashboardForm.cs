@@ -2,6 +2,7 @@
 using oracle_winform.Forms.Patient;
 using oracle_winform.Forms.PersonalInfo;
 using oracle_winform.Forms.MedicalRecord;
+using oracle_winform.Forms.Dialogs;
 using oracle_winform.Services.PersonalInfo;
 
 namespace oracle_winform.Forms
@@ -80,6 +81,12 @@ namespace oracle_winform.Forms
             {
                 Close();
             }
+        }
+
+        private void BtnNotification_Click(object? sender, EventArgs e)
+        {
+            using var form = new NotificationDialog();
+            form.ShowDialog(this);
         }
     }
 }
