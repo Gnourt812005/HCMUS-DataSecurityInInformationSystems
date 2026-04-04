@@ -9,5 +9,6 @@
         public string? DieuTri { get; set; }
         public int MaBs { get; set; }
         public string? MaKhoa { get; set; }
+        public string? KetLuan { get; set; }
     }
 }
