@@ -17,7 +17,7 @@ BEGIN
 EXCEPTION
     WHEN OTHERS THEN
         ROLLBACK;
-        RAISE_APPLICATION_ERROR(-200001, 'Error creating HSBA: ' || SQLERRM);
+        RAISE_APPLICATION_ERROR(-20001, 'Error creating HSBA: ' || SQLERRM);
 END;
 /
 
@@ -33,9 +33,9 @@ AS
     V_SEARCH_PARAM VARCHAR(200);
 BEGIN
     IF (P_PAGE_NUMBER IS NULL OR P_PAGE_NUMBER < 1) THEN
-        RAISE_APPLICATION_ERROR(-200002, 'Page number must be greater than 0');
+        RAISE_APPLICATION_ERROR(-20002, 'Page number must be greater than 0');
     ELSIF P_PAGE_SIZE IS NULL OR P_PAGE_SIZE < 1 THEN
-        RAISE_APPLICATION_ERROR(-200002, 'Page size must be greater than 0');
+        RAISE_APPLICATION_ERROR(-20002, 'Page size must be greater than 0');
     END IF;
     
     V_OFFSET := (P_PAGE_NUMBER - 1) * P_PAGE_SIZE;
@@ -71,7 +71,7 @@ BEGIN
         ORDER BY RN;
 EXCEPTION
     WHEN OTHERS THEN
-        RAISE_APPLICATION_ERROR(-200002, 'Get HSBA with pagination error: ' || SQLERRM);
+        RAISE_APPLICATION_ERROR(-20002, 'Get HSBA with pagination error: ' || SQLERRM);
 END;
 /
 
