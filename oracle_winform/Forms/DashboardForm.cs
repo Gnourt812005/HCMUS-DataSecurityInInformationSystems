@@ -1,19 +1,24 @@
-﻿using oracle_winform.Forms.DichVu;
+﻿using Microsoft.Extensions.DependencyInjection;
+using oracle_winform.Forms.DichVu;
 using oracle_winform.Forms.Patient;
 using oracle_winform.Forms.PersonalInfo;
 using oracle_winform.Forms.MedicalRecord;
 using oracle_winform.Forms.Dialogs;
+using oracle_winform.Services.Medical_history;
+using oracle_winform.Services.Notification;
 using oracle_winform.Services.PersonalInfo;
 
 namespace oracle_winform.Forms
 {
     public partial class DashboardForm : Form
     {
+        private readonly IServiceProvider _serviceProvider;
         private readonly string _currentUser;
         private readonly string _roleName;
 
-        public DashboardForm(string currentUser, string roleName)
+        public DashboardForm(IServiceProvider serviceProvider, string currentUser, string roleName)
         {
+            _serviceProvider = serviceProvider;
             _currentUser = currentUser;
             _roleName = roleName;
 
@@ -47,7 +52,8 @@ namespace oracle_winform.Forms
 
         private void CardHsba_Click(object? sender, EventArgs e)
         {
-            using var form = new MedicalRecordListView();
+            var medicalHistoryService = _serviceProvider.GetRequiredService<IMedicalHistoryService>();
+            using var form = new MedicalRecordListView(medicalHistoryService);
             form.ShowDialog(this);
         }
 
@@ -85,7 +91,8 @@ namespace oracle_winform.Forms
 
         private void BtnNotification_Click(object? sender, EventArgs e)
         {
-            using var form = new NotificationDialog();
+            var notificationService = _serviceProvider.GetRequiredService<INotificationService>();
+            using var form = new NotificationDialog(notificationService);
             form.ShowDialog(this);
         }
     }

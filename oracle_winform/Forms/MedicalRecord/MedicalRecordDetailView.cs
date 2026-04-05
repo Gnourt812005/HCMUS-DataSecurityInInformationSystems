@@ -1,5 +1,6 @@
 using oracle_winform.ViewModels.MedicalRecord;
 using oracle_winform.Forms.DichVu;
+using oracle_winform.Services.Medical_history;
 
 namespace oracle_winform.Forms.MedicalRecord
 {
@@ -10,13 +11,12 @@ namespace oracle_winform.Forms.MedicalRecord
         private readonly BindingSource _servicesBindingSource = new();
         private readonly BindingSource _prescriptionsBindingSource = new();
 
-        public MedicalRecordDetailView(int hsbaId /*, IMedicalRecordService medicalRecordService */)
+        public MedicalRecordDetailView(int hsbaId, IMedicalHistoryService medicalHistoryService)
         {
             InitializeComponent();
 
             _hsbaId = hsbaId;
-            // TODO: Pass medicalRecordService to viewModel when available
-            _viewModel = new MedicalRecordDetailViewModel();
+            _viewModel = new MedicalRecordDetailViewModel(medicalHistoryService);
             _viewModel.ErrorOccurred += OnErrorOccurred;
 
             _servicesBindingSource.DataSource = _viewModel.Services;

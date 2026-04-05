@@ -1,14 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using oracle_winform.Services.Medical_history;
 using System.Collections.ObjectModel;
 
 namespace oracle_winform.ViewModels.MedicalRecord
 {
     public partial class MedicalRecordDetailViewModel : BaseViewModel
     {
-        /*
-        // TODO: Inject your service here later
-        private readonly IMedicalRecordService _medicalRecordService;
-        */
+        private readonly IMedicalHistoryService? _medicalHistoryService;
 
         [ObservableProperty]
         private int maHsba;
@@ -42,9 +40,9 @@ namespace oracle_winform.ViewModels.MedicalRecord
 
         public event EventHandler<string>? ErrorOccurred;
 
-        public MedicalRecordDetailViewModel(/* IMedicalRecordService medicalRecordService */)
+        public MedicalRecordDetailViewModel(IMedicalHistoryService? medicalHistoryService = null)
         {
-            // _medicalRecordService = medicalRecordService;
+            _medicalHistoryService = medicalHistoryService;
             Title = "Chi tiết hồ sơ bệnh án";
         }
 
@@ -56,32 +54,28 @@ namespace oracle_winform.ViewModels.MedicalRecord
             {
                 IsBusy = true;
 
-                /*
-                // TODO: Replace with actual service call
-                var record = await _medicalRecordService.GetMedicalRecordByIdAsync(hsbaId);
-                // load data into scalar properties
-                // then load services and prescriptions
-                */
+                if (_medicalHistoryService == null)
+                {
+                    throw new InvalidOperationException("Medical history service is not available.");
+                }
 
-                // Mock data
-                await Task.Delay(100);
+                var record = await _medicalHistoryService.GetMedicalHistoryByIdAsync(hsbaId);
+                if (record == null)
+                {
+                    throw new InvalidOperationException($"Medical record with id {hsbaId} was not found.");
+                }
 
-                MaHsba = hsbaId;
-                MaBn = 101;
-                Ngay = DateTime.Now.AddDays(-10);
-                ChanDoan = "Sốt siêu vi";
-                DieuTri = "Thuốc hạ sốt, nghỉ ngơi";
-                MaBs = 201;
-                MaKhoa = "K01";
-                KetLuan = "Tình trạng ổn định, xuất viện";
+                MaHsba = record.MaHsba;
+                MaBn = record.MaBn;
+                Ngay = record.Ngay;
+                ChanDoan = record.ChanDoan;
+                DieuTri = record.DieuTri;
+                MaBs = record.MaBs;
+                MaKhoa = record.MaKhoa;
+                KetLuan = record.KetLuan;
 
                 Services.Clear();
-                Services.Add(new MedicalRecordServiceItemViewModel { LoaiDv = "X-Quang", NgayDv = DateTime.Now.AddDays(-10), MaKtv = 301, KetQua = "Bình thường" });
-                Services.Add(new MedicalRecordServiceItemViewModel { LoaiDv = "Xét nghiệm máu", NgayDv = DateTime.Now.AddDays(-10), MaKtv = 302, KetQua = "Bạch cầu hơi cao" });
-
                 Prescriptions.Clear();
-                Prescriptions.Add(new MedicalRecordPrescriptionItemViewModel { NgayDt = DateTime.Now.AddDays(-10), TenThuoc = "Paracetamol 500mg", LieuDung = "2 viên/ngày" });
-                Prescriptions.Add(new MedicalRecordPrescriptionItemViewModel { NgayDt = DateTime.Now.AddDays(-10), TenThuoc = "Vitamin C", LieuDung = "1 viên/ngày" });
             }
             catch (Exception ex)
             {
@@ -100,19 +94,20 @@ namespace oracle_winform.ViewModels.MedicalRecord
             {
                 IsBusy = true;
 
-                /*
-                // TODO: Call your actual service here
-                await _medicalRecordService.UpdateMedicalRecordAsync(new MedicalRecordDto 
+                if (_medicalHistoryService == null)
                 {
-                    MaHsba = this.MaHsba,
-                    ChanDoan = this.ChanDoan,
-                    DieuTri = this.DieuTri,
-                    KetLuan = this.KetLuan
-                });
-                */
+                    throw new InvalidOperationException("Medical history service is not available.");
+                }
 
-                // Mock DB network delay
-                await Task.Delay(500);
+                await _medicalHistoryService.UpdateMedicalHistoryInfoAsync(
+                    MaHsba,
+                    MaBn,
+                    Ngay,
+                    ChanDoan,
+                    DieuTri,
+                    MaBs,
+                    MaKhoa,
+                    KetLuan);
             }
             catch (Exception ex)
             {
