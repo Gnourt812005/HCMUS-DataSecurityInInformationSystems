@@ -70,7 +70,7 @@ namespace oracle_winform
             }
 
             // 3) Dashboard
-            Application.Run(new DashboardForm(currentUser, roleName));
+            Application.Run(new DashboardForm(ServiceProvider!, currentUser, roleName));
         }
 
         private static void ConfigureServices(IServiceCollection services)
@@ -92,6 +92,7 @@ namespace oracle_winform
             services.AddTransient<UsersViewModel>();
             services.AddTransient<UserDetailViewModel>();
             services.AddTransient<MedicalRecordListViewModel>();
+            services.AddTransient<MedicalRecordDetailViewModel>();
             services.AddTransient<NotificationListViewModel>();
 
             // Register Forms

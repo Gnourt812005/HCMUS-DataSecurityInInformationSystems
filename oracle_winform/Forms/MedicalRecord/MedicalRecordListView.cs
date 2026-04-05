@@ -1,18 +1,21 @@
-﻿using oracle_winform.ViewModels.MedicalRecord;
+﻿using oracle_winform.Models.Medical_history;
+using oracle_winform.Services.Medical_history;
+using oracle_winform.ViewModels.MedicalRecord;
 
 namespace oracle_winform.Forms.MedicalRecord
 {
     public partial class MedicalRecordListView : Form
     {
         private readonly BindingSource _bindingSource = new();
+        private readonly IMedicalHistoryService _medicalHistoryService;
         private readonly MedicalRecordListViewModel _viewModel;
 
-        public MedicalRecordListView()
+        public MedicalRecordListView(IMedicalHistoryService medicalHistoryService)
         {
             InitializeComponent();
 
-            // TODO: In the future, resolve from DI: Program.ServiceProvider?.GetRequiredService<IMedicalRecordService>()
-            _viewModel = new MedicalRecordListViewModel();
+            _medicalHistoryService = medicalHistoryService;
+            _viewModel = new MedicalRecordListViewModel(_medicalHistoryService);
             _viewModel.ErrorOccurred += OnErrorOccurred;
 
             _bindingSource.DataSource = _viewModel.MedicalRecords;
@@ -91,13 +94,13 @@ namespace oracle_winform.Forms.MedicalRecord
 
         private void OpenSelectedDetail()
         {
-            if (dgvMedicalRecords.CurrentRow?.DataBoundItem is not MedicalRecordListItemViewModel record)
+            if (dgvMedicalRecords.CurrentRow?.DataBoundItem is not MedicalHistory record)
             {
                 MessageBox.Show("Vui lòng chọn một hồ sơ bệnh án.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            using var detail = new MedicalRecordDetailView(record.MaHsba);
+            using var detail = new MedicalRecordDetailView(record.MaHsba, _medicalHistoryService);
             detail.ShowDialog(this);
         }
 

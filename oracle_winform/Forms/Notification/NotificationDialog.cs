@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using oracle_winform.Services.Notification;
 using oracle_winform.ViewModels.Notification;
 
@@ -9,15 +8,11 @@ namespace oracle_winform.Forms.Dialogs
         private readonly BindingSource _bindingSource = new();
         private readonly NotificationListViewModel _viewModel;
 
-        public NotificationDialog()
+        public NotificationDialog(INotificationService notificationService)
         {
             InitializeComponent();
 
-            var notificationService = Program.ServiceProvider?.GetRequiredService<INotificationService>();
-            if (notificationService == null)
-            {
-                throw new InvalidOperationException("INotificationService is not registered in the DI container.");
-            }
+            ArgumentNullException.ThrowIfNull(notificationService);
 
             _viewModel = new NotificationListViewModel(notificationService);
             _viewModel.ErrorOccurred += OnErrorOccurred;
