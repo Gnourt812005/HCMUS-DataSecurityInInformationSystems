@@ -1,0 +1,266 @@
+----xóa function
+--DROP FUNCTION VIEW_HSBA_RULE;   
+--DROP FUNCTION THEM_XOA_HSBA_DV_RULE;
+--DROP FUNCTION BENH_NHAN_RULE;
+
+----XÓA LỊCH SỬ AUDIT
+--BEGIN
+--DBMS_AUDIT_MGMT.CLEAN_AUDIT_TRAIL(
+--    AUDIT_TRAIL_TYPE => DBMS_AUDIT_MGMT.AUDIT_TRAIL_UNIFIED,
+--    USE_LAST_ARCH_TIMESTAMP => FALSE
+--);END;
+--/
+--
+----KIỂM TRA LỊCH SỬ UPDATE
+--SELECT event_timestamp, dbusername, sql_text, fga_policy_name 
+--FROM UNIFIED_AUDIT_TRAIL 
+--WHERE fga_policy_name IN ('FGA_HSBA', 'FGA_DON_THUOC')
+--ORDER BY event_timestamp DESC;
+
+--GRANT QUYỀN TRÊN BẢNG ĐỂ ÁP DỤNG VPD
+GRANT CREATE SESSION TO "079101000051";
+GRANT SELECT ON ADMIN_HOSPITAL.HSBA TO "079101000051";
+GRANT UPDATE, DELETE ON ADMIN_HOSPITAL.HSBA_DV TO "079101000051";
+GRANT UPDATE(CHAN_DOAN, DIEU_TRI, KET_LUAN) ON ADMIN_HOSPITAL.HSBA TO "079101000051";
+GRANT SELECT, UPDATE(TIEN_SU_BENH, TIEN_SU_BENH_GD, DI_UNG_THUOC) ON BENH_NHAN TO "079101000051";
+GRANT SELECT, UPDATE(TEN_THUOC, LIEU_DUNG), DELETE, INSERT ON DON_THUOC TO "079101000051";
+
+--a. Xem các hồ sơ bệnh án mà bác sĩ/ y sĩ đó đã điều trị. (HSBA)
+CREATE OR REPLACE FUNCTION VIEW_HSBA_RULE (
+P_SCHEMA IN VARCHAR2,
+P_OBJECT IN VARCHAR2)
+RETURN VARCHAR2
+AS
+X_CCCD VARCHAR(12);
+X_VAI_TRO NUMBER(1);
+X_MA_NV NUMBER;
+BEGIN
+    X_CCCD := SYS_CONTEXT('USERENV', 'SESSION_USER');
+    BEGIN
+        SELECT VAI_TRO, MA_NV INTO X_VAI_TRO, X_MA_NV
+        FROM ADMIN_HOSPITAL.NHAN_VIEN
+        WHERE CCCD = X_CCCD;
+        
+        IF X_VAI_TRO = 1 THEN
+            RETURN 'MA_BS = ' || X_MA_NV;
+        ELSE
+            RETURN '1=0';
+        END IF;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RETURN '1=0';
+        WHEN OTHERS THEN
+            RETURN '1=0';
+    END;
+END;
+/
+
+BEGIN 
+    BEGIN 
+        DBMS_RLS.DROP_POLICY(
+            OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+            OBJECT_NAME => 'HSBA',
+            POLICY_NAME => 'VIEW_HSBA_RULE'
+        );
+    EXCEPTION
+        WHEN OTHERS THEN NULL;
+    END;
+
+DBMS_RLS.ADD_POLICY(
+    OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+    OBJECT_NAME => 'HSBA',
+    POLICY_NAME => 'VIEW_HSBA_RULE',
+    POLICY_FUNCTION => 'VIEW_HSBA_RULE',
+    STATEMENT_TYPES => 'SELECT'
+); END;
+/
+COMMIT;
+
+--b. Thêm, xóa dòng trên quan hệ HSBA_DV, là các dịch vụ cần thực hiện thêm liên quan hồ sơ bệnh án mà Bác sĩ/ y sĩ phụ trách,
+--giúp Bác sĩ/ y sĩ có chẩn đoán chính xác trong quá trình điều trị bệnh. (HSBA_DV)
+CREATE OR REPLACE FUNCTION THEM_XOA_HSBA_DV_RULE(
+P_SCHEMA IN VARCHAR2,
+P_OBJECT IN VARCHAR2)
+RETURN VARCHAR2
+AS
+X_CCCD VARCHAR(20);
+X_VAI_TRO NUMBER(1);
+X_MA_NV NUMBER;
+X_MA_HSBA NUMBER;
+BEGIN
+    X_CCCD := SYS_CONTEXT('USERENV', 'SESSION_USER');
+    BEGIN
+        SELECT MA_NV, VAI_TRO INTO X_MA_NV, X_VAI_TRO
+        FROM ADMIN_HOSPITAL.NHAN_VIEN
+        WHERE CCCD = X_CCCD;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN RETURN '1=0';
+    END;
+    
+    IF X_VAI_TRO = 1 THEN    
+        RETURN 'MA_HSBA IN (SELECT MA_HSBA FROM HSBA WHERE MA_BS = ' || X_MA_NV || ')';
+    ELSE
+        RETURN '1=0';
+    END IF;
+END;
+/
+
+BEGIN 
+    BEGIN 
+        DBMS_RLS.DROP_POLICY(
+            OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+            OBJECT_NAME => 'HSBA_DV',
+            POLICY_NAME => 'THEM_XOA_HSBA_DV_RULE');
+    EXCEPTION
+        WHEN OTHERS THEN NULL;
+    END;
+DBMS_RLS.ADD_POLICY(
+    OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+    OBJECT_NAME => 'HSBA_DV',
+    POLICY_NAME => 'THEM_XOA_HSBA_DV_RULE',
+    POLICY_FUNCTION => 'THEM_XOA_HSBA_DV_RULE',
+    STATEMENT_TYPES => 'INSERT,DELETE',
+    UPDATE_CHECK => TRUE
+); END;
+/
+--c. Cập nhật giá trị các trường CHẨNĐOÁN, ĐIỀUTRỊ, KẾTLUẬN liên quan các hồ sơ bệnh án mà bác sĩ/ y sĩ phụ trách. 
+--Các hành vi cập nhật trên các trường này đều được hệ thống ghi vết. (HSBA)
+BEGIN 
+    BEGIN 
+        DBMS_RLS.DROP_POLICY(
+            OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+            OBJECT_NAME => 'HSBA',
+            POLICY_NAME => 'UPDATE_HSBA'
+        ); 
+    EXCEPTION
+        WHEN OTHERS THEN NULL;
+    END;
+    
+DBMS_RLS.ADD_POLICY(
+    OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+    OBJECT_NAME => 'HSBA',
+    POLICY_NAME => 'UPDATE_HSBA',
+    POLICY_FUNCTION => 'VIEW_HSBA_RULE',
+    STATEMENT_TYPES => 'UPDATE',
+    UPDATE_CHECK => TRUE
+); END;
+/
+
+BEGIN 
+    BEGIN DBMS_FGA.DROP_POLICY(
+        OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+        OBJECT_NAME => 'HSBA',
+        POLICY_NAME => 'FGA_HSBA'
+    );
+    EXCEPTION
+        WHEN OTHERS THEN NULL;
+    END;
+
+DBMS_FGA.ADD_POLICY(
+    OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+    OBJECT_NAME => 'HSBA',
+    POLICY_NAME => 'FGA_HSBA',
+    AUDIT_COLUMN => 'CHAN_DOAN,DIEU_TRI,KET_LUAN',
+    STATEMENT_TYPES => 'UPDATE',
+    AUDIT_COLUMN_OPTS => DBMS_FGA.ANY_COLUMNS,
+    ENABLE => TRUE
+); END;
+/
+COMMIT;
+--d. Được xem danh sách bệnh nhân liên quan đến các hồ sơ bệnh án mà y sĩ, bác sĩ  đã điều trị. 
+--Được cập nhật giá trị các trường TIỀNSỬBỆNH TIỀNSỬBỆNHGĐ, DỊỨNGTHUỐC của các bệnh nhân (BỆNHNHÂN) mà bác sĩ/ y sĩ điều trị. (BENH_NHAN)
+CREATE OR REPLACE FUNCTION BENH_NHAN_RULE(
+P_SCHEMA IN VARCHAR2,
+P_OBJECT IN VARCHAR2)
+RETURN VARCHAR2
+AS
+X_CCCD VARCHAR(20);
+X_MA_NV NUMBER;
+X_VAI_TRO NUMBER;
+BEGIN
+    X_CCCD := SYS_CONTEXT('USERENV', 'SESSION_USER');
+    
+    BEGIN
+        SELECT MA_NV, VAI_TRO INTO X_MA_NV, X_VAI_TRO
+        FROM ADMIN_HOSPITAL.NHAN_VIEN
+        WHERE CCCD = X_CCCD;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN RETURN '1=0';
+    END;
+    
+    IF X_VAI_TRO = 1 THEN
+        RETURN 'MA_BN IN (SELECT MA_BN FROM HSBA WHERE MA_BS = ' || X_MA_NV || ')';
+    ELSE
+        RETURN '1=0';
+    END IF;
+END;
+/
+
+BEGIN
+    BEGIN
+        DBMS_RLS.DROP_POLICY(
+            OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+            OBJECT_NAME => 'BENH_NHAN',
+            POLICY_NAME => 'BENH_NHAN_RULE'
+        );
+    EXCEPTION
+        WHEN OTHERS THEN NULL;
+    END;
+
+    DBMS_RLS.ADD_POLICY(
+        OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+        OBJECT_NAME => 'BENH_NHAN',
+        POLICY_NAME => 'BENH_NHAN_RULE',
+        POLICY_FUNCTION => 'BENH_NHAN_RULE',
+        STATEMENT_TYPES => 'SELECT, UPDATE'
+    ); 
+END;
+/
+COMMIT;
+--e. Thêm, xóa, cập nhật trên quan hệ ĐƠNTHUỐC liên quan đến các hồ sơ bệnh án mà y sĩ hoặc bác sĩ đó điều trị. 
+--Việc điều chỉnh đơn thuốc liên quan đến tên thuốc (TÊN THUỐC), liều dùng (LIỀU DÙNG) sẽ được ghi vết sau khi đơn thuốc đã được tạo. (DON_THUOC và HSBA)
+BEGIN
+    BEGIN
+        DBMS_RLS.DROP_POLICY(
+            OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+            OBJECT_NAME => 'DON_THUOC',
+            POLICY_NAME => 'VPD_DON_THUOC'
+        );
+    EXCEPTION
+        WHEN OTHERS THEN NULL;
+    END;
+
+    DBMS_RLS.ADD_POLICY(
+        OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+        OBJECT_NAME => 'DON_THUOC',
+        POLICY_NAME => 'VPD_DON_THUOC',
+        POLICY_FUNCTION => 'THEM_XOA_HSBA_DV_RULE',
+        STATEMENT_TYPES => 'INSERT,UPDATE,DELETE',
+        UPDATE_CHECK => TRUE
+    );
+END;
+/
+
+BEGIN
+    BEGIN
+        DBMS_FGA.DROP_POLICY(
+            OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+            OBJECT_NAME => 'DON_THUOC',
+            POLICY_NAME => 'FGA_DON_THUOC'
+        );
+    EXCEPTION
+        WHEN OTHERS THEN NULL;
+    END;
+
+    DBMS_FGA.ADD_POLICY(
+        OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+        OBJECT_NAME => 'DON_THUOC',
+        POLICY_NAME => 'FGA_DON_THUOC',
+        AUDIT_COLUMN => 'TEN_THUOC, LIEU_DUNG',
+        AUDIT_COLUMN_OPTS => DBMS_FGA.ANY_COLUMNS,
+        STATEMENT_TYPES => 'UPDATE',
+        ENABLE => TRUE
+    );
+END;
+/
+COMMIT;

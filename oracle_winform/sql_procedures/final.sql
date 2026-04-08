@@ -150,6 +150,8 @@ AS
     );
 
     PROCEDURE sp_GetAllSysPrivs(
+        p_page IN NUMBER DEFAULT 1,
+        p_size IN NUMBER DEFAULT 50,
         p_cursor OUT SYS_REFCURSOR
     );
 
@@ -531,16 +533,19 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
             UNION ALL
 
             -- Get permissions on specific columns
-            SELECT 
-                owner, 
-                table_name, 
-                column_name, 
-                privilege, 
+            SELECT
+                owner,
+                table_name,
+                LISTAGG(column_name, ', ') WITHIN GROUP (ORDER BY column_name) AS column_name,
+                privilege,
                 grantable
             FROM dba_col_privs
             WHERE grantee = p_role_name
-
-            ORDER BY owner, table_name, privilege;
+            GROUP BY
+                owner,
+                table_name,
+                privilege,
+                grantable;
             
     EXCEPTION
         WHEN OTHERS THEN
@@ -978,12 +983,25 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
      * @param p_cursor - Output cursor with privilege names
      */
     PROCEDURE sp_GetAllSysPrivs(
+        p_page IN NUMBER DEFAULT 1,
+        p_size IN NUMBER DEFAULT 50,
         p_cursor OUT SYS_REFCURSOR
     ) AS
+        v_offset NUMBER;
     BEGIN
+        v_offset := (p_page - 1) * p_size;
+
         OPEN p_cursor FOR
-            SELECT name
-            FROM system_privilege_map
+            SELECT *
+            FROM (
+                SELECT
+                    name,
+                    ROW_NUMBER() OVER (ORDER BY name) AS rn,
+                    COUNT(*) OVER () AS total_count
+                FROM system_privilege_map
+            )
+            WHERE rn > v_offset
+              AND rn <= (v_offset + p_size)
             ORDER BY name;
     END sp_GetAllSysPrivs;
 

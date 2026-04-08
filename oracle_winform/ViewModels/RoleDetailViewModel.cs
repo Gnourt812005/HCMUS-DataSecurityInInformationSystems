@@ -87,6 +87,15 @@ namespace oracle_winform.ViewModels
         private ObservableCollection<SystemPrivilegeItem> _systemPrivileges = new();
 
         [ObservableProperty]
+        private int _systemPrivilegesCurrentPage = 1;
+
+        [ObservableProperty]
+        private int _systemPrivilegesTotalPages = 1;
+
+        [ObservableProperty]
+        private int _systemPrivilegesPageSize = 20;
+
+        [ObservableProperty]
         private List<string> _displayObjectCurrentPrivilege = new();
 
         [ObservableProperty]
@@ -109,6 +118,7 @@ namespace oracle_winform.ViewModels
         {
             if (value != null)
             {
+                SystemPrivilegesCurrentPage = 1;
                 Title = $"Role: {value.Name}";
                 HasPassword = value.HasPassword;
             }
@@ -522,37 +532,22 @@ namespace oracle_winform.ViewModels
         {
             try
             {
-                var privilegeList = new List<(string Name, string Description)>
-                {
-                    ("CREATE SESSION", "Connect to database"),
-                    ("CREATE TABLE", "Create tables"),
-                    ("CREATE VIEW", "Create views"),
-                    ("CREATE PROCEDURE", "Create procedures"),
-                    ("CREATE SEQUENCE", "Create sequences"),
-                    ("CREATE USER", "Create users"),
-                    ("ALTER USER", "Modify users"),
-                    ("DROP USER", "Drop users"),
-                    ("CREATE ROLE", "Create roles"),
-                    ("DROP ANY ROLE", "Drop any role"),
-                    ("GRANT ANY ROLE", "Grant any role"),
-                    ("CREATE ANY TABLE", "Create tables in any schema"),
-                    ("DROP ANY TABLE", "Drop any table"),
-                    ("SELECT ANY TABLE", "Query any table"),
-                    ("INSERT ANY TABLE", "Insert into any table"),
-                    ("UPDATE ANY TABLE", "Update any table"),
-                    ("DELETE ANY TABLE", "Delete from any table")
-                };
+                var (allPrivilegeNames, pagination) = await _privilegeService.GetAllSystemPrivilegesAsync(
+                    page: SystemPrivilegesCurrentPage,
+                    pageSize: SystemPrivilegesPageSize);
+
+                SystemPrivilegesTotalPages = pagination.TotalPages;
 
                 SystemPrivileges.Clear();
                 var grantedPrivileges = CurrentRoleInfo?.SystemPrivileges ?? new List<SystemPrivilege>();
 
-                foreach (var (name, description) in privilegeList)
+                foreach (var name in allPrivilegeNames)
                 {
                     var granted = grantedPrivileges.FirstOrDefault(p => p.Privilege == name);
                     SystemPrivileges.Add(new SystemPrivilegeItem
                     {
                         Name = name,
-                        Description = description,
+                        Description = string.Empty,
                         IsGranted = granted != null,
                         WithAdmin = granted?.AdminOption == "YES"
                     });
@@ -561,6 +556,24 @@ namespace oracle_winform.ViewModels
             catch (Exception ex)
             {
                 ErrorOccurred?.Invoke(this, $"Failed to load system privileges: {ex.Message}");
+            }
+        }
+
+        public async Task NextSystemPrivilegesPageAsync()
+        {
+            if (SystemPrivilegesCurrentPage < SystemPrivilegesTotalPages)
+            {
+                SystemPrivilegesCurrentPage++;
+                await LoadSystemPrivilegesAsync();
+            }
+        }
+
+        public async Task PreviousSystemPrivilegesPageAsync()
+        {
+            if (SystemPrivilegesCurrentPage > 1)
+            {
+                SystemPrivilegesCurrentPage--;
+                await LoadSystemPrivilegesAsync();
             }
         }
 
@@ -687,7 +700,7 @@ namespace oracle_winform.ViewModels
             {
                 DatabaseObjectType.Table or DatabaseObjectType.View or DatabaseObjectType.MaterializedView => new()
                 {
-                    new() { Name = "SELECT", SupportsColumnLevel = true },
+                    new() { Name = "SELECT" },
                     new() { Name = "INSERT", SupportsColumnLevel = true },
                     new() { Name = "UPDATE", SupportsColumnLevel = true },
                     new() { Name = "DELETE" },
@@ -729,6 +742,11 @@ namespace oracle_winform.ViewModels
                 foreach (var priv in currentPrivileges)
                 {
                     string privDisplay = priv.Privilege;
+                    
+                    privDisplay += string.IsNullOrEmpty(priv.ColumnName)
+                        ? ""
+                        : $" ({priv.ColumnName})";
+
                     if (priv.Grantable == "YES")
                     {
                         privDisplay += " (WITH GRANT OPTION)";

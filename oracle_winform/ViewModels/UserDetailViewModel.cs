@@ -83,6 +83,15 @@ namespace oracle_winform.ViewModels
         private ObservableCollection<SystemPrivilegeItem> _systemPrivileges = new();
 
         [ObservableProperty]
+        private int _sysPrivCurrentPage = 1;
+
+        [ObservableProperty]
+        private int _sysPrivTotalPages = 1;
+
+        [ObservableProperty]
+        private int _sysPrivPageSize = 20;
+
+        [ObservableProperty]
         private List<string> _displaySystemCurrentPrivilege = new();
 
         // ============================================================================
@@ -109,6 +118,7 @@ namespace oracle_winform.ViewModels
         {
             if (value != null)
             {
+                SysPrivCurrentPage = 1;
                 LoadUserData();
                 Title = $"User: {value.Username}";
             }
@@ -511,10 +521,9 @@ namespace oracle_winform.ViewModels
 
             try
             {
-                // Query tất cả system privileges Oracle hỗ trợ
-                var allPrivilegeNames = await _privilegeService.GetAllSystemPrivilegesAsync();
+                var (allPrivilegeNames, pagination) = await _privilegeService.GetAllSystemPrivilegesAsync(SysPrivCurrentPage, SysPrivPageSize);
+                SysPrivTotalPages = pagination.TotalPages;
 
-                // Query privileges user đang có
                 var grantedPrivileges = await _privilegeService.GetUserSystemPrivilegesAsync(User.Username);
 
                 SystemPrivileges.Clear();
@@ -531,11 +540,29 @@ namespace oracle_winform.ViewModels
 
                 LoadCurrentSystemPrivilegesDisplay();
 
-                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Loaded {SystemPrivileges.Count} system privileges, {grantedPrivileges.Count} granted");
+                System.Diagnostics.Debug.WriteLine($"[UserDetailViewModel] Loaded {SystemPrivileges.Count} system privileges page {SysPrivCurrentPage}/{SysPrivTotalPages}");
             }
             catch (Exception ex)
             {
                 ErrorOccurred?.Invoke(this, $"Failed to load system privileges: {ex.Message}");
+            }
+        }
+
+        public async Task NextSystemPrivilegesPageAsync()
+        {
+            if (SysPrivCurrentPage < SysPrivTotalPages)
+            {
+                SysPrivCurrentPage++;
+                await LoadSystemPrivilegesAsync();
+            }
+        }
+
+        public async Task PreviousSystemPrivilegesPageAsync()
+        {
+            if (SysPrivCurrentPage > 1)
+            {
+                SysPrivCurrentPage--;
+                await LoadSystemPrivilegesAsync();
             }
         }
 

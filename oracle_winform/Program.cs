@@ -1,11 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
+using oracle_winform.Forms;
 using oracle_winform.Services;
 using oracle_winform.Services.Medical_history;
 using oracle_winform.Services.Notification;
 using oracle_winform.Services.Patient;
 using oracle_winform.Services.Prescription;
 using oracle_winform.ViewModels;
-using oracle_winform.Forms;
+using oracle_winform.ViewModels.MedicalRecord;
+using oracle_winform.ViewModels.Notification;
 
 namespace oracle_winform
 {
@@ -19,8 +21,6 @@ namespace oracle_winform
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
 
             // Load database configuration from .env
@@ -43,50 +43,35 @@ namespace oracle_winform
             ConfigureServices(services);
             ServiceProvider = services.BuildServiceProvider();
 
-            // Application loop - keep running until user closes login form
-            while (true)
+            // 1) Login
+            var loginForm = ServiceProvider.GetRequiredService<LoginForm>();
+            if (loginForm.ShowDialog() != DialogResult.OK)
             {
-                // Show LoginForm
-                var loginForm = ServiceProvider.GetRequiredService<LoginForm>();
-                
-                if (loginForm.ShowDialog() == DialogResult.OK)
-                {
-                    // Login successful
-                    var currentUser = loginForm.Username;
-                    var isSysDba = loginForm.IsSysDba;
-
-                    // If normal user, show role selection dialog
-                    if (!isSysDba)
-                    {
-                        var roleService = ServiceProvider.GetRequiredService<IRoleService>();
-                        var roleSelectionViewModel = new RoleSelectionViewModel(roleService, currentUser);
-                        var roleSelectionDialog = new RoleSelectionDialog(roleSelectionViewModel);
-
-                        var roleResult = roleSelectionDialog.ShowDialog();
-                        
-                        // Allow user to skip role selection (Cancel) and use direct privileges
-                        if (roleResult == DialogResult.Abort) // User explicitly cancelled login
-                        {
-                            continue; // Go back to login
-                        }
-                    }
-
-                    // Show HomeForm
-                    var homeForm = new HomeForm(ServiceProvider, currentUser);
-                    
-                    Application.Run(homeForm);
-                    
-                    if (homeForm.DialogResult != DialogResult.OK)
-                    {
-                        break; // Exit application
-                    }
-                }
-                else
-                {
-                    // User cancelled login or closed the form - exit app
-                    break;
-                }
+                return;
             }
+
+            var currentUser = loginForm.Username;
+            var isSysDba = loginForm.IsSysDba;
+            string roleName = isSysDba ? "SYSDBA" : "N/A";
+
+            // 2) Role selection (for non SYSDBA)
+            if (!isSysDba)
+            {
+                var roleService = ServiceProvider.GetRequiredService<IRoleService>();
+                var roleSelectionViewModel = new RoleSelectionViewModel(roleService, currentUser);
+                var roleSelectionDialog = new RoleSelectionDialog(roleSelectionViewModel);
+
+                var roleResult = roleSelectionDialog.ShowDialog();
+                if (roleResult == DialogResult.Abort)
+                {
+                    return;
+                }
+
+                roleName = roleSelectionDialog.SelectedRole?.RoleName ?? "Direct Privileges";
+            }
+
+            // 3) Dashboard
+            Application.Run(new DashboardForm(ServiceProvider!, currentUser, roleName));
         }
 
         private static void ConfigureServices(IServiceCollection services)
@@ -108,13 +93,13 @@ namespace oracle_winform
             services.AddTransient<RoleDetailViewModel>();
             services.AddTransient<UsersViewModel>();
             services.AddTransient<UserDetailViewModel>();
+            services.AddTransient<MedicalRecordListViewModel>();
+            services.AddTransient<MedicalRecordDetailViewModel>();
+            services.AddTransient<NotificationListViewModel>();
 
             // Register Forms
             services.AddTransient<LoginForm>();
-            //services.AddTransient<RolesForm>();
-            //services.AddTransient<RoleDetailForm>();
             services.AddTransient<UsersForm>();
-            //services.AddTransient<UserDetailForm>();
         }
     }
 }
