@@ -1,6 +1,9 @@
 using oracle_winform.ViewModels.MedicalRecord;
 using oracle_winform.Forms.DichVu;
+using oracle_winform.Models.Medical_history;
+using oracle_winform.Models.Prescription;
 using oracle_winform.Services.Medical_history;
+using oracle_winform.Services.Prescription;
 
 namespace oracle_winform.Forms.MedicalRecord
 {
@@ -11,12 +14,16 @@ namespace oracle_winform.Forms.MedicalRecord
         private readonly BindingSource _servicesBindingSource = new();
         private readonly BindingSource _prescriptionsBindingSource = new();
 
-        public MedicalRecordDetailView(int hsbaId, IMedicalHistoryService medicalHistoryService)
+        public MedicalRecordDetailView(
+            int hsbaId,
+            IMedicalHistoryService medicalHistoryService,
+            IHsbaDvService hsbaDvService,
+            IPrescriptionService prescriptionService)
         {
             InitializeComponent();
 
             _hsbaId = hsbaId;
-            _viewModel = new MedicalRecordDetailViewModel(medicalHistoryService);
+            _viewModel = new MedicalRecordDetailViewModel(medicalHistoryService, hsbaDvService, prescriptionService);
             _viewModel.ErrorOccurred += OnErrorOccurred;
 
             _servicesBindingSource.DataSource = _viewModel.Services;
@@ -79,8 +86,9 @@ namespace oracle_winform.Forms.MedicalRecord
             using var createForm = new DichVuCreateView(_hsbaId);
             if (createForm.ShowDialog(this) == DialogResult.OK)
             {
-                var newService = new MedicalRecordServiceItemViewModel
+                var newService = new Models.Medical_history.MedicalHistoryService
                 {
+                    MaHsba = _hsbaId,
                     LoaiDv = createForm.LoaiDv,
                     NgayDv = createForm.NgayDv,
                     MaKtv = createForm.MaKtv,
@@ -93,7 +101,7 @@ namespace oracle_winform.Forms.MedicalRecord
 
         private async void btnDeleteService_Click(object? sender, EventArgs e)
         {
-            if (dgvServices.CurrentRow?.DataBoundItem is MedicalRecordServiceItemViewModel service)
+            if (dgvServices.CurrentRow?.DataBoundItem is Models.Medical_history.MedicalHistoryService service)
             {
                 var result = MessageBox.Show($"Bạn có chắc chắn muốn xóa dịch vụ {service.LoaiDv}?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (result == DialogResult.Yes)
@@ -113,8 +121,9 @@ namespace oracle_winform.Forms.MedicalRecord
             using var editForm = new PrescriptionEditView();
             if (editForm.ShowDialog(this) == DialogResult.OK)
             {
-                var newPrescription = new MedicalRecordPrescriptionItemViewModel
+                var newPrescription = new Prescription
                 {
+                    MaHsba = _hsbaId,
                     NgayDt = editForm.NgayDt,
                     TenThuoc = editForm.TenThuoc,
                     LieuDung = editForm.LieuDung
@@ -126,7 +135,7 @@ namespace oracle_winform.Forms.MedicalRecord
 
         private async void btnEditPrescription_Click(object? sender, EventArgs e)
         {
-            if (dgvPrescriptions.CurrentRow?.DataBoundItem is MedicalRecordPrescriptionItemViewModel prescription)
+            if (dgvPrescriptions.CurrentRow?.DataBoundItem is Prescription prescription)
             {
                 using var editForm = new PrescriptionEditView(prescription.NgayDt, prescription.TenThuoc, prescription.LieuDung ?? string.Empty);
                 if (editForm.ShowDialog(this) == DialogResult.OK)
@@ -146,7 +155,7 @@ namespace oracle_winform.Forms.MedicalRecord
 
         private async void btnDeletePrescription_Click(object? sender, EventArgs e)
         {
-            if (dgvPrescriptions.CurrentRow?.DataBoundItem is MedicalRecordPrescriptionItemViewModel prescription)
+            if (dgvPrescriptions.CurrentRow?.DataBoundItem is Prescription prescription)
             {
                 var result = MessageBox.Show($"Bạn có chắc chắn muốn xóa thuốc {prescription.TenThuoc}?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (result == DialogResult.Yes)

@@ -85,6 +85,7 @@ namespace oracle_winform
             services.AddSingleton<IPatientService, PatientService>();
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddSingleton<IMedicalHistoryService, MedicalHistoryService>();
+            services.AddSingleton<IHsbaDvService, HsbaDvService>();
             services.AddSingleton<IPrescriptionService, PrescriptionService>();
 
             // Register ViewModels

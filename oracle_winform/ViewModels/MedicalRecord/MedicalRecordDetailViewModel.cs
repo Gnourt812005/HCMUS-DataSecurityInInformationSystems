@@ -1,5 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using MedicalHistoryServiceModel = oracle_winform.Models.Medical_history.MedicalHistoryService;
+using PrescriptionModel = oracle_winform.Models.Prescription.Prescription;
 using oracle_winform.Services.Medical_history;
+using oracle_winform.Services.Prescription;
 using System.Collections.ObjectModel;
 
 namespace oracle_winform.ViewModels.MedicalRecord
@@ -7,6 +10,8 @@ namespace oracle_winform.ViewModels.MedicalRecord
     public partial class MedicalRecordDetailViewModel : BaseViewModel
     {
         private readonly IMedicalHistoryService? _medicalHistoryService;
+        private readonly IHsbaDvService? _hsbaDvService;
+        private readonly IPrescriptionService? _prescriptionService;
 
         [ObservableProperty]
         private int maHsba;
@@ -33,16 +38,21 @@ namespace oracle_winform.ViewModels.MedicalRecord
         private string? ketLuan;
 
         [ObservableProperty]
-        private ObservableCollection<MedicalRecordServiceItemViewModel> services = new();
+        private ObservableCollection<MedicalHistoryServiceModel> services = new();
 
         [ObservableProperty]
-        private ObservableCollection<MedicalRecordPrescriptionItemViewModel> prescriptions = new();
+        private ObservableCollection<PrescriptionModel> prescriptions = new();
 
         public event EventHandler<string>? ErrorOccurred;
 
-        public MedicalRecordDetailViewModel(IMedicalHistoryService? medicalHistoryService = null)
+        public MedicalRecordDetailViewModel(
+            IMedicalHistoryService? medicalHistoryService = null,
+            IHsbaDvService? hsbaDvService = null,
+            IPrescriptionService? prescriptionService = null)
         {
             _medicalHistoryService = medicalHistoryService;
+            _hsbaDvService = hsbaDvService;
+            _prescriptionService = prescriptionService;
             Title = "Chi tiết hồ sơ bệnh án";
         }
 
@@ -76,6 +86,17 @@ namespace oracle_winform.ViewModels.MedicalRecord
 
                 Services.Clear();
                 Prescriptions.Clear();
+
+                // TODO: Implement actual API call to load services for the medical record
+
+                if (_prescriptionService != null)
+                {
+                    var prescriptionsResult = await _prescriptionService.GetPrescriptionsAsync(MaHsba, page: 1, pageSize: 500);
+                    foreach (var item in prescriptionsResult.Items)
+                    {
+                        Prescriptions.Add(item);
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -122,7 +143,7 @@ namespace oracle_winform.ViewModels.MedicalRecord
 
         // --- Các phương thức xử lý Dịch vụ ---
 
-        public async Task AddServiceAsync(MedicalRecordServiceItemViewModel service)
+        public async Task AddServiceAsync(MedicalHistoryServiceModel service)
         {
             try
             {
@@ -139,7 +160,7 @@ namespace oracle_winform.ViewModels.MedicalRecord
             }
         }
 
-        public async Task RemoveServiceAsync(MedicalRecordServiceItemViewModel service)
+        public async Task RemoveServiceAsync(MedicalHistoryServiceModel service)
         {
             try
             {
@@ -158,15 +179,15 @@ namespace oracle_winform.ViewModels.MedicalRecord
 
         // --- Các phương thức xử lý Đơn thuốc ---
 
-        public async Task AddPrescriptionAsync(MedicalRecordPrescriptionItemViewModel prescription)
+        public async Task AddPrescriptionAsync(PrescriptionModel prescription)
         {
             try
             {
-                /* 
-                 * TODO: Add actual API call to add the prescription
-                 * example: await _medicalRecordService.AddPrescriptionAsync(MaHsba, prescription);
-                 */
-                await Task.Delay(100); // Mock network delay
+                prescription.MaHsba = MaHsba;
+                if (_prescriptionService != null)
+                {
+                    await _prescriptionService.InsertPrescriptionAsync(prescription);
+                }
                 Prescriptions.Add(prescription);
             }
             catch (Exception ex)
@@ -175,16 +196,15 @@ namespace oracle_winform.ViewModels.MedicalRecord
             }
         }
 
-        public async Task UpdatePrescriptionAsync(MedicalRecordPrescriptionItemViewModel prescription)
+        public async Task UpdatePrescriptionAsync(PrescriptionModel prescription)
         {
             try
             {
-                /* 
-                 * TODO: Add actual API call to update the prescription
-                 * example: await _medicalRecordService.UpdatePrescriptionAsync(MaHsba, prescription);
-                 */
-                await Task.Delay(100); // Mock network delay
-                // UI automatically reflects changes if properties are observable or BindingSource is reset
+                prescription.MaHsba = MaHsba;
+                if (_prescriptionService != null)
+                {
+                    await _prescriptionService.UpdatePrescriptionAsync(prescription);
+                }
             }
             catch (Exception ex)
             {
@@ -192,15 +212,14 @@ namespace oracle_winform.ViewModels.MedicalRecord
             }
         }
 
-        public async Task RemovePrescriptionAsync(MedicalRecordPrescriptionItemViewModel prescription)
+        public async Task RemovePrescriptionAsync(PrescriptionModel prescription)
         {
             try
             {
-                /* 
-                 * TODO: Add actual API call to delete the prescription
-                 * example: await _medicalRecordService.DeletePrescriptionAsync(MaHsba, prescription.TenThuoc, prescription.NgayDt);
-                 */
-                await Task.Delay(100); // Mock network delay
+                if (_prescriptionService != null)
+                {
+                    await _prescriptionService.DeletePrescriptionAsync(MaHsba, prescription.NgayDt, prescription.TenThuoc);
+                }
                 Prescriptions.Remove(prescription);
             }
             catch (Exception ex)
@@ -208,22 +227,5 @@ namespace oracle_winform.ViewModels.MedicalRecord
                 ErrorOccurred?.Invoke(this, $"Failed to remove prescription: {ex.Message}");
             }
         }
-    }
-
-    // TODO: Replace this view model with the actual Domain Model (e.g., MedicalRecordService or HSBA_DV) in the future.
-    public class MedicalRecordServiceItemViewModel
-    {
-        public string LoaiDv { get; set; } = string.Empty;
-        public DateTime NgayDv { get; set; }
-        public int MaKtv { get; set; }
-        public string? KetQua { get; set; }
-    }
-
-    // TODO: Replace this view model with the actual Domain Model (e.g., Prescription or DON_THUOC) in the future.
-    public class MedicalRecordPrescriptionItemViewModel
-    {
-        public DateTime NgayDt { get; set; }
-        public string TenThuoc { get; set; } = string.Empty;
-        public string? LieuDung { get; set; }
     }
 }

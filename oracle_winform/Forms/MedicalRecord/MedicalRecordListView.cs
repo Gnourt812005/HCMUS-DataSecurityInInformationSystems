@@ -1,5 +1,7 @@
-﻿using oracle_winform.Models.Medical_history;
+﻿using Microsoft.Extensions.DependencyInjection;
+using oracle_winform.Models.Medical_history;
 using oracle_winform.Services.Medical_history;
+using oracle_winform.Services.Prescription;
 using oracle_winform.ViewModels.MedicalRecord;
 
 namespace oracle_winform.Forms.MedicalRecord
@@ -8,13 +10,20 @@ namespace oracle_winform.Forms.MedicalRecord
     {
         private readonly BindingSource _bindingSource = new();
         private readonly IMedicalHistoryService _medicalHistoryService;
+        private readonly IHsbaDvService? _hsbaDvService;
+        private readonly IPrescriptionService? _prescriptionService;
         private readonly MedicalRecordListViewModel _viewModel;
 
-        public MedicalRecordListView(IMedicalHistoryService medicalHistoryService)
+        public MedicalRecordListView(
+            IMedicalHistoryService medicalHistoryService,
+            IHsbaDvService? hsbaDvService,
+            IPrescriptionService? prescriptionService)
         {
             InitializeComponent();
 
             _medicalHistoryService = medicalHistoryService;
+            _hsbaDvService = hsbaDvService;
+            _prescriptionService = prescriptionService;
             _viewModel = new MedicalRecordListViewModel(_medicalHistoryService);
             _viewModel.ErrorOccurred += OnErrorOccurred;
 
@@ -100,7 +109,7 @@ namespace oracle_winform.Forms.MedicalRecord
                 return;
             }
 
-            using var detail = new MedicalRecordDetailView(record.MaHsba, _medicalHistoryService);
+            using var detail = new MedicalRecordDetailView(record.MaHsba, _medicalHistoryService, _hsbaDvService, _prescriptionService);
             detail.ShowDialog(this);
         }
 
