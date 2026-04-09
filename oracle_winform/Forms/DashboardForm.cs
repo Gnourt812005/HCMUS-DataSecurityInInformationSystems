@@ -7,6 +7,7 @@ using oracle_winform.Forms.Dialogs;
 using oracle_winform.Services.Medical_history;
 using oracle_winform.Services.Notification;
 using oracle_winform.Services.PersonalInfo;
+using oracle_winform.Services.Prescription;
 
 namespace oracle_winform.Forms
 {
@@ -53,7 +54,9 @@ namespace oracle_winform.Forms
         private void CardHsba_Click(object? sender, EventArgs e)
         {
             var medicalHistoryService = _serviceProvider.GetRequiredService<IMedicalHistoryService>();
-            using var form = new MedicalRecordListView(medicalHistoryService);
+            var hsbaDvService = _serviceProvider.GetRequiredService<IHsbaDvService>();
+            var prescriptionService = _serviceProvider.GetRequiredService<IPrescriptionService>();
+            using var form = new MedicalRecordListView(medicalHistoryService, hsbaDvService, prescriptionService);
             form.ShowDialog(this);
         }
 

@@ -1,10 +1,7 @@
-using System;
 using System.Collections.ObjectModel;
-using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using oracle_winform.Services.Notification;
 using NotificationModel = oracle_winform.Models.Notification.Notification;
-using oracle_winform.ViewModels;
 
 namespace oracle_winform.ViewModels.Notification
 {
