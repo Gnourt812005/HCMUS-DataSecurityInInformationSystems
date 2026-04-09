@@ -4,6 +4,7 @@ using oracle_winform.Services;
 using oracle_winform.Services.Medical_history;
 using oracle_winform.Services.Notification;
 using oracle_winform.Services.Patient;
+using oracle_winform.Services.Prescription;
 using oracle_winform.ViewModels;
 using oracle_winform.ViewModels.MedicalRecord;
 using oracle_winform.ViewModels.Notification;
@@ -84,6 +85,7 @@ namespace oracle_winform
             services.AddSingleton<IPatientService, PatientService>();
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddSingleton<IMedicalHistoryService, MedicalHistoryService>();
+            services.AddSingleton<IPrescriptionService, PrescriptionService>();
 
             // Register ViewModels
             services.AddTransient<LoginViewModel>();
