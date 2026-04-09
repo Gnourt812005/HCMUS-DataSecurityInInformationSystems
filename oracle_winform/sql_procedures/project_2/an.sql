@@ -1,0 +1,128 @@
+﻿-- Tạo view hsba_dv cho KTV
+CREATE OR REPLACE VIEW ADMIN_HOSPITAL.V_HSBA_DV_KTV AS
+SELECT * FROM ADMIN_HOSPITAL.HSBA_DV
+WHERE MA_KTV = (
+    SELECT MA_NV FROM ADMIN_HOSPITAL.NHAN_VIEN 
+    WHERE CCCD = SYS_CONTEXT('USERENV', 'SESSION_USER')
+);
+-- Cấp quyền xem danh sách dịch vụ trên View
+GRANT SELECT ON ADMIN_HOSPITAL.V_HSBA_DV_KTV TO KY_THUAT_VIEN;
+
+-- Cấp quyền cập nhật trên cột KẾTQUẢ
+GRANT UPDATE (KET_QUA) ON ADMIN_HOSPITAL.V_HSBA_DV_KTV TO KY_THUAT_VIEN;
+
+
+
+ALTER SESSION SET CURRENT_SCHEMA = ADMIN_HOSPITAL;
+-- =====================================================================
+-- 1. PROCEDURE: sp_GetHsbaDvKtvWithPagination
+-- Description: Fetch medical services assigned to the logged-in KTV with pagination
+-- Parameters:
+--   p_page_number: Page number (starting from 1)
+--   p_page_size: Number of records per page
+--   p_search_text: Optional search text (searches in LOAI_DV)
+--   p_cursor: OUT cursor with result set
+-- =====================================================================
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetHSBADV_KTVWithPagination(
+    p_page_number   IN NUMBER,
+    p_page_size     IN NUMBER,
+    p_search_text   IN VARCHAR2 DEFAULT NULL,
+    p_cursor        OUT SYS_REFCURSOR
+) AUTHID CURRENT_USER
+AS
+    v_offset        NUMBER;
+    v_search_param  VARCHAR2(200);
+BEGIN
+    -- Validate input parameters
+    IF p_page_number IS NULL OR p_page_number < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page number must be greater than 0');
+    END IF;
+    
+    IF p_page_size IS NULL OR p_page_size < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page size must be greater than 0');
+    END IF;
+    
+    -- Calculate offset for pagination
+    v_offset := (p_page_number - 1) * p_page_size;
+    
+    -- Prepare search parameter
+    v_search_param := CASE 
+                        WHEN p_search_text IS NOT NULL 
+                        THEN '%' || UPPER(p_search_text) || '%' 
+                        ELSE '%' 
+                      END;
+    
+    -- Query from RBAC View (V_HSBA_DV_KTV), NOT the base table
+    OPEN p_cursor FOR
+        SELECT * FROM (
+            SELECT 
+                MA_HSBA,
+                LOAI_DV,
+                NGAY_DV,
+                MA_KTV,
+                KET_QUA,
+                ROW_NUMBER() OVER (ORDER BY NGAY_DV DESC, MA_HSBA DESC) AS RN,
+                COUNT(*) OVER () AS TOTAL_COUNT
+            FROM ADMIN_HOSPITAL.V_HSBA_DV_KTV
+            WHERE (p_search_text IS NULL OR UPPER(LOAI_DV) LIKE v_search_param)
+        )
+        WHERE RN > v_offset AND RN <= (v_offset + p_page_size)
+        ORDER BY RN;
+        
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Get HSBA_DV with pagination error: ' || SQLERRM);
+END sp_GetHSBADV_KTVWithPagination;
+/
+
+-- =====================================================================
+-- 2. PROCEDURE: sp_UpdateKetQuaHsbaDv
+-- Description: Update KET_QUA for a specific medical service
+-- Parameters:
+--   p_ma_hsba: Medical Record ID
+--   p_loai_dv: Service Type
+--   p_ngay_dv: Service Date
+--   p_ket_qua: The result entered by KTV
+-- =====================================================================
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_UpdateKetQuaHsbaDv(
+    p_ma_hsba   IN NUMBER,
+    p_loai_dv   IN NVARCHAR2,
+    p_ngay_dv   IN DATE,
+    p_ket_qua   IN CLOB
+) AUTHID CURRENT_USER
+AS
+    v_count     NUMBER;
+BEGIN
+    -- Validate primary key inputs
+    IF p_ma_hsba IS NULL OR p_loai_dv IS NULL OR p_ngay_dv IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Primary key fields cannot be null');
+    END IF;
+    
+    -- Check if record exists in the KTV's allowed view
+    SELECT COUNT(*) INTO v_count
+    FROM ADMIN_HOSPITAL.V_HSBA_DV_KTV
+    WHERE MA_HSBA = p_ma_hsba AND LOAI_DV = p_loai_dv AND NGAY_DV = p_ngay_dv;
+    
+    IF v_count = 0 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Service record not found or you do not have permission to edit it.');
+    END IF;
+
+    -- Update via View to enforce RBAC
+    UPDATE ADMIN_HOSPITAL.V_HSBA_DV_KTV
+    SET KET_QUA = p_ket_qua
+    WHERE MA_HSBA = p_ma_hsba 
+      AND LOAI_DV = p_loai_dv 
+      AND NGAY_DV = p_ngay_dv;
+      
+    COMMIT;
+    
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE_APPLICATION_ERROR(-20001, 'Update KET_QUA error: ' || SQLERRM);
+END sp_UpdateKetQuaHsbaDv;
+/
+
+-- Cấp quyền cho Role KTV
+GRANT EXECUTE ON ADMIN_HOSPITAL.sp_GetHSBADV_KTVWithPagination TO KY_THUAT_VIEN;
+GRANT EXECUTE ON ADMIN_HOSPITAL.sp_UpdateKetQuaHsbaDv TO KY_THUAT_VIEN;
