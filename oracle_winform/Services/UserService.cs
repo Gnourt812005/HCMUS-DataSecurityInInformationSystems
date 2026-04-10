@@ -191,35 +191,6 @@ namespace oracle_winform.Services
             }
         }
 
-        public async Task GrantPrivilegeToUserAsync(string username, string privilege, bool withGrantOption)
-        {
-            System.Diagnostics.Debug.WriteLine($"[UserService] GrantPrivilegeToUserAsync - User: {username}, Privilege: {privilege}, WithGrant: {withGrantOption}");
-            
-            var connection = _oracleService.GetConnection();
-            
-            if (connection == null || connection.State != ConnectionState.Open)
-                throw new InvalidOperationException("Database connection is not open");
-
-            try
-            {
-                using var cmd = new OracleCommand("SYS.PKG_USER_ROLE_MGMT.sp_GrantToUser", connection);
-                cmd.CommandType = CommandType.StoredProcedure;
-
-                cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username;
-                cmd.Parameters.Add("p_privilege", OracleDbType.Varchar2).Value = privilege;
-                cmd.Parameters.Add("p_with_option", OracleDbType.Int32).Value = withGrantOption ? 1 : 0;
-
-                await cmd.ExecuteNonQueryAsync();
-                
-                System.Diagnostics.Debug.WriteLine($"[UserService] ✅ Privilege granted to '{username}'");
-            }
-            catch (OracleException ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[UserService] Failed to grant privilege: {ex.Message}");
-                throw new InvalidOperationException($"Failed to grant privilege to '{username}': {ex.Message}", ex);
-            }
-        }
-
         private int MapStatus(string status)
         {
             return status.ToUpper() switch

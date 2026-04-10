@@ -1,14 +1,4 @@
 -- =============================================================================
--- ORACLE DATABASE USER AND ROLE MANAGEMENT - FINAL CONSOLIDATED PACKAGE
--- =============================================================================
--- All procedures are now in PKG_USER_ROLE_MGMT package for:
---   ? Easier permission management (single GRANT)
---   ? Better organization
---   ? Version control
---   ? Consistent error handling
--- =============================================================================
-
--- =============================================================================
 -- PACKAGE SPECIFICATION (Interface)
 -- =============================================================================
 CREATE OR REPLACE PACKAGE PKG_USER_ROLE_MGMT 
@@ -42,12 +32,6 @@ AS
         p_temporary_tablespace IN VARCHAR2 DEFAULT NULL
     );
 
-    PROCEDURE sp_GrantToUser(
-        p_username IN VARCHAR2,
-        p_privilege IN VARCHAR2,
-        p_with_option IN NUMBER
-    );
-    
     -- ============= ROLE MANAGEMENT =============
     
     PROCEDURE sp_GetRoles(
@@ -389,32 +373,6 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         WHEN OTHERS THEN
             RAISE_APPLICATION_ERROR(-20001, 'Failed to alter user: ' || SQLERRM);
     END sp_AlterUser;
-
-    /**
-     * Grant privilege to user
-     * @param p_username - Username to grant privilege to
-     * @param p_privilege - Privilege string (e.g., "SELECT ON HR.EMPLOYEES")
-     * @param p_with_option - 1 = WITH GRANT OPTION, 0 = without
-     */
-    PROCEDURE sp_GrantToUser(
-        p_username IN VARCHAR2,
-        p_privilege IN VARCHAR2,
-        p_with_option IN NUMBER
-    ) AS
-        v_sql VARCHAR2(500);
-    BEGIN
-        v_sql := 'GRANT ' || p_privilege || ' TO ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_username);
-        
-        IF p_with_option = 1 THEN
-            v_sql := v_sql || ' WITH GRANT OPTION';
-        END IF;
-        
-        EXECUTE IMMEDIATE v_sql;
-        
-    EXCEPTION
-        WHEN OTHERS THEN
-            RAISE_APPLICATION_ERROR(-20001, 'Failed to grant privilege: ' || SQLERRM);
-    END sp_GrantToUser;
     
     -- =============================================================================
     -- ROLE MANAGEMENT PROCEDURES
@@ -660,7 +618,14 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         p_with_grant IN NUMBER
     ) AS
         v_grant_option VARCHAR2(30) := '';
+        v_count NUMBER;
     BEGIN
+        SELECT COUNT(*) INTO v_count FROM dba_objects 
+        WHERE owner || '.' || object_name = UPPER(p_objname);
+        IF v_count = 0 THEN
+            RAISE_APPLICATION_ERROR(-20003, 'Object does not exist: ' || p_objname);
+        END IF;
+
         IF p_with_grant = 1 THEN
             v_grant_option := ' WITH GRANT OPTION';
         END IF;
@@ -747,12 +712,18 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         p_with_admin IN NUMBER
     ) AS
         v_sql VARCHAR2(500);
+        v_count NUMBER;
         v_valid_grantee VARCHAR2(128);
         v_valid_role VARCHAR2(128);
     BEGIN
         v_valid_grantee := DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
         v_valid_role := DBMS_ASSERT.SIMPLE_SQL_NAME(p_role_name);
-        
+
+        SELECT COUNT(*) INTO v_count FROM DBA_ROLES WHERE ROLE = UPPER(v_valid_role);
+        IF v_count = 0 THEN
+            RAISE_APPLICATION_ERROR(-20002, 'Role does not exist: ' || v_valid_role);
+        END IF;
+
         v_sql := 'GRANT ' || v_valid_role || ' TO ' || v_valid_grantee;
         
         IF p_with_admin = 1 THEN
@@ -760,12 +731,15 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         END IF;
         
         EXECUTE IMMEDIATE v_sql;
-        
     EXCEPTION
         WHEN OTHERS THEN
-            RAISE_APPLICATION_ERROR(-20001, 'Failed to grant role: ' || SQLERRM);
+            IF SQLCODE != -20002 THEN
+                RAISE_APPLICATION_ERROR(-20001, 'Failed to grant role: ' || SQLERRM);
+            ELSE
+                RAISE;
+            END IF;
     END sp_GrantRole;
-    
+
     /**
      * Revoke role from user
      * @param p_grantee - User or role to revoke from
@@ -800,10 +774,16 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         p_with_admin IN NUMBER
     ) AS
         v_sql VARCHAR2(500);
+        v_count NUMBER;
         v_valid_grantee VARCHAR2(128);
     BEGIN
         v_valid_grantee := DBMS_ASSERT.SIMPLE_SQL_NAME(p_grantee);
         
+        SELECT COUNT(*) INTO v_count FROM SYSTEM_PRIVILEGE_MAP WHERE name = UPPER(p_priv_name);
+        IF v_count = 0 THEN
+            RAISE_APPLICATION_ERROR(-20002, 'System privilege does not exist: ' || p_priv_name);
+        END IF;  
+
         v_sql := 'GRANT ' || p_priv_name || ' TO ' || v_valid_grantee;
         
         IF p_with_admin = 1 THEN
@@ -811,12 +791,11 @@ CREATE OR REPLACE PACKAGE BODY PKG_USER_ROLE_MGMT AS
         END IF;
         
         EXECUTE IMMEDIATE v_sql;
-        
     EXCEPTION
         WHEN OTHERS THEN
             RAISE_APPLICATION_ERROR(-20001, 'Failed to grant system privilege: ' || SQLERRM);
     END sp_GrantSystemPriv;
-    
+
     /**
      * Revoke system privilege from user
      * @param p_grantee - User or role to revoke from
@@ -1128,7 +1107,7 @@ END sp_SetRole;
 /
 
 -- =============================================================================
--- GRANT PERMISSIONS & CREATE PUBLIC SYNONYMS
+-- GRANT PERMISSIONS
 -- =============================================================================
 
 -- Grant execute on standalone procedures to all users

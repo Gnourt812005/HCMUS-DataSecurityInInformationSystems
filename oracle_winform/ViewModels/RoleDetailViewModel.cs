@@ -99,6 +99,9 @@ namespace oracle_winform.ViewModels
         private List<string> _displayObjectCurrentPrivilege = new();
 
         [ObservableProperty]
+        private List<string> _displaySelectedObjectPrivileges = new();
+
+        [ObservableProperty]
         private List<string> _displaySystemCurrentPrivilege = new();
 
         public bool IsColumnPermissionsEnabled =>
@@ -521,6 +524,7 @@ namespace oracle_winform.ViewModels
             {
                 CurrentRoleInfo = await _roleService.GetRoleInfoAsync(Role.Name);
                 await LoadSystemPrivilegesAsync();
+                LoadAllCurrentObjectPrivilegesAsync();
             }
             catch (Exception ex)
             {
@@ -556,6 +560,43 @@ namespace oracle_winform.ViewModels
             catch (Exception ex)
             {
                 ErrorOccurred?.Invoke(this, $"Failed to load system privileges: {ex.Message}");
+            }
+        }
+
+        public async void LoadAllCurrentObjectPrivilegesAsync()
+        {
+            if (CurrentRoleInfo == null) return;
+
+            try
+            {
+                DisplayObjectCurrentPrivilege.Clear();
+
+                // Load ALL object privileges for this role (not filtered by selected object)
+                foreach (var priv in CurrentRoleInfo.ObjectPrivileges)
+                {
+                    string display = $"{priv.Owner}.{priv.TableName}: {priv.Privilege}";
+                    
+                    if (!string.IsNullOrEmpty(priv.ColumnName) && priv.ColumnName != "All columns")
+                    {
+                        display += $" ({priv.ColumnName})";
+                    }
+
+                    if (priv.Grantable == "YES")
+                    {
+                        display += " [WITH GRANT]";
+                    }
+
+                    DisplayObjectCurrentPrivilege.Add(display);
+                }
+
+                OnPropertyChanged(nameof(DisplayObjectCurrentPrivilege));
+
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Loaded {DisplayObjectCurrentPrivilege.Count} all current object privileges for {Role.Name}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Error loading all current object privileges: {ex.Message}");
+                DisplayObjectCurrentPrivilege.Clear();
             }
         }
 
@@ -725,7 +766,7 @@ namespace oracle_winform.ViewModels
         {
             if (CurrentRoleInfo == null || dbObject == null)
             {
-                DisplayObjectCurrentPrivilege.Clear();
+                DisplaySelectedObjectPrivileges.Clear();
                 return;
             }
 
@@ -737,7 +778,7 @@ namespace oracle_winform.ViewModels
                                p.TableName.Equals(dbObject.Name, StringComparison.OrdinalIgnoreCase))
                     .ToList();
 
-                DisplayObjectCurrentPrivilege.Clear();
+                DisplaySelectedObjectPrivileges.Clear();
 
                 foreach (var priv in currentPrivileges)
                 {
@@ -751,16 +792,16 @@ namespace oracle_winform.ViewModels
                     {
                         privDisplay += " (WITH GRANT OPTION)";
                     }
-                    DisplayObjectCurrentPrivilege.Add(privDisplay);
+                    DisplaySelectedObjectPrivileges.Add(privDisplay);
                 }
 
-                // Trigger property changed để UI update
-                OnPropertyChanged(nameof(DisplayObjectCurrentPrivilege));
+                // Trigger property changed to update privilege panel only
+                OnPropertyChanged(nameof(DisplaySelectedObjectPrivileges));
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[RoleDetailViewModel] Error loading current privileges: {ex.Message}");
-                DisplayObjectCurrentPrivilege.Clear();
+                DisplaySelectedObjectPrivileges.Clear();
             }
         }
 

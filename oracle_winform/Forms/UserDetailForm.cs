@@ -29,6 +29,7 @@ namespace oracle_winform.Forms
         private Button btnRevokeRole;
         private PrivilegeManagementPanel privilegePanel;
         private SystemPrivilegePanel systemPrivilegePanel;
+        private CurrentPrivilegesSummaryPanel currentPrivilegesSummaryPanel;
         private bool _isGeneralDirty = false;
         private bool _isRolesDirty = false;
 
@@ -57,6 +58,9 @@ namespace oracle_winform.Forms
 
             // ✅ Setup System Privileges Tab
             SetupSystemPrivilegesTab();
+
+            // ✅ Setup Current Privileges Tab
+            SetupCurrentPrivilegesTab();
         }
 
         private async void LoadTablespacesAsync()
@@ -509,6 +513,155 @@ namespace oracle_winform.Forms
 
             System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupSystemPrivilegesTab completed");
         }
+
+        // ============================================================================
+        // CURRENT PRIVILEGES TAB IMPLEMENTATION
+        // ============================================================================
+
+        private void SetupCurrentPrivilegesTab()
+        {
+            currentPrivilegesSummaryPanel = new CurrentPrivilegesSummaryPanel
+            {
+                Dock = DockStyle.Fill
+            };
+
+            // Setup bindings
+            currentPrivilegesSummaryPanel.SetObjectPrivileges(_viewModel.DisplayAllObjectCurrentPrivileges);
+            currentPrivilegesSummaryPanel.SetSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+
+            // Subscribe to property changes
+            _viewModel.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(_viewModel.DisplayAllObjectCurrentPrivileges))
+                {
+                    currentPrivilegesSummaryPanel.SetObjectPrivileges(_viewModel.DisplayAllObjectCurrentPrivileges);
+                }
+                if (e.PropertyName == nameof(_viewModel.DisplaySystemCurrentPrivilege))
+                {
+                    currentPrivilegesSummaryPanel.SetSystemPrivileges(_viewModel.DisplaySystemCurrentPrivilege);
+                }
+            };
+
+            // Subscribe to revoke request
+            currentPrivilegesSummaryPanel.RevokeRequested += async (s, e) => await OnCurrentPrivilegeSummaryRevokeAsync(e);
+
+            tabCurrentPrivileges.Controls.Add(currentPrivilegesSummaryPanel);
+
+            System.Diagnostics.Debug.WriteLine("[UserDetailForm] SetupCurrentPrivilegesTab completed");
+        }
+
+        private async Task OnCurrentPrivilegeSummaryRevokeAsync(RevokePrivilegeEventArgs e)
+        {
+            try
+            {
+                if (e.IsSystemPrivilege)
+                {
+                    // Handle system privilege revoke
+                    var systemPrivileges = new List<SystemPrivilegeItem>();
+                    foreach (var privString in e.PrivilegeStrings)
+                    {
+                        var privilegeName = privString.Replace(" (WITH ADMIN OPTION)", "").Trim();
+                        systemPrivileges.Add(new SystemPrivilegeItem { Name = privilegeName });
+                    }
+
+                    var result = MessageBox.Show(
+                        $"Are you sure you want to revoke {systemPrivileges.Count} system privilege(s)?",
+                        "Confirm Revoke",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning);
+
+                    if (result == DialogResult.Yes)
+                    {
+                        await _viewModel.RevokeSystemPrivilegesAsync(systemPrivileges);
+                        MessageBox.Show($"Revoked {systemPrivileges.Count} system privilege(s) successfully!", "Success",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+                else
+                {
+                    // Handle object privilege revoke
+                    // Since summary shows ALL privileges, we need to extract object info from privilege string
+                    var objectPrivilegesToRevoke = new Dictionary<DatabaseObject, List<PrivilegeItem>>();
+
+                    foreach (var privString in e.PrivilegeStrings)
+                    {
+                        // Parse "PRIVILEGE ON OWNER.TABLE (COLUMNS) (WITH GRANT OPTION)" format
+                        var parts = privString.Split(" ON ", StringSplitOptions.RemoveEmptyEntries);
+                        if (parts.Length >= 2)
+                        {
+                            var privilegeName = parts[0].Trim();
+                            var objectPart = parts[1].Trim();
+
+                            // Remove grant option if present
+                            if (objectPart.Contains(" (WITH GRANT OPTION)", StringComparison.OrdinalIgnoreCase))
+                            {
+                                objectPart = objectPart.Replace(" (WITH GRANT OPTION)", "", StringComparison.OrdinalIgnoreCase).Trim();
+                            }
+
+                            // Remove column info if present
+                            if (objectPart.Contains("("))
+                            {
+                                var parenIndex = objectPart.IndexOf("(");
+                                objectPart = objectPart[..parenIndex].Trim();
+                            }
+
+                            // Parse OWNER.TABLE
+                            var dotParts = objectPart.Split('.');
+                            if (dotParts.Length == 2)
+                            {
+                                var owner = dotParts[0].Trim();
+                                var objName = dotParts[1].Trim();
+
+                                // Find or create DatabaseObject
+                                var dbObject = new DatabaseObject { Owner = owner, Name = objName };
+
+                                if (!objectPrivilegesToRevoke.ContainsKey(dbObject))
+                                {
+                                    objectPrivilegesToRevoke[dbObject] = new List<PrivilegeItem>();
+                                }
+
+                                objectPrivilegesToRevoke[dbObject].Add(new PrivilegeItem { Name = privilegeName });
+                            }
+                        }
+                    }
+
+                    if (objectPrivilegesToRevoke.Count == 0)
+                    {
+                        MessageBox.Show("Could not parse selected privileges", "Error",
+                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+
+                    var result = MessageBox.Show(
+                        $"Are you sure you want to revoke {e.PrivilegeStrings.Count} privilege(s)?",
+                        "Confirm Revoke",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning);
+
+                    if (result == DialogResult.Yes)
+                    {
+                        // Revoke privileges for each object
+                        int totalRevoked = 0;
+                        foreach (var kvp in objectPrivilegesToRevoke)
+                        {
+                            await _viewModel.RevokePrivilegesAsync(kvp.Key, kvp.Value);
+                            totalRevoked += kvp.Value.Count;
+                        }
+
+                        MessageBox.Show($"Revoked {totalRevoked} privilege(s) successfully!", "Success",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to revoke privileges: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                System.Diagnostics.Debug.WriteLine($"[UserDetailForm] Error revoking privileges: {ex.Message}");
+            }
+        }
+
+
 
         private async Task LoadSystemPrivilegesAndRefreshAsync()
         {

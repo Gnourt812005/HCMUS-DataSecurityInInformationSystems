@@ -13,6 +13,5 @@ namespace oracle_winform.Services
         Task CreateUserAsync(string username, string password, string? defaultTablespace = null, string? temporaryTablespace = null);
         Task UpdateUserAsync(string username, string? password = null, string? defaultTablespace = null, string? temporaryTablespace = null);
         Task DeleteUserAsync(string username);
-        Task GrantPrivilegeToUserAsync(string username, string privilege, bool withGrantOption);
     }
 }
