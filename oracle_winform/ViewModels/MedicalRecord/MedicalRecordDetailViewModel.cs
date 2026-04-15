@@ -87,7 +87,14 @@ namespace oracle_winform.ViewModels.MedicalRecord
                 Services.Clear();
                 Prescriptions.Clear();
 
-                // TODO: Implement actual API call to load services for the medical record
+                if (_hsbaDvService != null)
+                {
+                    var servicesResult = await _hsbaDvService.GetHsbaDvDetailAsync(MaHsba);
+                    foreach (var item in servicesResult)
+                    {
+                        Services.Add(item);
+                    }
+                }
 
                 if (_prescriptionService != null)
                 {
@@ -147,11 +154,7 @@ namespace oracle_winform.ViewModels.MedicalRecord
         {
             try
             {
-                /* 
-                 * TODO: Add actual API call to add the service
-                 * example: await _medicalRecordService.AddMedicalRecordServiceAsync(MaHsba, service);
-                 */
-                await Task.Delay(100); // Mock network delay
+                await _hsbaDvService.InsertHsbaDvAsync(MaHsba, service.LoaiDv, service.NgayDv);
                 Services.Add(service);
             }
             catch (Exception ex)
@@ -164,11 +167,7 @@ namespace oracle_winform.ViewModels.MedicalRecord
         {
             try
             {
-                /* 
-                 * TODO: Add actual API call to delete the service
-                 * example: await _medicalRecordService.DeleteMedicalRecordServiceAsync(MaHsba, service.LoaiDv, service.NgayDv);
-                 */
-                await Task.Delay(100); // Mock network delay
+                await _hsbaDvService.DeleteHsbaDvAsync(MaHsba, service.LoaiDv, service.NgayDv);
                 Services.Remove(service);
             }
             catch (Exception ex)
@@ -196,14 +195,14 @@ namespace oracle_winform.ViewModels.MedicalRecord
             }
         }
 
-        public async Task UpdatePrescriptionAsync(PrescriptionModel prescription)
+        public async Task UpdatePrescriptionAsync(PrescriptionModel prescription, DateTime ngayDtOld, string tenThuocOld)
         {
             try
             {
                 prescription.MaHsba = MaHsba;
                 if (_prescriptionService != null)
                 {
-                    await _prescriptionService.UpdatePrescriptionAsync(prescription);
+                    await _prescriptionService.UpdatePrescriptionAsync(prescription, ngayDtOld, tenThuocOld);
                 }
             }
             catch (Exception ex)

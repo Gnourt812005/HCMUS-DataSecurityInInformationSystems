@@ -35,9 +35,9 @@ namespace oracle_winform.ViewModels.MedicalRecord
             Title = "Danh sách hồ sơ bệnh án";
         }
 
-        public async Task LoadMedicalRecordsAsync()
+        public async Task LoadMedicalRecordsAsync(bool force = false)
         {
-            if (IsBusy) return;
+            if (IsBusy && !force) return;
 
             try
             {
@@ -111,7 +111,7 @@ namespace oracle_winform.ViewModels.MedicalRecord
                 }
 
                 await _medicalHistoryService.InsertMedicalHistoryAsync(maBn, ngay, chanDoan, dieuTri, maBs, maKhoa, ketLuan);
-                await LoadMedicalRecordsAsync();
+                await LoadMedicalRecordsAsync(force: true);
             }
             catch (Exception ex)
             {

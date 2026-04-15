@@ -68,7 +68,7 @@ namespace oracle_winform.Services.Medical_history
             }
         }
 
-        public async Task<MedicalHistoryServiceModel?> GetHsbaDvDetailAsync(int maHsba, string loaiDv, DateTime ngayDv)
+        public async Task<List<MedicalHistoryServiceModel>> GetHsbaDvDetailAsync(int maHsba)
         {
             var connection = _oracleService.GetConnection();
             if (connection == null || connection.State != ConnectionState.Open)
@@ -82,21 +82,20 @@ namespace oracle_winform.Services.Medical_history
                 };
 
                 cmd.Parameters.Add("p_ma_hsba", OracleDbType.Int32).Value = maHsba;
-                cmd.Parameters.Add("p_loai_dv", OracleDbType.NVarchar2).Value = loaiDv;
-                cmd.Parameters.Add("p_ngay_dv", OracleDbType.Date).Value = ngayDv;
 
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
                 cursorParam.Direction = ParameterDirection.Output;
 
                 await cmd.ExecuteNonQueryAsync();
                 using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
+                var res = new List<MedicalHistoryServiceModel>();
 
-                if (await reader.ReadAsync())
+                while (await reader.ReadAsync())
                 {
-                    return MapHsbaDv(reader);
+                    res.Add(MapHsbaDv(reader));
                 }
 
-                return null;
+                return res;
             }
             catch (OracleException ex)
             {
@@ -104,7 +103,7 @@ namespace oracle_winform.Services.Medical_history
             }
         }
 
-        public async Task InsertHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv, int maKtv)
+        public async Task InsertHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv, int? maKtv = null)
         {
             var connection = _oracleService.GetConnection();
             if (connection == null || connection.State != ConnectionState.Open)
@@ -190,7 +189,7 @@ namespace oracle_winform.Services.Medical_history
                 MaHsba = record.GetInt32Value("MA_HSBA"),
                 LoaiDv = record.GetStringValue("LOAI_DV"),
                 NgayDv = record.GetDateTimeValue("NGAY_DV"),
-                MaKtv = record.GetInt32Value("MA_KTV"),
+                MaKtv = record.GetNullableInt32Value("MA_KTV"),
                 KetQua = record.GetNullableStringValue("KET_QUA")
             };
         }

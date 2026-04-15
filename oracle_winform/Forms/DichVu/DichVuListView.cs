@@ -38,7 +38,7 @@ namespace oracle_winform.Forms.DichVu
                 return;
             }
 
-            await _viewModel.CreateAsync(create.MaHsba, create.LoaiDv, create.NgayDv, create.MaKtv, create.KetQua);
+            await _viewModel.CreateAsync(create.MaHsba, create.LoaiDv, create.NgayDv);
             _bindingSource.ResetBindings(false);
             UpdatePageInfo();
         }

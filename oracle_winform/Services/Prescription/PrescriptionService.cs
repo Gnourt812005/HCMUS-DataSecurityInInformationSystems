@@ -130,7 +130,7 @@ namespace oracle_winform.Services.Prescription
             }
         }
 
-        public async Task UpdatePrescriptionAsync(PrescriptionModel prescription)
+        public async Task UpdatePrescriptionAsync(PrescriptionModel prescription, DateTime ngayDtOld, string tenThuocOld)
         {
             var connection = _oracleService.GetConnection();
             if (connection == null || connection.State != ConnectionState.Open)
@@ -144,6 +144,8 @@ namespace oracle_winform.Services.Prescription
                 };
 
                 cmd.Parameters.Add("P_MA_HSBA", OracleDbType.Int32).Value = prescription.MaHsba;
+                cmd.Parameters.Add("P_NGAY_DT_OLD", OracleDbType.Date).Value = ngayDtOld;
+                cmd.Parameters.Add("P_TEN_THUOC_OLD", OracleDbType.NVarchar2).Value = tenThuocOld;
                 cmd.Parameters.Add("P_NGAY_DT", OracleDbType.Date).Value = prescription.NgayDt;
                 cmd.Parameters.Add("P_TEN_THUOC", OracleDbType.NVarchar2).Value = prescription.TenThuoc;
                 cmd.Parameters.Add("P_LIEU_DUNG", OracleDbType.Clob).Value = (object?)prescription.LieuDung ?? DBNull.Value;

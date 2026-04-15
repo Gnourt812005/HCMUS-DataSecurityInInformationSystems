@@ -10,8 +10,8 @@ namespace oracle_winform.Services.Medical_history
     {
         Task<MedicalHistoryServiceListModel> GetHsbaDvKtvAsync(int page = 1, int pageSize = 20, string? search = null);
         Task UpdateKetQuaHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv, string ketQua);
-        Task<MedicalHistoryServiceModel?> GetHsbaDvDetailAsync(int maHsba, string loaiDv, DateTime ngayDv);
-        Task InsertHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv, int maKtv);
+        Task<List<MedicalHistoryServiceModel>> GetHsbaDvDetailAsync(int maHsba);
+        Task InsertHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv, int? maKtv = null);
         Task DeleteHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv);
     }
 }
