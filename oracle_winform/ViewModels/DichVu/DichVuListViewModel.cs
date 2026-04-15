@@ -72,15 +72,13 @@ namespace oracle_winform.ViewModels.DichVu
             }
         }
 
-        public async Task CreateAsync(int maHsba, string loaiDv, DateTime ngayDv, int maKtv, string ketQua)
+        public async Task CreateAsync(int maHsba, string loaiDv, DateTime ngayDv)
         {
             await _service.CreateAsync(new DichVuMockModel
             {
                 MaHsba = maHsba,
                 LoaiDv = loaiDv,
                 NgayDv = ngayDv,
-                MaKtv = maKtv,
-                KetQua = ketQua
             });
 
             await LoadAsync();

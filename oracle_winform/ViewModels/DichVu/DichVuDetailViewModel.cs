@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using oracle_winform.Services.DichVu;
 
 namespace oracle_winform.ViewModels.DichVu
@@ -18,7 +18,7 @@ namespace oracle_winform.ViewModels.DichVu
         public DichVuDetailViewModel(MockDichVuService service)
         {
             _service = service;
-            Title = "Chi ti?t d?ch v?";
+            Title = "Chi tiết dịch vụ";
         }
 
         public async Task LoadAsync(int maHsbaValue, string loaiDvValue, DateTime ngayDvValue)
@@ -28,7 +28,7 @@ namespace oracle_winform.ViewModels.DichVu
                 var item = await _service.GetByKeyAsync(maHsbaValue, loaiDvValue, ngayDvValue);
                 if (item == null)
                 {
-                    ErrorOccurred?.Invoke(this, "Kh�ng t�m th?y b?n ghi d?ch v?.");
+                    ErrorOccurred?.Invoke(this, "Không tìm thấy bản ghi dịch vụ.");
                     return;
                 }
 

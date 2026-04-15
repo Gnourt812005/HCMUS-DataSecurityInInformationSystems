@@ -202,7 +202,7 @@ END sp_GetHSBADV_KTVWithPagination;
 /
 -- =====================================================================
 -- 2. PROCEDURE: sp_GetHSBADV_Detail
--- Description: Lấy thông tin chi tiết của 1 dịch vụ cụ thể thông qua View bảo mật
+-- Description: Lấy thông tin chi tiết của 1 dịch vụ cụ thể
 -- Parameters:
 --   p_ma_hsba: Mã hồ sơ bệnh án
 --   p_loai_dv: Loại dịch vụ (NVARCHAR2)
@@ -211,25 +211,23 @@ END sp_GetHSBADV_KTVWithPagination;
 -- =====================================================================
 CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetHSBADV_Detail(
     p_ma_hsba   IN NUMBER,
-    p_loai_dv   IN NVARCHAR2,
-    p_ngay_dv   IN DATE,
     p_cursor    OUT SYS_REFCURSOR
 ) AUTHID CURRENT_USER
 AS
     v_sql       VARCHAR2(1000);
 BEGIN
     -- Kiểm tra tham số đầu vào
-    IF p_ma_hsba IS NULL OR p_loai_dv IS NULL OR p_ngay_dv IS NULL THEN
+    IF p_ma_hsba IS NULL THEN
         RAISE_APPLICATION_ERROR(-20001, 'Lỗi: Thiếu thông tin định danh (Mã HSBA, Loại DV hoặc Ngày DV).');
     END IF;
 
     -- Sử dụng SQL Động để đảm bảo Role được kích hoạt khi truy vấn qua View
-    -- Truy vấn qua V_HSBA_DV_KTV giúp ngăn chặn KTV xem trộm dữ liệu của người khác
-    v_sql := 'SELECT MA_HSBA, LOAI_DV, NGAY_DV, MA_KTV, KET_QUA 
-              FROM ADMIN_HOSPITAL.V_HSBA_DV_KTV 
-              WHERE MA_HSBA = :1 AND LOAI_DV = :2 AND NGAY_DV = :3';
 
-    OPEN p_cursor FOR v_sql USING p_ma_hsba, p_loai_dv, p_ngay_dv;
+    v_sql := 'SELECT MA_HSBA, LOAI_DV, NGAY_DV, MA_KTV, KET_QUA 
+              FROM ADMIN_HOSPITAL.HSBA_DV 
+              WHERE MA_HSBA = :1';
+
+    OPEN p_cursor FOR v_sql USING p_ma_hsba;
 
 EXCEPTION
     WHEN OTHERS THEN
@@ -297,7 +295,7 @@ CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_InsertHsbaDv(
 AS
     v_sql VARCHAR2(2000);
 BEGIN
-    IF p_ma_hsba IS NULL OR p_loai_dv IS NULL OR p_ngay_dv IS NULL OR p_ma_ktv IS NULL THEN
+    IF p_ma_hsba IS NULL OR p_loai_dv IS NULL OR p_ngay_dv IS NULL THEN
         RAISE_APPLICATION_ERROR(-20001, 'All insert fields are required and cannot be null.');
     END IF;
     v_sql := 'INSERT INTO ADMIN_HOSPITAL.HSBA_DV (MA_HSBA, LOAI_DV, NGAY_DV, MA_KTV) VALUES (:1, :2, :3, :4)';
