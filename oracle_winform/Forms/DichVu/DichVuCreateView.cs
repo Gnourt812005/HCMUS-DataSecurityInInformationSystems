@@ -1,12 +1,10 @@
-namespace oracle_winform.Forms.DichVu
+ï»¿namespace oracle_winform.Forms.DichVu
 {
     public partial class DichVuCreateView : Form
     {
         public int MaHsba => int.TryParse(txtMaHsba.Text.Trim(), out var v) ? v : 0;
         public string LoaiDv => txtLoaiDv.Text.Trim();
         public DateTime NgayDv => dtpNgayDv.Value.Date;
-        public int MaKtv => int.TryParse(txtMaKtv.Text.Trim(), out var v) ? v : 0;
-        public string KetQua => txtKetQua.Text.Trim();
 
         public DichVuCreateView(int? maHsba = null)
         {
@@ -20,9 +18,9 @@ namespace oracle_winform.Forms.DichVu
 
         private void BtnSave_Click(object? sender, EventArgs e)
         {
-            if (MaHsba <= 0 || MaKtv <= 0 || string.IsNullOrWhiteSpace(LoaiDv))
+            if (MaHsba <= 0 || string.IsNullOrWhiteSpace(LoaiDv))
             {
-                MessageBox.Show("Vui lòng nh?p MÃ HSBA, LO?I DV và MÃ KTV h?p l?.", "Thi?u thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Vui lÃ²ng nháº­p MÃƒ HSBA, LOáº I DV.", "Thiáº¿u thÃ´ng tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 

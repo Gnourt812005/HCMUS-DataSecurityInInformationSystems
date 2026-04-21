@@ -68,6 +68,67 @@ namespace oracle_winform.Services.Medical_history
             }
         }
 
+        public async Task<List<MedicalHistoryServiceModel>> GetHsbaDvDetailAsync(int maHsba)
+        {
+            var connection = _oracleService.GetConnection();
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            try
+            {
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetHSBADV_Detail", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                cmd.Parameters.Add("p_ma_hsba", OracleDbType.Int32).Value = maHsba;
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                await cmd.ExecuteNonQueryAsync();
+                using var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader();
+                var res = new List<MedicalHistoryServiceModel>();
+
+                while (await reader.ReadAsync())
+                {
+                    res.Add(MapHsbaDv(reader));
+                }
+
+                return res;
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to get HSBA_DV detail: {ex.Message}", ex);
+            }
+        }
+
+        public async Task InsertHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv, int? maKtv = null)
+        {
+            var connection = _oracleService.GetConnection();
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            try
+            {
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_InsertHsbaDv", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                cmd.Parameters.Add("p_ma_hsba", OracleDbType.Int32).Value = maHsba;
+                cmd.Parameters.Add("p_loai_dv", OracleDbType.NVarchar2).Value = loaiDv;
+                cmd.Parameters.Add("p_ngay_dv", OracleDbType.Date).Value = ngayDv;
+                cmd.Parameters.Add("p_ma_ktv", OracleDbType.Int32).Value = maKtv;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to insert HSBA_DV: {ex.Message}", ex);
+            }
+        }
+
         public async Task UpdateKetQuaHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv, string ketQua)
         {
             var connection = _oracleService.GetConnection();
@@ -94,6 +155,31 @@ namespace oracle_winform.Services.Medical_history
             }
         }
 
+        public async Task DeleteHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv)
+        {
+            var connection = _oracleService.GetConnection();
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            try
+            {
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_DeleteHsbaDv", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                cmd.Parameters.Add("p_ma_hsba", OracleDbType.Int32).Value = maHsba;
+                cmd.Parameters.Add("p_loai_dv", OracleDbType.NVarchar2).Value = loaiDv;
+                cmd.Parameters.Add("p_ngay_dv", OracleDbType.Date).Value = ngayDv;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to delete HSBA_DV: {ex.Message}", ex);
+            }
+        }
+
         // Thay đổi kiểu trả về thành Alias (MedicalHistoryServiceModel)
         private static MedicalHistoryServiceModel MapHsbaDv(IDataRecord record)
         {
@@ -103,7 +189,7 @@ namespace oracle_winform.Services.Medical_history
                 MaHsba = record.GetInt32Value("MA_HSBA"),
                 LoaiDv = record.GetStringValue("LOAI_DV"),
                 NgayDv = record.GetDateTimeValue("NGAY_DV"),
-                MaKtv = record.GetInt32Value("MA_KTV"),
+                MaKtv = record.GetNullableInt32Value("MA_KTV"),
                 KetQua = record.GetNullableStringValue("KET_QUA")
             };
         }

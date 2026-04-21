@@ -8,7 +8,7 @@ namespace oracle_winform.Services.Prescription
         Task<PrescriptionListModel> GetPrescriptionsAsync(int maHsba, int page = 1, int pageSize = 20, string? search = null, string? date = null);
         Task<PrescriptionModel?> GetPrescriptionByKeyAsync(int maHsba, DateTime ngayDt, string tenThuoc);
         Task InsertPrescriptionAsync(PrescriptionModel prescription);
-        Task UpdatePrescriptionAsync(PrescriptionModel prescription);
+        Task UpdatePrescriptionAsync(PrescriptionModel prescription, DateTime ngayDtOld, string tenThuocOld);
         Task DeletePrescriptionAsync(int maHsba, DateTime ngayDt, string tenThuoc);
     }
 }

@@ -90,9 +90,7 @@ namespace oracle_winform.Forms.MedicalRecord
                 {
                     MaHsba = _hsbaId,
                     LoaiDv = createForm.LoaiDv,
-                    NgayDv = createForm.NgayDv,
-                    MaKtv = createForm.MaKtv,
-                    KetQua = createForm.KetQua
+                    NgayDv = createForm.NgayDv
                 };
                 await _viewModel.AddServiceAsync(newService);
                 _servicesBindingSource.ResetBindings(false);
@@ -137,13 +135,15 @@ namespace oracle_winform.Forms.MedicalRecord
         {
             if (dgvPrescriptions.CurrentRow?.DataBoundItem is Prescription prescription)
             {
+                var ngayDtOld = prescription.NgayDt;
+                var tenThuocOld = prescription.TenThuoc;
                 using var editForm = new PrescriptionEditView(prescription.NgayDt, prescription.TenThuoc, prescription.LieuDung ?? string.Empty);
                 if (editForm.ShowDialog(this) == DialogResult.OK)
                 {
                     prescription.NgayDt = editForm.NgayDt;
                     prescription.TenThuoc = editForm.TenThuoc;
                     prescription.LieuDung = editForm.LieuDung;
-                    await _viewModel.UpdatePrescriptionAsync(prescription);
+                    await _viewModel.UpdatePrescriptionAsync(prescription, ngayDtOld, tenThuocOld);
                     _prescriptionsBindingSource.ResetBindings(false);
                 }
             }

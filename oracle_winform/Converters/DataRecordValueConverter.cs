@@ -21,6 +21,12 @@ namespace oracle_winform.Converters
             return record.IsDBNull(idx) ? 0 : Convert.ToInt32(record.GetValue(idx));
         }
 
+        public static int? GetNullableInt32Value(this IDataRecord record, string columnName)
+        {
+            var idx = record.GetOrdinalIgnoreCase(columnName);
+            return record.IsDBNull(idx) ? null : Convert.ToInt32(record.GetValue(idx));
+        }
+
         public static DateTime GetDateTimeValue(this IDataRecord record, string columnName)
         {
             var idx = record.GetOrdinalIgnoreCase(columnName);
