@@ -39,3 +39,30 @@ EXCEPTION
         ROLLBACK;
 END;
 /
+
+-- ALTER SESSION SET CURRENT_SCHEMA = ADMIN_HOSPITAL;
+-- /
+
+-- DELETE FROM ADMIN_HOSPITAL.NHAN_VIEN
+-- WHERE REGEXP_LIKE(CCCD, '^(079100|079101|079102)[0-9]{6}$');
+
+-- DELETE FROM ADMIN_HOSPITAL.BENH_NHAN
+-- WHERE REGEXP_LIKE(CCCD, '^(079103)[0-9]{6}$');
+
+-- COMMIT;
+
+-- SET SERVEROUTPUT ON;
+-- BEGIN
+--   FOR u IN (
+--     SELECT username
+--     FROM dba_users
+--     WHERE REGEXP_LIKE(username, '^(079100|079101|079102|079103)[0-9]{6}$')
+--   ) LOOP
+--     EXECUTE IMMEDIATE 'DROP USER "' || u.username || '" CASCADE';
+--     DBMS_OUTPUT.PUT_LINE('Dropped user: ' || u.username);
+--   END LOOP;
+-- END;
+
+-- /
+-- SELECT * FROM dba_users
+-- WHERE REGEXP_LIKE(username, '^(079100|079101|079102|079103)[0-9]{6}$');
