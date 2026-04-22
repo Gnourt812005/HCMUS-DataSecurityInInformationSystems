@@ -6,6 +6,7 @@ namespace oracle_winform.Forms.Dialogs
     public partial class NotificationDialog : Form
     {
         private readonly BindingSource _bindingSource = new();
+        private readonly INotificationService _notificationService;
         private readonly NotificationListViewModel _viewModel;
 
         public NotificationDialog(INotificationService notificationService)
@@ -14,6 +15,7 @@ namespace oracle_winform.Forms.Dialogs
 
             ArgumentNullException.ThrowIfNull(notificationService);
 
+            _notificationService = notificationService;
             _viewModel = new NotificationListViewModel(notificationService);
             _viewModel.ErrorOccurred += OnErrorOccurred;
 
@@ -25,6 +27,7 @@ namespace oracle_winform.Forms.Dialogs
             btnSearch.Click += BtnSearch_Click;
             btnNextPage.Click += BtnNextPage_Click;
             btnPreviousPage.Click += BtnPreviousPage_Click;
+            btnCreateNotification.Click += BtnCreateNotification_Click;
             btnClose.Click += BtnClose_Click;
             chkSearchByDate.CheckedChanged += ChkSearchByDate_CheckedChanged;
         }
@@ -64,6 +67,21 @@ namespace oracle_winform.Forms.Dialogs
             await _viewModel.SearchAsync();
             _bindingSource.ResetBindings(false);
             UpdatePaginationLabel();
+        }
+
+        private async void BtnCreateNotification_Click(object? sender, EventArgs e)
+        {
+            using var createDialog = new CreateNotificationDialog(_notificationService);
+            if (createDialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            await _viewModel.LoadNotificationsAsync();
+            _bindingSource.ResetBindings(false);
+            UpdatePaginationLabel();
+
+            MessageBox.Show("Tạo thông báo thành công.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void BtnClose_Click(object? sender, EventArgs e)
