@@ -4,6 +4,7 @@ using oracle_winform.Services;
 using oracle_winform.Services.Medical_history;
 using oracle_winform.Services.Notification;
 using oracle_winform.Services.Patient;
+using oracle_winform.Services.PersonalInfo;
 using oracle_winform.Services.Prescription;
 using oracle_winform.ViewModels;
 using oracle_winform.ViewModels.MedicalRecord;
@@ -53,8 +54,8 @@ namespace oracle_winform
             var currentUser = loginForm.Username;
             var isSysDba = loginForm.IsSysDba;
             string roleName = isSysDba ? "SYSDBA" : "N/A";
+            int roleType = isSysDba ? -1 : -1;
 
-            // 2) Role selection (for non SYSDBA)
             if (!isSysDba)
             {
                 var roleService = ServiceProvider.GetRequiredService<IRoleService>();
@@ -68,15 +69,14 @@ namespace oracle_winform
                 }
 
                 roleName = roleSelectionDialog.SelectedRole?.RoleName ?? "Direct Privileges";
+                roleType = GetRoleType(roleName);
             }
 
-            // 3) Dashboard
-            Application.Run(new DashboardForm(ServiceProvider!, currentUser, roleName));
+            Application.Run(new DashboardForm(ServiceProvider!, currentUser, roleName, roleType));
         }
 
         private static void ConfigureServices(IServiceCollection services)
         {
-            // Register Services
             services.AddSingleton<IOracleService, OracleService>();
             services.AddSingleton<IUserService, UserService>();
             services.AddSingleton<IRoleService, RoleService>();
@@ -87,8 +87,8 @@ namespace oracle_winform
             services.AddSingleton<IMedicalHistoryService, MedicalHistoryService>();
             services.AddSingleton<IHsbaDvService, HsbaDvService>();
             services.AddSingleton<IPrescriptionService, PrescriptionService>();
+            services.AddSingleton<IPersonalInfoService, PersonalInfoService>();
 
-            // Register ViewModels
             services.AddTransient<LoginViewModel>();
             services.AddTransient<RolesViewModel>();
             services.AddTransient<RoleDetailViewModel>();
@@ -98,9 +98,20 @@ namespace oracle_winform
             services.AddTransient<MedicalRecordDetailViewModel>();
             services.AddTransient<NotificationListViewModel>();
 
-            // Register Forms
             services.AddTransient<LoginForm>();
             services.AddTransient<UsersForm>();
+        }
+
+        private static int GetRoleType(string roleName)
+        {
+            return roleName?.ToUpper() switch
+            {
+                "BENH_NHAN" => 3,
+                "DIEU_PHOI_VIEN" => 0,
+                "BAC_SI" => 1,
+                "KY_THUAT_VIEN" => 2,
+                _ => -1
+            };
         }
     }
 }

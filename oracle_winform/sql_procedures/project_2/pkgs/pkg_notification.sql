@@ -1,0 +1,139 @@
+-- PKG_NOTIFICATION - Package Specification (quang.sql procedures)
+CREATE OR REPLACE PACKAGE ADMIN_HOSPITAL.PKG_NOTIFICATION 
+AUTHID CURRENT_USER
+AS
+    PROCEDURE sp_InsertThongBao(p_noi_dung IN CLOB, p_ngaygio IN DATE, p_diadiem IN NVARCHAR2, p_ols_label IN VARCHAR2);
+    PROCEDURE sp_GetThongBaoWithPagination(p_page_number IN NUMBER, p_page_size IN NUMBER, p_search_text IN NVARCHAR2 DEFAULT NULL, p_search_date IN NVARCHAR2 DEFAULT NULL, p_cursor OUT SYS_REFCURSOR);
+    PROCEDURE sp_UpdateThongBao(p_ma_tb IN NUMBER, p_noi_dung IN CLOB, p_ngaygio IN DATE, p_diadiem IN NVARCHAR2);
+    PROCEDURE sp_DeleteThongBao(p_ma_tb IN NUMBER);
+END PKG_NOTIFICATION;
+/
+
+-- PKG_NOTIFICATION - Package Body
+CREATE OR REPLACE PACKAGE BODY ADMIN_HOSPITAL.PKG_NOTIFICATION AS
+
+PROCEDURE sp_InsertThongBao (
+    p_noi_dung IN CLOB,
+    p_ngaygio  IN DATE,
+    p_diadiem  IN NVARCHAR2,
+    p_ols_label IN VARCHAR2
+)  AS
+    v_label_text   VARCHAR2(500);
+BEGIN
+    IF p_noi_dung IS NULL OR DBMS_LOB.GETLENGTH(p_noi_dung) = 0 THEN
+        RAISE_APPLICATION_ERROR(-20013, 'Noi dung cannot be empty.');
+    END IF;
+
+    IF p_ngaygio IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20014, 'Ngay gio cannot be empty.');
+    END IF;
+
+    IF p_diadiem IS NULL OR TRIM(p_diadiem) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20015, 'Dia diem cannot be empty.');
+    END IF;
+
+    IF p_ols_label IS NULL OR TRIM(p_ols_label) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20016, 'OLS label cannot be empty.');
+    END IF;
+
+    v_label_text := UPPER(TRIM(p_ols_label));
+
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO)
+    VALUES (p_noi_dung, p_ngaygio, p_diadiem, CHAR_TO_LABEL('ACCESS_THONGBAO', v_label_text));
+    
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE_APPLICATION_ERROR(-20002, 'Error inserting ThongBao: ' || SQLERRM);
+END sp_InsertThongBao;
+
+PROCEDURE sp_GetThongBaoWithPagination(
+    p_page_number   IN NUMBER,
+    p_page_size     IN NUMBER,
+    p_search_text   IN NVARCHAR2 DEFAULT NULL,
+    p_search_date   IN NVARCHAR2 DEFAULT NULL,
+    p_cursor        OUT SYS_REFCURSOR
+) 
+AS
+    v_offset        NUMBER;
+    v_search_param  NVARCHAR2(200);
+BEGIN
+    IF p_page_number IS NULL OR p_page_number < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page number must be greater than 0');
+    END IF;
+    
+    IF p_page_size IS NULL OR p_page_size < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page size must be greater than 0');
+    END IF;
+    
+    v_offset := (p_page_number - 1) * p_page_size;
+    v_search_param := '%' || UPPER(p_search_text) || '%';
+    
+    OPEN p_cursor FOR
+        SELECT * FROM (
+            SELECT
+                MA_TB,
+                NOI_DUNG,
+                NGAYGIO,
+                DIADIEM,
+                ROW_NUMBER() OVER (ORDER BY NGAYGIO DESC) AS RN,
+                COUNT(*) OVER () AS TOTAL_COUNT
+            FROM ADMIN_HOSPITAL.THONGBAO
+            WHERE (p_search_text IS NULL 
+                   OR UPPER(DIADIEM) LIKE v_search_param
+                   OR DBMS_LOB.INSTR(UPPER(NOI_DUNG), UPPER(p_search_text)) > 0)
+                   AND (p_search_date IS NULL OR TO_CHAR(NGAYGIO, 'YYYY-MM-DD') = p_search_date)
+        )
+        WHERE RN > v_offset AND RN <= (v_offset + p_page_size)
+        ORDER BY RN;
+        
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-30001, 'Get ThongBao with pagination error: ' || SQLERRM);
+END sp_GetThongBaoWithPagination;
+
+PROCEDURE sp_UpdateThongBao (
+    p_ma_tb    IN NUMBER,
+    p_noi_dung IN CLOB,
+    p_ngaygio  IN DATE,
+    p_diadiem  IN NVARCHAR2
+)  AS
+BEGIN
+    UPDATE ADMIN_HOSPITAL.THONGBAO
+    SET NOI_DUNG = p_noi_dung,
+        NGAYGIO  = p_ngaygio,
+        DIADIEM  = p_diadiem
+    WHERE MA_TB = p_ma_tb;
+    
+    IF SQL%ROWCOUNT = 0 THEN
+        RAISE_APPLICATION_ERROR(-20003, 'ThongBao not found to update.');
+    END IF;
+
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE_APPLICATION_ERROR(-20004, 'Error updating ThongBao: ' || SQLERRM);
+END sp_UpdateThongBao;
+
+PROCEDURE sp_DeleteThongBao (
+    p_ma_tb IN NUMBER
+)  AS
+BEGIN
+    DELETE FROM ADMIN_HOSPITAL.THONGBAO
+    WHERE MA_TB = p_ma_tb;
+    
+    IF SQL%ROWCOUNT = 0 THEN
+        RAISE_APPLICATION_ERROR(-20003, 'ThongBao not found to delete.');
+    END IF;
+
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE_APPLICATION_ERROR(-20005, 'Error deleting ThongBao: ' || SQLERRM);
+END sp_DeleteThongBao;
+
+END PKG_NOTIFICATION;
+/

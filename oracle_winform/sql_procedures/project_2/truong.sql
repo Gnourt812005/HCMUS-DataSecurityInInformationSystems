@@ -1,12 +1,60 @@
--- =====================================================================
--- 1. PROCEDURE: sp_GetBenhNhanWithPagination
--- Description: Fetch patient (BENH_NHAN) data with page pagination
--- Parameters:
---   p_page_number: Page number (starting from 1)
---   p_page_size: Number of records per page
---   p_search_text: Optional search text (searches in TEN_BN and CCCD)
---   p_cursor: OUT cursor with result set
--- =====================================================================
+-- 0. sp_GetBenhNhanPersonalInfo
+-- Get patient personal info via BenhNhan_Xem_TTCaNhan view
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetBenhNhanPersonalInfo(
+    p_cursor OUT SYS_REFCURSOR
+) AUTHID CURRENT_USER
+AS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT
+            MA_BN,
+            TEN_BN,
+            PHAI,
+            NGAY_SINH,
+            CCCD,
+            SO_NHA,
+            TEN_Duong,
+            QUAN_HUYEN,
+            TINH_TP,
+            TIEN_SU_BENH,
+            TIEN_SU_BENH_GD,
+            DI_UNG_THUOC
+        FROM ADMIN_HOSPITAL.BenhNhan_Xem_TTCaNhan;
+
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Get patient personal info error: ' || SQLERRM);
+END sp_GetBenhNhanPersonalInfo;
+/
+
+-- 0b. sp_GetNhanVienPersonalInfo
+-- Get employee personal info via NhanVien_Xem_TTCaNhan view
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetNhanVienPersonalInfo(
+    p_cursor OUT SYS_REFCURSOR
+) AUTHID CURRENT_USER
+AS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT
+            MA_NV,
+            HO_TEN,
+            PHAI,
+            NGAY_SINH,
+            CCCD,
+            QUE_QUAN,
+            SO_DT,
+            VAI_TRO,
+            CHUYEN_KHOA
+        FROM ADMIN_HOSPITAL.NhanVien_Xem_TTCaNhan;
+
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Get employee personal info error: ' || SQLERRM);
+END sp_GetNhanVienPersonalInfo;
+/
+
+-- 1. sp_GetBenhNhanWithPagination
+-- Fetch patient data with pagination
 CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetBenhNhanWithPagination(
     p_page_number   IN NUMBER,
     p_page_size     IN NUMBER,
@@ -61,10 +109,8 @@ EXCEPTION
 END sp_GetBenhNhanWithPagination;
 /
 
--- =====================================================================
--- PROCEDURE: sp_GetBenhNhanById
--- Description: Get full patient information by MA_BN
--- =====================================================================
+-- 1b. sp_GetBenhNhanById
+-- Get full patient information by MA_BN
 CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetBenhNhanById(
     p_ma_bn     IN NUMBER,
     p_cursor    OUT SYS_REFCURSOR
@@ -98,32 +144,62 @@ EXCEPTION
 END sp_GetBenhNhanById;
 /
 
--- =====================================================================
--- 2. PROCEDURE: sp_UpdateBenhNhanInfo
--- Description: Update patient personal information (address, etc.)
--- Parameters:
---   p_ma_bn: Patient ID (MA_BN)
---   p_so_nha: House number
---   p_ten_duong: Street name
---   p_quan_huyen: District
---   p_tinh_tp: Province
--- =====================================================================
-CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_UpdateBenhNhanInfo(
-    p_ma_bn         IN NUMBER,
-    p_so_nha        IN VARCHAR2,
-    p_ten_duong     IN NVARCHAR2,
-    p_quan_huyen    IN NVARCHAR2,
-    p_tinh_tp       IN NVARCHAR2
+-- 2. sp_UpdateBenhNhanPersonalInfo
+-- Patient updates own personal information via view
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_UpdateBenhNhanPersonalInfo(
+    p_so_nha        IN VARCHAR2 DEFAULT NULL,
+    p_ten_duong     IN NVARCHAR2 DEFAULT NULL,
+    p_quan_huyen    IN NVARCHAR2 DEFAULT NULL,
+    p_tinh_tp       IN NVARCHAR2 DEFAULT NULL,
+    p_tien_su_benh  IN CLOB DEFAULT NULL,
+    p_tien_su_benh_gd IN CLOB DEFAULT NULL,
+    p_di_ung_thuoc  IN CLOB DEFAULT NULL
 ) AUTHID CURRENT_USER
 AS
     v_count         NUMBER;
 BEGIN
-    -- Validate patient ID
+    SELECT COUNT(*) INTO v_count
+    FROM ADMIN_HOSPITAL.BenhNhan_CapNhat_TTCaNhan;
+    
+    IF v_count = 0 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Patient not found');
+    END IF;
+    
+    UPDATE ADMIN_HOSPITAL.BenhNhan_CapNhat_TTCaNhan
+    SET 
+        SO_NHA = COALESCE(p_so_nha, SO_NHA),
+        TEN_Duong = COALESCE(p_ten_duong, TEN_Duong),
+        QUAN_HUYEN = COALESCE(p_quan_huyen, QUAN_HUYEN),
+        TINH_TP = COALESCE(p_tinh_tp, TINH_TP),
+        TIEN_SU_BENH = COALESCE(p_tien_su_benh, TIEN_SU_BENH),
+        TIEN_SU_BENH_GD = COALESCE(p_tien_su_benh_gd, TIEN_SU_BENH_GD),
+        DI_UNG_THUOC = COALESCE(p_di_ung_thuoc, DI_UNG_THUOC);
+    
+    COMMIT;
+    
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE_APPLICATION_ERROR(-20001, 'Update personal info error: ' || SQLERRM);
+END sp_UpdateBenhNhanPersonalInfo;
+/
+
+-- 2b. sp_UpdateBenhNhanInfo
+-- Coordinator/Admin updates patient information by MA_BN
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_UpdateBenhNhanInfo(
+    p_ma_bn         IN NUMBER,
+    p_so_nha        IN VARCHAR2 DEFAULT NULL,
+    p_ten_duong     IN NVARCHAR2 DEFAULT NULL,
+    p_quan_huyen    IN NVARCHAR2 DEFAULT NULL,
+    p_tinh_tp       IN NVARCHAR2 DEFAULT NULL
+) AUTHID CURRENT_USER
+AS
+    v_count         NUMBER;
+BEGIN
     IF p_ma_bn IS NULL THEN
         RAISE_APPLICATION_ERROR(-20001, 'Patient ID (MA_BN) cannot be null');
     END IF;
     
-    -- Check if patient exists
     SELECT COUNT(*) INTO v_count
     FROM ADMIN_HOSPITAL.BENH_NHAN
     WHERE MA_BN = p_ma_bn;
@@ -132,7 +208,6 @@ BEGIN
         RAISE_APPLICATION_ERROR(-20001, 'Patient with ID ' || p_ma_bn || ' does not exist');
     END IF;
     
-    -- Update patient information
     UPDATE ADMIN_HOSPITAL.BENH_NHAN
     SET 
         SO_NHA = COALESCE(p_so_nha, SO_NHA),
@@ -150,59 +225,38 @@ EXCEPTION
 END sp_UpdateBenhNhanInfo;
 /
 
--- =====================================================================
--- 3. PROCEDURE: sp_UpdateNhanVienInfo
--- Description: Update employee personal information
--- Parameters:
---   p_ma_nv: Employee ID (MA_NV)
---   p_que_quan: Home province
---   p_so_dt: Phone number
--- =====================================================================
-CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_UpdateNhanVienInfo(
-    p_ma_nv         IN NUMBER,
-    p_que_quan      IN NVARCHAR2,
-    p_so_dt         IN VARCHAR2
+-- 3. sp_UpdateNhanVienPersonalInfo
+-- Employee updates own personal information via view
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_UpdateNhanVienPersonalInfo(
+    p_que_quan      IN NVARCHAR2 DEFAULT NULL,
+    p_so_dt         IN VARCHAR2 DEFAULT NULL
 ) AUTHID CURRENT_USER
 AS
     v_count         NUMBER;
 BEGIN
-    -- Validate employee ID
-    IF p_ma_nv IS NULL THEN
-        RAISE_APPLICATION_ERROR(-20001, 'Employee ID (MA_NV) cannot be null');
-    END IF;
-    
-    -- Check if employee exists
     SELECT COUNT(*) INTO v_count
-    FROM ADMIN_HOSPITAL.NHAN_VIEN
-    WHERE MA_NV = p_ma_nv;
+    FROM ADMIN_HOSPITAL.NhanVien_CapNhat_TTCaNhan;
     
     IF v_count = 0 THEN
-        RAISE_APPLICATION_ERROR(-20001, 'Employee with ID ' || p_ma_nv || ' does not exist');
+        RAISE_APPLICATION_ERROR(-20001, 'Employee not found');
     END IF;
     
-    -- Update employee information
-    UPDATE ADMIN_HOSPITAL.NHAN_VIEN
+    UPDATE ADMIN_HOSPITAL.NhanVien_CapNhat_TTCaNhan
     SET 
         QUE_QUAN = COALESCE(p_que_quan, QUE_QUAN),
-        SO_DT = COALESCE(p_so_dt, SO_DT)
-    WHERE MA_NV = p_ma_nv;
+        SO_DT = COALESCE(p_so_dt, SO_DT);
     
     COMMIT;
     
 EXCEPTION
     WHEN OTHERS THEN
         ROLLBACK;
-        RAISE_APPLICATION_ERROR(-20001, 'Update employee information error: ' || SQLERRM);
-END sp_UpdateNhanVienInfo;
+        RAISE_APPLICATION_ERROR(-20001, 'Update employee info error: ' || SQLERRM);
+END sp_UpdateNhanVienPersonalInfo;
 /
 
--- =====================================================================
--- 4. PROCEDURE: sp_DeleteBenhNhan
--- Description: Delete patient record by ID
--- Parameters:
---   p_ma_bn: Patient ID (MA_BN)
---   p_force: Force delete even if patient has related records (default FALSE)
--- =====================================================================
+-- 4. sp_DeleteBenhNhan
+-- Delete patient record by ID
 CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_DeleteBenhNhan(
     p_ma_bn         IN NUMBER,
     p_force         IN BOOLEAN DEFAULT FALSE

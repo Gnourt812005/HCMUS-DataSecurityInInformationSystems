@@ -30,7 +30,7 @@ namespace oracle_winform.Services.Notification
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetThongBaoWithPagination", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_NOTIFICATION.sp_GetThongBaoWithPagination", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -78,7 +78,7 @@ namespace oracle_winform.Services.Notification
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_InsertThongBao", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_NOTIFICATION.sp_InsertThongBao", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -104,7 +104,7 @@ namespace oracle_winform.Services.Notification
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_UpdateThongBao", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_NOTIFICATION.sp_UpdateThongBao", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -130,7 +130,7 @@ namespace oracle_winform.Services.Notification
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_DeleteThongBao", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_NOTIFICATION.sp_DeleteThongBao", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };

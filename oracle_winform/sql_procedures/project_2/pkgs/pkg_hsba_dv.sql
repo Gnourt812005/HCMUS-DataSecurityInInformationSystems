@@ -1,0 +1,155 @@
+-- PKG_MEDICAL_SERVICES_TECHNICIAN - Package Specification (an.sql procedures)
+CREATE OR REPLACE PACKAGE ADMIN_HOSPITAL.PKG_HSBA_DV 
+AUTHID CURRENT_USER
+AS
+    PROCEDURE sp_GetHSBADV_KTVWithPagination(p_page_number IN NUMBER, p_page_size IN NUMBER, p_search_text IN VARCHAR2 DEFAULT NULL, p_cursor OUT SYS_REFCURSOR);
+    PROCEDURE sp_GetHSBADV_Detail(p_ma_hsba IN NUMBER, p_cursor OUT SYS_REFCURSOR);
+    PROCEDURE sp_UpdateKetQuaHsbaDv(p_ma_hsba IN NUMBER, p_loai_dv IN NVARCHAR2, p_ngay_dv IN DATE, p_ket_qua IN CLOB);
+    PROCEDURE sp_InsertHsbaDv(p_ma_hsba IN NUMBER, p_loai_dv IN NVARCHAR2, p_ngay_dv IN DATE, p_ma_ktv IN NUMBER);
+    PROCEDURE sp_DeleteHsbaDv(p_ma_hsba IN NUMBER, p_loai_dv IN NVARCHAR2, p_ngay_dv IN DATE);
+END PKG_HSBA_DV;
+/
+
+-- PKG_HSBA_DV - Package Body
+CREATE OR REPLACE PACKAGE BODY ADMIN_HOSPITAL.PKG_HSBA_DV AS
+
+PROCEDURE sp_GetHSBADV_KTVWithPagination(
+    p_page_number   IN NUMBER,
+    p_page_size     IN NUMBER,
+    p_search_text   IN VARCHAR2 DEFAULT NULL,
+    p_cursor        OUT SYS_REFCURSOR
+) 
+AS
+    v_offset        NUMBER;
+    v_search_param  VARCHAR2(200);
+    v_sql           VARCHAR2(2000);
+BEGIN
+    IF p_page_number IS NULL OR p_page_number < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page number must be greater than 0');
+    END IF;
+    
+    IF p_page_size IS NULL OR p_page_size < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page size must be greater than 0');
+    END IF;
+    
+    v_offset := (p_page_number - 1) * p_page_size;
+    
+    v_search_param := CASE 
+                        WHEN p_search_text IS NOT NULL 
+                        THEN '%' || UPPER(p_search_text) || '%' 
+                        ELSE '%' 
+                      END;
+    
+    v_sql := 'SELECT * FROM (
+                SELECT 
+                    MA_HSBA, LOAI_DV, NGAY_DV, MA_KTV, KET_QUA,
+                    ROW_NUMBER() OVER (ORDER BY NGAY_DV DESC, MA_HSBA DESC) AS RN,
+                    COUNT(*) OVER () AS TOTAL_COUNT
+                FROM ADMIN_HOSPITAL.V_HSBA_DV_KTV
+                WHERE (:1 IS NULL OR UPPER(LOAI_DV) LIKE :2)
+              )
+              WHERE RN > :3 AND RN <= (:4 + :5)
+              ORDER BY RN'; 
+    OPEN p_cursor FOR v_sql USING p_search_text, v_search_param, v_offset, v_offset, p_page_size;
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Error fetching data: ' || SQLERRM);
+END sp_GetHSBADV_KTVWithPagination;
+
+PROCEDURE sp_GetHSBADV_Detail(
+    p_ma_hsba   IN NUMBER,
+    p_cursor    OUT SYS_REFCURSOR
+) 
+AS
+    v_sql       VARCHAR2(1000);
+BEGIN
+    IF p_ma_hsba IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20001, 'L?i: Thi?u th�ng tin ??nh danh (M� HSBA, Lo?i DV ho?c Ng�y DV).');
+    END IF;
+
+    v_sql := 'SELECT MA_HSBA, LOAI_DV, NGAY_DV, MA_KTV, KET_QUA 
+              FROM ADMIN_HOSPITAL.HSBA_DV 
+              WHERE MA_HSBA = :1';
+
+    OPEN p_cursor FOR v_sql USING p_ma_hsba;
+
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'L?i h? th?ng khi l?y chi ti?t d?ch v?: ' || SQLERRM);
+END sp_GetHSBADV_Detail;
+
+PROCEDURE sp_UpdateKetQuaHsbaDv(
+    p_ma_hsba   IN NUMBER,
+    p_loai_dv   IN NVARCHAR2,
+    p_ngay_dv   IN DATE,
+    p_ket_qua   IN CLOB
+) 
+AS
+    v_count     NUMBER;
+    v_sql       VARCHAR2(2000);
+    v_sql_check VARCHAR2(2000);
+BEGIN
+    IF p_ma_hsba IS NULL OR p_loai_dv IS NULL OR p_ngay_dv IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Primary key fields cannot be null');
+    END IF;
+    
+    v_sql_check := 'SELECT COUNT(*) FROM ADMIN_HOSPITAL.V_HSBA_DV_KTV WHERE MA_HSBA = :1 AND LOAI_DV = :2 AND NGAY_DV = :3';
+    EXECUTE IMMEDIATE v_sql_check INTO v_count USING p_ma_hsba, p_loai_dv, p_ngay_dv;
+
+    IF v_count = 0 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Service record not found or you do not have permission to edit it.');
+    END IF;
+
+    v_sql := 'UPDATE ADMIN_HOSPITAL.V_HSBA_DV_KTV SET KET_QUA = :1 WHERE MA_HSBA = :2 AND LOAI_DV = :3 AND NGAY_DV = :4';
+    EXECUTE IMMEDIATE v_sql USING p_ket_qua, p_ma_hsba, p_loai_dv, p_ngay_dv;
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE_APPLICATION_ERROR(-20001, 'Error updating KET_QUA: ' || SQLERRM);
+END sp_UpdateKetQuaHsbaDv;
+
+PROCEDURE sp_InsertHsbaDv(
+    p_ma_hsba IN NUMBER, 
+    p_loai_dv IN NVARCHAR2, 
+    p_ngay_dv IN DATE, 
+    p_ma_ktv IN NUMBER
+)  
+AS
+    v_sql VARCHAR2(2000);
+BEGIN
+    IF p_ma_hsba IS NULL OR p_loai_dv IS NULL OR p_ngay_dv IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20001, 'All insert fields are required and cannot be null.');
+    END IF;
+    v_sql := 'INSERT INTO ADMIN_HOSPITAL.HSBA_DV (MA_HSBA, LOAI_DV, NGAY_DV, MA_KTV) VALUES (:1, :2, :3, :4)';
+    EXECUTE IMMEDIATE v_sql USING p_ma_hsba, p_loai_dv, p_ngay_dv, p_ma_ktv;
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK; 
+        RAISE_APPLICATION_ERROR(-20001, 'Error inserting HSBA_DV: ' || SQLERRM);
+END sp_InsertHsbaDv;
+
+PROCEDURE sp_DeleteHsbaDv(
+    p_ma_hsba IN NUMBER, 
+    p_loai_dv IN NVARCHAR2, 
+    p_ngay_dv IN DATE
+)  
+AS
+    v_sql VARCHAR2(2000);
+BEGIN
+    IF p_ma_hsba IS NULL OR p_loai_dv IS NULL OR p_ngay_dv IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Primary key fields cannot be null for deletion.');
+    END IF;
+
+    v_sql := 'DELETE FROM ADMIN_HOSPITAL.HSBA_DV WHERE MA_HSBA = :1 AND LOAI_DV = :2 AND NGAY_DV = :3';
+    EXECUTE IMMEDIATE v_sql USING p_ma_hsba, p_loai_dv, p_ngay_dv;
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK; 
+        RAISE_APPLICATION_ERROR(-20001, 'Error deleting HSBA_DV: ' || SQLERRM);
+END sp_DeleteHsbaDv;
+
+END PKG_HSBA_DV;
+/

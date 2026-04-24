@@ -1,5 +1,6 @@
 using oracle_winform.Services.PersonalInfo;
 using oracle_winform.ViewModels.PersonalInfo;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace oracle_winform.Forms.PersonalInfo
 {
@@ -7,11 +8,12 @@ namespace oracle_winform.Forms.PersonalInfo
     {
         private readonly PersonalInfoViewModel _viewModel;
 
-        public PersonalInfoView(PersonalProfileType profileType)
+        public PersonalInfoView(PersonalProfileType profileType, string currentUser)
         {
             InitializeComponent();
 
-            _viewModel = new PersonalInfoViewModel(new MockPersonalInfoService(), profileType);
+            var personalInfoService = Program.ServiceProvider!.GetRequiredService<IPersonalInfoService>();
+            _viewModel = new PersonalInfoViewModel(personalInfoService, profileType, currentUser);
             _viewModel.ErrorOccurred += OnErrorOccurred;
             _viewModel.SuccessOccurred += OnSuccessOccurred;
 
@@ -70,7 +72,6 @@ namespace oracle_winform.Forms.PersonalInfo
 
         private void ApplyEditMode(bool isEdit)
         {
-            // Employee
             txtHoTen.ReadOnly = !isEdit;
             txtEmpPhai.ReadOnly = !isEdit;
             dtpEmpNgaySinh.Enabled = isEdit;
@@ -80,7 +81,6 @@ namespace oracle_winform.Forms.PersonalInfo
             txtSoDt.ReadOnly = !isEdit;
             txtQueQuan.ReadOnly = !isEdit;
 
-            // Patient
             txtTenBn.ReadOnly = !isEdit;
             txtPhai.ReadOnly = !isEdit;
             dtpNgaySinh.Enabled = isEdit;
@@ -93,10 +93,9 @@ namespace oracle_winform.Forms.PersonalInfo
             txtTienSuBenhGd.ReadOnly = !isEdit;
             txtDiUngThuoc.ReadOnly = !isEdit;
 
-            // Temporary: hide edit actions in UI
-            btnEdit.Visible = false;
-            btnSave.Visible = false;
-            btnCancel.Visible = false;
+            btnEdit.Visible = !isEdit;
+            btnSave.Visible = isEdit;
+            btnCancel.Visible = isEdit;
         }
 
         private void BtnEdit_Click(object? sender, EventArgs e)

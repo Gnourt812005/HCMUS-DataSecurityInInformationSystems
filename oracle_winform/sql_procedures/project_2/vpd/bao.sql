@@ -39,28 +39,29 @@ BEGIN
 END;
 /
 
--- 3) Policy cho BENH_NHAN: điều phối viên được xem/thêm/sửa
-BEGIN
-    BEGIN
-        DBMS_RLS.DROP_POLICY(
-            OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
-            OBJECT_NAME   => 'BENH_NHAN',
-            POLICY_NAME   => 'COORD_BENH_NHAN_POLICY'
-        );
-    EXCEPTION
-        WHEN OTHERS THEN NULL;
-    END;
+-- -- 3) Policy cho BENH_NHAN: điều phối viên được xem/thêm/sửa
+-- BEGIN
+--     BEGIN
+--         DBMS_RLS.DROP_POLICY(
+--             OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
+--             OBJECT_NAME   => 'BENH_NHAN',
+--             POLICY_NAME   => 'COORD_BENH_NHAN_POLICY'
+--         );
+--     EXCEPTION
+--         WHEN OTHERS THEN NULL;
+--     END;
 
-    DBMS_RLS.ADD_POLICY(
-        OBJECT_SCHEMA   => 'ADMIN_HOSPITAL',
-        OBJECT_NAME     => 'BENH_NHAN',
-        POLICY_NAME     => 'COORD_BENH_NHAN_POLICY',
-        POLICY_FUNCTION => 'COORD_VPD_RULE',
-        STATEMENT_TYPES => 'SELECT,INSERT,UPDATE',
-        UPDATE_CHECK    => TRUE
-    );
-END;
-/
+--     DBMS_RLS.ADD_POLICY(
+--         OBJECT_SCHEMA   => 'ADMIN_HOSPITAL',
+--         OBJECT_NAME     => 'BENH_NHAN',
+--         POLICY_NAME     => 'COORD_BENH_NHAN_POLICY',
+--         FUNCTION_SCHEMA => 'ADMIN_HOSPITAL',
+--         POLICY_FUNCTION => 'COORD_VPD_RULE',
+--         STATEMENT_TYPES => 'SELECT,INSERT,UPDATE',
+--         UPDATE_CHECK    => TRUE
+--     );
+-- END;
+-- /
 
 -- 4) Policy cho HSBA: điều phối viên tạo mới HSBA + cập nhật MA_BS, MA_KHOA
 BEGIN
