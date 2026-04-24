@@ -88,5 +88,92 @@ namespace oracle_winform.ViewModels.Notification
             CurrentPage = 1;
             await LoadNotificationsAsync();
         }
+
+        public async Task<bool> CreateNotificationAsync(
+            NotificationModel notification,
+            IReadOnlyCollection<string> selectedCapBac,
+            IReadOnlyCollection<string> selectedKhoa,
+            IReadOnlyCollection<string> selectedCoSo)
+        {
+            ArgumentNullException.ThrowIfNull(notification);
+            ArgumentNullException.ThrowIfNull(selectedCapBac);
+            ArgumentNullException.ThrowIfNull(selectedKhoa);
+            ArgumentNullException.ThrowIfNull(selectedCoSo);
+
+            try
+            {
+                var olsLabel = BuildOlsLabel(selectedCapBac, selectedKhoa, selectedCoSo);
+                await _notificationService.InsertThongBaoAsync(notification, olsLabel);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to create notification: {ex.Message}");
+                return false;
+            }
+        }
+
+        private static string BuildOlsLabel(
+            IReadOnlyCollection<string> selectedCapBac,
+            IReadOnlyCollection<string> selectedKhoa,
+            IReadOnlyCollection<string> selectedCoSo)
+        {
+            if (selectedCapBac.Count == 0)
+                throw new ArgumentException("Cần chọn ít nhất 1 cấp bậc.", nameof(selectedCapBac));
+
+            if (selectedKhoa.Count == 0)
+                throw new ArgumentException("Cần chọn ít nhất 1 khoa.", nameof(selectedKhoa));
+
+            if (selectedCoSo.Count == 0)
+                throw new ArgumentException("Cần chọn ít nhất 1 cơ sở.", nameof(selectedCoSo));
+
+            var capBacCode = ResolveBroadcastLevel(selectedCapBac.Select(MapCapBac).Distinct().ToArray());
+            var khoaCodes = selectedKhoa.Select(MapKhoa).Distinct().ToArray();
+            var coSoCodes = selectedCoSo.Select(MapCoSo).Distinct().ToArray();
+
+            return $"{capBacCode}:{string.Join(',', khoaCodes)}:{string.Join(',', coSoCodes)}";
+        }
+
+        private static string ResolveBroadcastLevel(IReadOnlyCollection<string> selectedLevelCodes)
+        {
+            if (selectedLevelCodes.Contains("NV")) return "NV";
+            if (selectedLevelCodes.Contains("LD")) return "LD";
+            if (selectedLevelCodes.Contains("GD")) return "GD";
+
+            throw new ArgumentException("Cấp bậc không hợp lệ.", nameof(selectedLevelCodes));
+        }
+
+        private static string MapCapBac(string value)
+        {
+            return value.Trim() switch
+            {
+                "Ban Giám đốc" => "GD",
+                "Lãnh đạo khoa" => "LD",
+                "Nhân viên" => "NV",
+                _ => throw new ArgumentException($"Cấp bậc không hợp lệ: {value}")
+            };
+        }
+
+        private static string MapKhoa(string value)
+        {
+            return value.Trim() switch
+            {
+                "Khoa tiêu hóa" => "TH",
+                "Khoa thần kinh" => "TK",
+                "Khoa tim mạch" => "TM",
+                _ => throw new ArgumentException($"Khoa không hợp lệ: {value}")
+            };
+        }
+
+        private static string MapCoSo(string value)
+        {
+            return value.Trim() switch
+            {
+                "Hồ Chí Minh" => "HCM",
+                "Hải Phòng" => "HP",
+                "Hà Nội" => "HN",
+                _ => throw new ArgumentException($"Cơ sở không hợp lệ: {value}")
+            };
+        }
     }
 }

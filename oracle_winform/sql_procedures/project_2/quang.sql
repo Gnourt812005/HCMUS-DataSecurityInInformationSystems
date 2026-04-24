@@ -5,11 +5,31 @@
 CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_InsertThongBao (
     p_noi_dung IN CLOB,
     p_ngaygio  IN DATE,
-    p_diadiem  IN NVARCHAR2
+    p_diadiem  IN NVARCHAR2,
+    p_ols_label IN VARCHAR2
 ) AUTHID CURRENT_USER AS
+    v_label_text   VARCHAR2(500);
 BEGIN
-    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM)
-    VALUES (p_noi_dung, p_ngaygio, p_diadiem);
+    IF p_noi_dung IS NULL OR DBMS_LOB.GETLENGTH(p_noi_dung) = 0 THEN
+        RAISE_APPLICATION_ERROR(-20013, 'Noi dung cannot be empty.');
+    END IF;
+
+    IF p_ngaygio IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20014, 'Ngay gio cannot be empty.');
+    END IF;
+
+    IF p_diadiem IS NULL OR TRIM(p_diadiem) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20015, 'Dia diem cannot be empty.');
+    END IF;
+
+    IF p_ols_label IS NULL OR TRIM(p_ols_label) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20016, 'OLS label cannot be empty.');
+    END IF;
+
+    v_label_text := UPPER(TRIM(p_ols_label));
+
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO)
+    VALUES (p_noi_dung, p_ngaygio, p_diadiem, CHAR_TO_LABEL('ACCESS_THONGBAO', v_label_text));
     
     COMMIT;
 EXCEPTION
