@@ -30,7 +30,7 @@ namespace oracle_winform.Services.Patient
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetBenhNhanWithPagination", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PATIENT_INFO.sp_GetBenhNhanWithPagination", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -75,7 +75,7 @@ namespace oracle_winform.Services.Patient
             try
             {
                 // Assumed existing as requested by user
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetBenhNhanById", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PATIENT_INFO.sp_GetBenhNhanById", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -109,7 +109,7 @@ namespace oracle_winform.Services.Patient
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_UpdateBenhNhanInfo", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PATIENT_INFO.sp_UpdateBenhNhanInfo", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -136,7 +136,7 @@ namespace oracle_winform.Services.Patient
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_DeleteBenhNhan", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PATIENT_INFO.sp_DeleteBenhNhan", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };

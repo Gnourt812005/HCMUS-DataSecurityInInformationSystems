@@ -30,7 +30,7 @@ namespace oracle_winform.Services.Prescription
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetDonThuocWithPagination", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PRESCRIPTION.sp_GetDonThuocWithPagination", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -76,7 +76,7 @@ namespace oracle_winform.Services.Prescription
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetDonThuocByKey", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PRESCRIPTION.sp_GetDonThuocByKey", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -112,7 +112,7 @@ namespace oracle_winform.Services.Prescription
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_InsertDonThuoc", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PRESCRIPTION.sp_InsertDonThuoc", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -138,7 +138,7 @@ namespace oracle_winform.Services.Prescription
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_UpdateDonThuoc", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PRESCRIPTION.sp_UpdateDonThuoc", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -166,7 +166,7 @@ namespace oracle_winform.Services.Prescription
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_DeleteDonThuoc", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PRESCRIPTION.sp_DeleteDonThuoc", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };

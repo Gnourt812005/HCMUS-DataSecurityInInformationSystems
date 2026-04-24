@@ -16,17 +16,30 @@ namespace oracle_winform.Forms
         private readonly IServiceProvider _serviceProvider;
         private readonly string _currentUser;
         private readonly string _roleName;
+        private readonly int _roleType;
 
-        public DashboardForm(IServiceProvider serviceProvider, string currentUser, string roleName)
+        public DashboardForm(IServiceProvider serviceProvider, string currentUser, string roleName, int roleType)
         {
             _serviceProvider = serviceProvider;
             _currentUser = currentUser;
             _roleName = roleName;
+            _roleType = roleType;
 
             InitializeComponent();
 
             lblUser.Text = $"User: {_currentUser}";
             lblRole.Text = $"Role: {_roleName}";
+            
+            ConfigureCardVisibility();
+        }
+
+        private void ConfigureCardVisibility()
+        {
+            bool isPatient = _roleType == 3;
+            bool isEmployee = _roleType == 0 || _roleType == 1 || _roleType == 2;
+
+            cardThongTinBenhNhan.Visible = isPatient;
+            cardThongTinNhanVien.Visible = isEmployee;
         }
 
         private void Card_MouseEnter(object? sender, EventArgs e)
@@ -68,13 +81,13 @@ namespace oracle_winform.Forms
 
         private void CardThongTinNhanVien_Click(object? sender, EventArgs e)
         {
-            using var form = new PersonalInfoView(PersonalProfileType.Employee);
+            using var form = new PersonalInfoView(PersonalProfileType.Employee, _currentUser);
             form.ShowDialog(this);
         }
 
         private void CardThongTinBenhNhan_Click(object? sender, EventArgs e)
         {
-            using var form = new PersonalInfoView(PersonalProfileType.Patient);
+            using var form = new PersonalInfoView(PersonalProfileType.Patient, _currentUser);
             form.ShowDialog(this);
         }
 

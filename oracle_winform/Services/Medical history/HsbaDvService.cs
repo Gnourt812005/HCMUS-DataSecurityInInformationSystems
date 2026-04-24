@@ -34,7 +34,7 @@ namespace oracle_winform.Services.Medical_history
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetHSBADV_KTVWithPagination", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_HSBA_DV.sp_GetHSBADV_KTVWithPagination", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -76,7 +76,7 @@ namespace oracle_winform.Services.Medical_history
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetHSBADV_Detail", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_HSBA_DV.sp_GetHSBADV_Detail", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -111,7 +111,7 @@ namespace oracle_winform.Services.Medical_history
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_InsertHsbaDv", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_HSBA_DV.sp_InsertHsbaDv", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -137,7 +137,7 @@ namespace oracle_winform.Services.Medical_history
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_UpdateKetQuaHsbaDv", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_HSBA_DV.sp_UpdateKetQuaHsbaDv", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -163,7 +163,7 @@ namespace oracle_winform.Services.Medical_history
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_DeleteHsbaDv", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_HSBA_DV.sp_DeleteHsbaDv", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };

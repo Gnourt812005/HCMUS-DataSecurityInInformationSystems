@@ -24,7 +24,7 @@ namespace oracle_winform.Services.Medical_history
                 throw new InvalidOperationException("Database connection is not open");
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_DeleteHSBA", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_MEDICAL_RECORD.sp_DeleteHSBA", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -53,7 +53,7 @@ namespace oracle_winform.Services.Medical_history
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetHSBAWithPagination", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_MEDICAL_RECORD.sp_GetHSBAWithPagination", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -94,7 +94,7 @@ namespace oracle_winform.Services.Medical_history
                 throw new InvalidOperationException("Database connection is not open");
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_GetHSBAById", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_MEDICAL_RECORD.sp_GetHSBAById", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -126,7 +126,7 @@ namespace oracle_winform.Services.Medical_history
 
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_UpdateHSBA", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_MEDICAL_RECORD.sp_UpdateHSBA", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -154,7 +154,7 @@ namespace oracle_winform.Services.Medical_history
                 throw new InvalidOperationException("Database connection is not open");
             try
             {
-                using var cmd = new OracleCommand("ADMIN_HOSPITAL.sp_InsertHSBA", connection)
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_MEDICAL_RECORD.sp_InsertHSBA", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };

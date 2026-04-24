@@ -1,13 +1,15 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using oracle_winform.Models;
 using oracle_winform.Services.PersonalInfo;
 
 namespace oracle_winform.ViewModels.PersonalInfo
 {
     public partial class PersonalInfoViewModel : BaseViewModel
     {
-        private readonly MockPersonalInfoService _service;
+        private readonly IPersonalInfoService _service;
         private readonly PersonalProfileType _profileType;
-        private PersonalInfoMockModel? _original;
+        private readonly string _currentUser;
+        private PersonalInfoModel? _original;
 
         [ObservableProperty]
         private bool isPatientProfile;
@@ -15,7 +17,6 @@ namespace oracle_winform.ViewModels.PersonalInfo
         [ObservableProperty]
         private bool isEmployeeProfile;
 
-        // Employee
         [ObservableProperty] private int maNv;
         [ObservableProperty] private string hoTen = string.Empty;
         [ObservableProperty] private string phai = string.Empty;
@@ -26,7 +27,6 @@ namespace oracle_winform.ViewModels.PersonalInfo
         [ObservableProperty] private string soDt = string.Empty;
         [ObservableProperty] private string queQuan = string.Empty;
 
-        // Patient
         [ObservableProperty] private int maBn;
         [ObservableProperty] private string tenBn = string.Empty;
         [ObservableProperty] private string soNha = string.Empty;
@@ -43,49 +43,55 @@ namespace oracle_winform.ViewModels.PersonalInfo
         public event EventHandler<string>? ErrorOccurred;
         public event EventHandler<string>? SuccessOccurred;
 
-        public PersonalInfoViewModel(MockPersonalInfoService service, PersonalProfileType profileType)
+        public PersonalInfoViewModel(IPersonalInfoService service, PersonalProfileType profileType, string currentUser)
         {
             _service = service;
             _profileType = profileType;
+            _currentUser = currentUser;
 
             IsPatientProfile = _profileType == PersonalProfileType.Patient;
             IsEmployeeProfile = _profileType == PersonalProfileType.Employee;
-            Title = "Thông tin cá nhân";
+            Title = "Th�ng tin c� nh�n";
         }
 
         public async Task LoadAsync()
         {
             try
             {
-                var data = await _service.GetCurrentAsync(_profileType);
-                _original = data;
-
                 if (IsEmployeeProfile)
                 {
-                    MaNv = data.MaNv;
-                    HoTen = data.HoTen;
-                    Phai = data.Phai;
-                    NgaySinh = data.NgaySinh;
-                    Cccd = data.Cccd;
-                    VaiTro = data.VaiTro;
-                    ChuyenKhoa = data.ChuyenKhoa;
-                    SoDt = data.SoDt;
-                    QueQuan = data.QueQuan;
+                    _original = await _service.GetEmployeePersonalInfoAsync();
+                    if (_original != null)
+                    {
+                        MaNv = _original.MaNv;
+                        HoTen = _original.HoTen;
+                        Phai = _original.Phai;
+                        NgaySinh = _original.NgaySinh;
+                        Cccd = _original.Cccd;
+                        VaiTro = _original.VaiTro;
+                        ChuyenKhoa = _original.ChuyenKhoa ?? string.Empty;
+                        SoDt = _original.SoDt ?? string.Empty;
+                        QueQuan = _original.QueQuan ?? string.Empty;
+                    }
                 }
                 else
                 {
-                    MaBn = data.MaBn;
-                    TenBn = data.TenBn;
-                    Phai = data.Phai;
-                    NgaySinh = data.NgaySinh;
-                    Cccd = data.Cccd;
-                    SoNha = data.SoNha;
-                    TenDuong = data.TenDuong;
-                    QuanHuyen = data.QuanHuyen;
-                    TinhTp = data.TinhTp;
-                    TienSuBenh = data.TienSuBenh;
-                    TienSuBenhGd = data.TienSuBenhGd;
-                    DiUngThuoc = data.DiUngThuoc;
+                    _original = await _service.GetPatientPersonalInfoAsync();
+                    if (_original != null)
+                    {
+                        MaBn = _original.MaBn;
+                        TenBn = _original.TenBn;
+                        Phai = _original.Phai;
+                        NgaySinh = _original.NgaySinh;
+                        Cccd = _original.Cccd;
+                        SoNha = _original.SoNha ?? string.Empty;
+                        TenDuong = _original.TenDuong ?? string.Empty;
+                        QuanHuyen = _original.QuanHuyen ?? string.Empty;
+                        TinhTp = _original.TinhTp ?? string.Empty;
+                        TienSuBenh = _original.TienSuBenh ?? string.Empty;
+                        TienSuBenhGd = _original.TienSuBenhGd ?? string.Empty;
+                        DiUngThuoc = _original.DiUngThuoc ?? string.Empty;
+                    }
                 }
 
                 IsEditMode = false;
@@ -101,84 +107,85 @@ namespace oracle_winform.ViewModels.PersonalInfo
             IsEditMode = true;
         }
 
-        public void CancelEdit()
-        {
-            if (_original == null) return;
-
-            if (IsEmployeeProfile)
-            {
-                MaNv = _original.MaNv;
-                HoTen = _original.HoTen;
-                Phai = _original.Phai;
-                NgaySinh = _original.NgaySinh;
-                Cccd = _original.Cccd;
-                VaiTro = _original.VaiTro;
-                ChuyenKhoa = _original.ChuyenKhoa;
-                SoDt = _original.SoDt;
-                QueQuan = _original.QueQuan;
-            }
-            else
-            {
-                MaBn = _original.MaBn;
-                TenBn = _original.TenBn;
-                Phai = _original.Phai;
-                NgaySinh = _original.NgaySinh;
-                Cccd = _original.Cccd;
-                SoNha = _original.SoNha;
-                TenDuong = _original.TenDuong;
-                QuanHuyen = _original.QuanHuyen;
-                TinhTp = _original.TinhTp;
-                TienSuBenh = _original.TienSuBenh;
-                TienSuBenhGd = _original.TienSuBenhGd;
-                DiUngThuoc = _original.DiUngThuoc;
-            }
-
-            IsEditMode = false;
-        }
-
         public async Task SaveAsync()
         {
             try
             {
-                var updated = new PersonalInfoMockModel { ProfileType = _profileType };
-
                 if (IsEmployeeProfile)
                 {
-                    updated.MaNv = MaNv;
-                    updated.HoTen = HoTen;
-                    updated.Phai = Phai;
-                    updated.NgaySinh = NgaySinh;
-                    updated.Cccd = Cccd;
-                    updated.VaiTro = VaiTro;
-                    updated.ChuyenKhoa = ChuyenKhoa;
-                    updated.SoDt = SoDt;
-                    updated.QueQuan = QueQuan;
+                    var updated = new PersonalInfoModel
+                    {
+                        MaNv = MaNv,
+                        HoTen = HoTen,
+                        Phai = Phai,
+                        NgaySinh = NgaySinh,
+                        Cccd = Cccd,
+                        VaiTro = VaiTro,
+                        ChuyenKhoa = ChuyenKhoa,
+                        SoDt = string.IsNullOrEmpty(SoDt) ? null : SoDt,
+                        QueQuan = string.IsNullOrEmpty(QueQuan) ? null : QueQuan
+                    };
+                    await _service.UpdateEmployeePersonalInfoAsync(updated);
                 }
                 else
                 {
-                    updated.MaBn = MaBn;
-                    updated.TenBn = TenBn;
-                    updated.Phai = Phai;
-                    updated.NgaySinh = NgaySinh;
-                    updated.Cccd = Cccd;
-                    updated.SoNha = SoNha;
-                    updated.TenDuong = TenDuong;
-                    updated.QuanHuyen = QuanHuyen;
-                    updated.TinhTp = TinhTp;
-                    updated.TienSuBenh = TienSuBenh;
-                    updated.TienSuBenhGd = TienSuBenhGd;
-                    updated.DiUngThuoc = DiUngThuoc;
+                    var updated = new PersonalInfoModel
+                    {
+                        MaBn = MaBn,
+                        TenBn = TenBn,
+                        Phai = Phai,
+                        NgaySinh = NgaySinh,
+                        Cccd = Cccd,
+                        SoNha = string.IsNullOrEmpty(SoNha) ? null : SoNha,
+                        TenDuong = string.IsNullOrEmpty(TenDuong) ? null : TenDuong,
+                        QuanHuyen = string.IsNullOrEmpty(QuanHuyen) ? null : QuanHuyen,
+                        TinhTp = string.IsNullOrEmpty(TinhTp) ? null : TinhTp,
+                        TienSuBenh = string.IsNullOrEmpty(TienSuBenh) ? null : TienSuBenh,
+                        TienSuBenhGd = string.IsNullOrEmpty(TienSuBenhGd) ? null : TienSuBenhGd,
+                        DiUngThuoc = string.IsNullOrEmpty(DiUngThuoc) ? null : DiUngThuoc
+                    };
+                    await _service.UpdatePatientPersonalInfoAsync(updated);
                 }
 
-                await _service.SaveAsync(_profileType, updated);
-                _original = updated;
                 IsEditMode = false;
-                SuccessOccurred?.Invoke(this, "Đã lưu thông tin cá nhân.");
+                SuccessOccurred?.Invoke(this, "Personal information updated successfully");
             }
             catch (Exception ex)
             {
                 ErrorOccurred?.Invoke(this, $"Failed to save personal info: {ex.Message}");
             }
+        }
+
+        public void CancelEdit()
+        {
+            if (_original != null)
+            {
+                if (IsEmployeeProfile)
+                {
+                    HoTen = _original.HoTen;
+                    Phai = _original.Phai;
+                    NgaySinh = _original.NgaySinh;
+                    VaiTro = _original.VaiTro;
+                    ChuyenKhoa = _original.ChuyenKhoa ?? string.Empty;
+                    SoDt = _original.SoDt ?? string.Empty;
+                    QueQuan = _original.QueQuan ?? string.Empty;
+                }
+                else
+                {
+                    TenBn = _original.TenBn;
+                    Phai = _original.Phai;
+                    NgaySinh = _original.NgaySinh;
+                    SoNha = _original.SoNha ?? string.Empty;
+                    TenDuong = _original.TenDuong ?? string.Empty;
+                    QuanHuyen = _original.QuanHuyen ?? string.Empty;
+                    TinhTp = _original.TinhTp ?? string.Empty;
+                    TienSuBenh = _original.TienSuBenh ?? string.Empty;
+                    TienSuBenhGd = _original.TienSuBenhGd ?? string.Empty;
+                    DiUngThuoc = _original.DiUngThuoc ?? string.Empty;
+                }
+            }
+
+            IsEditMode = false;
         }
     }
 }
