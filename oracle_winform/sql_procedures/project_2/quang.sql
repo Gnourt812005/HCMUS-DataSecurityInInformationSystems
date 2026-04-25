@@ -144,3 +144,53 @@ EXCEPTION
         RAISE_APPLICATION_ERROR(-20005, 'Error deleting ThongBao: ' || SQLERRM);
 END sp_DeleteThongBao;
 /
+
+
+-- PROCEDURE lấy danh sách Audit Options với phân trang và tìm kiếm
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetAuditOptsWithPagination(
+    p_page_number   IN NUMBER,
+    p_page_size     IN NUMBER,
+    p_search_text   IN NVARCHAR2 DEFAULT NULL,
+    p_cursor        OUT SYS_REFCURSOR
+) AUTHID CURRENT_USER AS
+    v_offset        NUMBER;
+    v_search_param  NVARCHAR2(200);
+BEGIN
+    -- 1. Kiểm tra tham số đầu vào
+    IF p_page_number IS NULL OR p_page_number < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page number must be greater than 0');
+    END IF;
+    
+    IF p_page_size IS NULL OR p_page_size < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page size must be greater than 0');
+    END IF;
+    
+    -- 2. Tính toán phân trang và tham số tìm kiếm
+    v_offset := (p_page_number - 1) * p_page_size;
+    v_search_param := '%' || UPPER(p_search_text) || '%';
+    
+    -- 3. Mở Cursor trả về dữ liệu
+    OPEN p_cursor FOR
+        SELECT * FROM (
+            SELECT
+                OWNER,
+                OBJECT_NAME,
+                OBJECT_TYPE,
+                SEL, UPD, INS, DEL, GRA, -- Các cột audit chính
+                ALT, AUD, COM, IND, LOC, REN, EXE, CRE, REA, WRI, FBK,
+                ROW_NUMBER() OVER (ORDER BY OWNER, OBJECT_NAME) AS RN,
+                COUNT(*) OVER () AS TOTAL_COUNT
+            FROM DBA_OBJ_AUDIT_OPTS
+            WHERE (p_search_text IS NULL 
+                   OR UPPER(OWNER) LIKE v_search_param
+                   OR UPPER(OBJECT_NAME) LIKE v_search_param
+                   OR UPPER(OBJECT_TYPE) LIKE v_search_param)
+        )
+        WHERE RN > v_offset AND RN <= (v_offset + p_page_size)
+        ORDER BY RN;
+        
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-30001, 'Get standard audit with pagination error: ' || SQLERRM);
+END sp_GetAuditOptsWithPagination;
+/
