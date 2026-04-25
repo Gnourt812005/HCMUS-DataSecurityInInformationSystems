@@ -1,19 +1,19 @@
-using oracle_winform.Services.DichVu;
+﻿using oracle_winform.Services.Medical_history;
 using oracle_winform.ViewModels.DichVu;
 
 namespace oracle_winform.Forms.DichVu
 {
     public partial class DichVuListView : Form
     {
-        private readonly MockDichVuService _service;
+        private readonly IHsbaDvService _service;
         private readonly DichVuListViewModel _viewModel;
         private readonly BindingSource _bindingSource = new();
 
-        public DichVuListView()
+        public DichVuListView(IHsbaDvService service)
         {
             InitializeComponent();
 
-            _service = new MockDichVuService();
+            _service = service;
             _viewModel = new DichVuListViewModel(_service);
             _viewModel.ErrorOccurred += OnError;
 
@@ -38,7 +38,7 @@ namespace oracle_winform.Forms.DichVu
                 return;
             }
 
-            await _viewModel.CreateAsync(create.MaHsba, create.LoaiDv, create.NgayDv);
+            await _viewModel.InsertAsync(create.MaHsba, create.LoaiDv, create.NgayDv);
             _bindingSource.ResetBindings(false);
             UpdatePageInfo();
         }
@@ -77,16 +77,20 @@ namespace oracle_winform.Forms.DichVu
             btnNextPage.Enabled = _viewModel.CurrentPage < _viewModel.TotalPages;
         }
 
-        private void OpenDetail()
+        private async void OpenDetail()
         {
             if (dgvDichVu.CurrentRow?.DataBoundItem is not DichVuListItemViewModel row)
             {
-                MessageBox.Show("Vui l�ng ch?n m?t b?n ghi d?ch v?.", "Th�ng b�o", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Vui lòng chọn một bản ghi dịch vụ.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             using var detail = new DichVuDetailView(_service, row.MaHsba, row.LoaiDv, row.NgayDv);
-            detail.ShowDialog(this);
+            if (detail.ShowDialog(this) == DialogResult.OK)
+            {
+                await _viewModel.LoadAsync();
+                _bindingSource.ResetBindings(false);
+            }
         }
 
         private void OnError(object? sender, string message)
