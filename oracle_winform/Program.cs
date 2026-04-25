@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using oracle_winform.Forms;
 using oracle_winform.Forms.HospitalUser;
 using oracle_winform.Services;
+using oracle_winform.Services.Audit;
 using oracle_winform.Services.Medical_history;
 using oracle_winform.Services.Notification;
 using oracle_winform.Services.Patient;
@@ -98,6 +99,7 @@ namespace oracle_winform
             services.AddSingleton<IPrivilegeService, PrivilegeService>();
             services.AddSingleton<IPatientService, PatientService>();
             services.AddSingleton<INotificationService, NotificationService>();
+            services.AddSingleton<IAuditOptionService, AuditOptionService>();
             services.AddSingleton<IMedicalHistoryService, MedicalHistoryService>();
             services.AddSingleton<IHsbaDvService, HsbaDvService>();
             services.AddSingleton<IPrescriptionService, PrescriptionService>();
