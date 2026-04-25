@@ -1,12 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using oracle_winform.Services.DichVu;
+using oracle_winform.Services.Medical_history;
 using System.Collections.ObjectModel;
 
 namespace oracle_winform.ViewModels.DichVu
 {
     public partial class DichVuListViewModel : BaseViewModel
     {
-        private readonly MockDichVuService _service;
+        private readonly IHsbaDvService _service;
 
         [ObservableProperty]
         private ObservableCollection<DichVuListItemViewModel> items = new();
@@ -20,9 +20,12 @@ namespace oracle_winform.ViewModels.DichVu
         [ObservableProperty]
         private int pageSize = 20;
 
+        [ObservableProperty]
+        private string searchText = string.Empty;
+
         public event EventHandler<string>? ErrorOccurred;
 
-        public DichVuListViewModel(MockDichVuService service)
+        public DichVuListViewModel(IHsbaDvService service)
         {
             _service = service;
             Title = "D?ch v?";
@@ -32,25 +35,31 @@ namespace oracle_winform.ViewModels.DichVu
         {
             try
             {
-                var (rows, pagination) = await _service.GetPagedAsync(CurrentPage, PageSize);
+                IsBusy = true;
+                var result = await _service.GetHsbaDvKtvAsync(CurrentPage, PageSize, SearchText);
+                
                 Items.Clear();
-                foreach (var row in rows)
+                foreach (var item in result.Items)
                 {
                     Items.Add(new DichVuListItemViewModel
                     {
-                        MaHsba = row.MaHsba,
-                        LoaiDv = row.LoaiDv,
-                        NgayDv = row.NgayDv,
-                        MaKtv = row.MaKtv,
-                        KetQua = row.KetQua
+                        MaHsba = item.MaHsba,
+                        LoaiDv = item.LoaiDv ?? string.Empty,
+                        NgayDv = item.NgayDv,
+                        MaKtv = item.MaKtv ?? 0,
+                        KetQua = item.KetQua ?? string.Empty
                     });
                 }
 
-                TotalPages = pagination.TotalPages;
+                TotalPages = result.Pagination.TotalPages;
             }
             catch (Exception ex)
             {
                 ErrorOccurred?.Invoke(this, $"Failed to load services: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
             }
         }
 
@@ -72,16 +81,40 @@ namespace oracle_winform.ViewModels.DichVu
             }
         }
 
-        public async Task CreateAsync(int maHsba, string loaiDv, DateTime ngayDv)
+        public async Task InsertAsync(int maHsba, string loaiDv, DateTime ngayDv, int? maKtv = null)
         {
-            await _service.CreateAsync(new DichVuMockModel
+            try
             {
-                MaHsba = maHsba,
-                LoaiDv = loaiDv,
-                NgayDv = ngayDv,
-            });
+                IsBusy = true;
+                await _service.InsertHsbaDvAsync(maHsba, loaiDv, ngayDv, maKtv);
+                await LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to insert service: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
 
-            await LoadAsync();
+        public async Task DeleteAsync(int maHsba, string loaiDv, DateTime ngayDv)
+        {
+            try
+            {
+                IsBusy = true;
+                await _service.DeleteHsbaDvAsync(maHsba, loaiDv, ngayDv);
+                await LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to delete service: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
     }
 

@@ -1,4 +1,4 @@
-using oracle_winform.Services.DichVu;
+using oracle_winform.Services.Medical_history;
 using oracle_winform.ViewModels.DichVu;
 
 namespace oracle_winform.Forms.DichVu
@@ -10,7 +10,7 @@ namespace oracle_winform.Forms.DichVu
         private readonly string _loaiDv;
         private readonly DateTime _ngayDv;
 
-        public DichVuDetailView(MockDichVuService service, int maHsba, string loaiDv, DateTime ngayDv)
+        public DichVuDetailView(IHsbaDvService service, int maHsba, string loaiDv, DateTime ngayDv)
         {
             InitializeComponent();
 
@@ -42,6 +42,22 @@ namespace oracle_winform.Forms.DichVu
         private void BtnClose_Click(object? sender, EventArgs e)
         {
             Close();
+        }
+
+        private async void BtnSave_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                _viewModel.KetQua = txtKetQua.Text;
+                await _viewModel.UpdateKetQuaAsync();
+                MessageBox.Show("C?p nh?t k?t qu? d?ch v? thành công.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"C?p nh?t th?t b?i: {ex.Message}", "L?i", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void OnError(object? sender, string message)

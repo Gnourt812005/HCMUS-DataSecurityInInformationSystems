@@ -75,7 +75,8 @@ namespace oracle_winform.Forms
 
         private void CardDichVu_Click(object? sender, EventArgs e)
         {
-            using var form = new DichVuListView();
+            var hsbaDvService = _serviceProvider.GetRequiredService<IHsbaDvService>();
+            using var form = new DichVuListView(hsbaDvService);
             form.ShowDialog(this);
         }
 

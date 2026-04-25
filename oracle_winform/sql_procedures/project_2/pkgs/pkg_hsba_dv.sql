@@ -75,7 +75,7 @@ BEGIN
 
 EXCEPTION
     WHEN OTHERS THEN
-        RAISE_APPLICATION_ERROR(-20001, 'L?i h? th?ng khi l?y chi ti?t d?ch v?: ' || SQLERRM);
+        RAISE_APPLICATION_ERROR(-20001, 'Lỗi hệ thống khi lấy chi tiết dịch vụ: ' || SQLERRM);
 END sp_GetHSBADV_Detail;
 
 PROCEDURE sp_UpdateKetQuaHsbaDv(
