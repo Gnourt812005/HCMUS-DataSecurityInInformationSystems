@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using oracle_winform.Forms;
+using oracle_winform.Forms.HospitalUser;
 using oracle_winform.Services;
 using oracle_winform.Services.Audit;
 using oracle_winform.Services.Medical_history;
@@ -115,6 +116,7 @@ namespace oracle_winform
 
             services.AddTransient<LoginForm>();
             services.AddTransient<UsersForm>();
+            services.AddTransient<HospitalUserForm>();
         }
 
         private static int GetRoleType(string roleName)
