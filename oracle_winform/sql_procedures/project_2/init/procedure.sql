@@ -91,36 +91,52 @@ EXCEPTION
 END;
 /
 
-CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.CREATE_HSBA_DV(
-    P_MA_HSBA IN NUMBER,
-    P_LOAI_DV IN NVARCHAR2,
-    P_NGAY_DV IN DATE,
-    P_MA_KTV IN NUMBER,
-    P_KET_QUA IN CLOB
-) AUTHID CURRENT_USER
-AS
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_UpdateUserHierarchyAndLabel (
+    p_username  IN VARCHAR2, 
+    p_chucvu    IN VARCHAR2,
+    p_khoa      IN VARCHAR2,
+    p_cn        IN VARCHAR2
+) 
+AUTHID CURRENT_USER AS
+    v_label_string VARCHAR2(100);
+    v_count        NUMBER;
 BEGIN
-    INSERT INTO ADMIN_HOSPITAL.HSBA_DV(MA_HSBA, LOAI_DV, NGAY_DV, MA_KTV, KET_QUA)
-    VALUES (P_MA_HSBA, P_LOAI_DV, P_NGAY_DV, P_MA_KTV, P_KET_QUA);
-EXCEPTION
-    WHEN OTHERS THEN
-        RAISE_APPLICATION_ERROR(-200005, 'Error creating HSBA: ' || SQLERRM);
-END;
-/
+    IF p_chucvu NOT IN ('GD', 'LD', 'NV') THEN
+        RAISE_APPLICATION_ERROR(-20010, 'Invalid input');
+    END IF;
 
-CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.CREATE_DON_THUOC(
-    X_MA_HSBA NUMBER,
-    X_NGAY_DT DATE,
-    X_TEN_THUOC NVARCHAR2,
-    X_LIEU_DUNG CLOB
-) AUTHID CURRENT_USER
-AS
-BEGIN
-    INSERT INTO ADMIN_HOSPITAL.DON_THUOC (MA_HSBA, NGAY_DT, TEN_THUOC, LIEU_DUNG)
-    VALUES (X_MA_HSBA, X_NGAY_DT, X_TEN_THUOC, X_LIEU_DUNG);
+    IF p_khoa NOT IN ('TH', 'TK', 'TM') THEN
+        RAISE_APPLICATION_ERROR(-20011, 'Invalid input');
+    END IF;
+
+    IF p_cn NOT IN ('HCM', 'HP', 'HN') THEN
+        RAISE_APPLICATION_ERROR(-20012, 'Invalid input');
+    END IF;
+
+    SELECT COUNT(*) INTO v_count FROM ALL_USERS WHERE USERNAME = UPPER(p_username);
+    IF v_count = 0 THEN
+        RAISE_APPLICATION_ERROR(-20013, 'Invalid input');
+    END IF;
+
+    UPDATE NHAN_VIEN 
+    SET CHUC_VU = p_chucvu,
+        MA_KHOA = p_khoa,
+        CHI_NHANH = p_cn
+    WHERE CCCD = p_username;
+
+    v_label_string := p_chucvu || ':' || p_khoa || ':' || p_cn;
+
+    SA_USER_ADMIN.SET_USER_LABELS (
+        policy_name => 'ACCESS_THONGBAO',
+        user_name   => '"' || UPPER(p_username) || '"',
+        max_read_label => v_label_string
+    );
+
+    COMMIT;
+    
 EXCEPTION
     WHEN OTHERS THEN
-        RAISE_APPLICATION_ERROR(-200006, 'Error creating HSBA: ' || SQLERRM);
+        ROLLBACK;
+        RAISE_APPLICATION_ERROR(-20003, 'Error creating BENH_NHAN: ' || SQLERRM);
 END;
 /
-COMMIT;
