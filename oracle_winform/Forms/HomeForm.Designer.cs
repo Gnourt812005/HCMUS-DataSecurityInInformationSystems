@@ -41,10 +41,15 @@ namespace oracle_winform.Forms
             lblUsersIcon = new Label();
             lblUsersTitle = new Label();
             lblUsersDesc = new Label();
+            cardHospitalUser = new Panel();
+            lblHospitalUserIcon = new Label();
+            lblHospitalUserTitle = new Label();
+            lblHospitalUserDesc = new Label();
             pnlHeader.SuspendLayout();
             pnlDashboard.SuspendLayout();
             cardRoles.SuspendLayout();
             cardUsers.SuspendLayout();
+            cardHospitalUser.SuspendLayout();
             SuspendLayout();
             // 
             // pnlHeader
@@ -104,6 +109,7 @@ namespace oracle_winform.Forms
             pnlDashboard.BackColor = Color.FromArgb(240, 242, 245);
             pnlDashboard.Controls.Add(cardRoles);
             pnlDashboard.Controls.Add(cardUsers);
+            pnlDashboard.Controls.Add(cardHospitalUser);
             pnlDashboard.FlowDirection = FlowDirection.LeftToRight;
             pnlDashboard.Location = new Point(0, 80);
             pnlDashboard.Name = "pnlDashboard";
@@ -222,6 +228,61 @@ namespace oracle_winform.Forms
             lblUsersDesc.TextAlign = ContentAlignment.TopCenter;
             lblUsersDesc.Click += CardUsers_Click;
             // 
+            // cardHospitalUser
+            // 
+            cardHospitalUser.BackColor = Color.White;
+            cardHospitalUser.BorderStyle = BorderStyle.FixedSingle;
+            cardHospitalUser.Controls.Add(lblHospitalUserDesc);
+            cardHospitalUser.Controls.Add(lblHospitalUserTitle);
+            cardHospitalUser.Controls.Add(lblHospitalUserIcon);
+            cardHospitalUser.Cursor = Cursors.Hand;
+            cardHospitalUser.Location = new Point(659, 53);
+            cardHospitalUser.Margin = new Padding(3, 3, 20, 3);
+            cardHospitalUser.Name = "cardHospitalUser";
+            cardHospitalUser.Size = new Size(280, 280);
+            cardHospitalUser.TabIndex = 2;
+            cardHospitalUser.Click += CardHospitalUser_Click;
+            cardHospitalUser.MouseEnter += Card_MouseEnter;
+            cardHospitalUser.MouseLeave += Card_MouseLeave;
+            // 
+            // lblHospitalUserIcon
+            // 
+            lblHospitalUserIcon.Cursor = Cursors.Hand;
+            lblHospitalUserIcon.Font = new Font("Segoe UI", 48F);
+            lblHospitalUserIcon.Location = new Point(80, 40);
+            lblHospitalUserIcon.Name = "lblHospitalUserIcon";
+            lblHospitalUserIcon.Size = new Size(120, 80);
+            lblHospitalUserIcon.TabIndex = 0;
+            lblHospitalUserIcon.Text = "🏥";
+            lblHospitalUserIcon.TextAlign = ContentAlignment.MiddleCenter;
+            lblHospitalUserIcon.Click += CardHospitalUser_Click;
+            // 
+            // lblHospitalUserTitle
+            // 
+            lblHospitalUserTitle.Cursor = Cursors.Hand;
+            lblHospitalUserTitle.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+            lblHospitalUserTitle.ForeColor = Color.FromArgb(33, 37, 41);
+            lblHospitalUserTitle.Location = new Point(20, 130);
+            lblHospitalUserTitle.Name = "lblHospitalUserTitle";
+            lblHospitalUserTitle.Size = new Size(240, 40);
+            lblHospitalUserTitle.TabIndex = 1;
+            lblHospitalUserTitle.Text = "HOSPITAL USER";
+            lblHospitalUserTitle.TextAlign = ContentAlignment.MiddleCenter;
+            lblHospitalUserTitle.Click += CardHospitalUser_Click;
+            // 
+            // lblHospitalUserDesc
+            // 
+            lblHospitalUserDesc.Cursor = Cursors.Hand;
+            lblHospitalUserDesc.Font = new Font("Segoe UI", 11F);
+            lblHospitalUserDesc.ForeColor = Color.FromArgb(108, 117, 125);
+            lblHospitalUserDesc.Location = new Point(20, 170);
+            lblHospitalUserDesc.Name = "lblHospitalUserDesc";
+            lblHospitalUserDesc.Size = new Size(240, 80);
+            lblHospitalUserDesc.TabIndex = 2;
+            lblHospitalUserDesc.Text = "Manage patients & employees\r\nCreate hospital users\r\nUpdate employee labels";
+            lblHospitalUserDesc.TextAlign = ContentAlignment.TopCenter;
+            lblHospitalUserDesc.Click += CardHospitalUser_Click;
+            // 
             // HomeForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -239,6 +300,7 @@ namespace oracle_winform.Forms
             pnlDashboard.ResumeLayout(false);
             cardRoles.ResumeLayout(false);
             cardUsers.ResumeLayout(false);
+            cardHospitalUser.ResumeLayout(false);
             ResumeLayout(false);
         }
 
@@ -257,5 +319,9 @@ namespace oracle_winform.Forms
         private Label lblUsersIcon;
         private Label lblUsersTitle;
         private Label lblUsersDesc;
+        private Panel cardHospitalUser;
+        private Label lblHospitalUserIcon;
+        private Label lblHospitalUserTitle;
+        private Label lblHospitalUserDesc;
     }
 }

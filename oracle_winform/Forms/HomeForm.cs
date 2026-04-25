@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using oracle_winform.Forms.HospitalUser;
 using oracle_winform.ViewModels;
 
 namespace oracle_winform.Forms
@@ -92,6 +93,35 @@ namespace oracle_winform.Forms
             {
                 this.Show();
                 MessageBox.Show($"Error: {ex.Message}", "Error", 
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void CardHospitalUser_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                var hospitalUserForm = _serviceProvider.GetRequiredService<HospitalUserForm>();
+
+                hospitalUserForm.Owner = this;
+
+                hospitalUserForm.FormClosed += (s, args) =>
+                {
+                    this.Show();
+                    this.Activate();
+                };
+
+                hospitalUserForm.Shown += (s, args) =>
+                {
+                    this.Hide();
+                };
+
+                hospitalUserForm.Show();
+            }
+            catch (Exception ex)
+            {
+                this.Show();
+                MessageBox.Show($"Error: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
