@@ -76,12 +76,13 @@ BEGIN
     END;
 
     DBMS_RLS.ADD_POLICY(
-        OBJECT_SCHEMA   => 'ADMIN_HOSPITAL',
-        OBJECT_NAME     => 'HSBA',
-        POLICY_NAME     => 'COORD_HSBA_POLICY',
-        POLICY_FUNCTION => 'COORD_VPD_RULE',
-        STATEMENT_TYPES => 'SELECT,INSERT,UPDATE',
-        UPDATE_CHECK    => TRUE
+        OBJECT_SCHEMA      => 'ADMIN_HOSPITAL',
+        OBJECT_NAME        => 'HSBA',
+        POLICY_NAME        => 'COORD_HSBA_POLICY',
+        POLICY_FUNCTION    => 'COORD_VPD_RULE',
+        STATEMENT_TYPES    => 'INSERT,UPDATE',
+        SEC_RELEVANT_COLS  => 'MA_BS,MA_KHOA',
+        UPDATE_CHECK       => TRUE
     );
 END;
 /
@@ -99,12 +100,13 @@ BEGIN
     END;
 
     DBMS_RLS.ADD_POLICY(
-        OBJECT_SCHEMA   => 'ADMIN_HOSPITAL',
-        OBJECT_NAME     => 'HSBA_DV',
-        POLICY_NAME     => 'COORD_HSBA_DV_POLICY',
-        POLICY_FUNCTION => 'COORD_VPD_RULE',
-        STATEMENT_TYPES => 'SELECT,UPDATE',
-        UPDATE_CHECK    => TRUE
+        OBJECT_SCHEMA      => 'ADMIN_HOSPITAL',
+        OBJECT_NAME        => 'HSBA_DV',
+        POLICY_NAME        => 'COORD_HSBA_DV_POLICY',
+        POLICY_FUNCTION    => 'COORD_VPD_RULE',
+        STATEMENT_TYPES    => 'UPDATE',
+        SEC_RELEVANT_COLS  => 'MA_KTV',
+        UPDATE_CHECK       => TRUE
     );
 END;
 /

@@ -49,6 +49,8 @@ BEGIN
         
         IF X_VAI_TRO = 1 THEN
             RETURN 'MA_BS = ' || X_MA_NV;
+        ELSIF X_VAI_TRO = 0 THEN
+            RETURN '1=1';
         ELSE
             RETURN '1=0';
         END IF;
