@@ -59,10 +59,10 @@ CREATE OR REPLACE PACKAGE BODY ADMIN_HOSPITAL.PKG_PATIENT_INFO AS
     PROCEDURE sp_UpdateBenhNhanPersonalInfo(p_so_nha IN VARCHAR2 DEFAULT NULL, p_ten_duong IN NVARCHAR2 DEFAULT NULL, p_quan_huyen IN NVARCHAR2 DEFAULT NULL, p_tinh_tp IN NVARCHAR2 DEFAULT NULL, p_tien_su_benh IN CLOB DEFAULT NULL, p_tien_su_benh_gd IN CLOB DEFAULT NULL, p_di_ung_thuoc IN CLOB DEFAULT NULL) IS
         v_count NUMBER;
     BEGIN
-        SELECT COUNT(*) INTO v_count FROM ADMIN_HOSPITAL.BenhNhan_CapNhat_TTCaNhan;
+        SELECT COUNT(*) INTO v_count FROM ADMIN_HOSPITAL.BenhNhan_Xem_TTCaNhan;
         IF v_count = 0 THEN RAISE_APPLICATION_ERROR(-20001, 'Patient not found'); END IF;
         
-        UPDATE ADMIN_HOSPITAL.BenhNhan_CapNhat_TTCaNhan
+        UPDATE ADMIN_HOSPITAL.BenhNhan_Xem_TTCaNhan
         SET SO_NHA = COALESCE(p_so_nha, SO_NHA), TEN_Duong = COALESCE(p_ten_duong, TEN_Duong), QUAN_HUYEN = COALESCE(p_quan_huyen, QUAN_HUYEN), TINH_TP = COALESCE(p_tinh_tp, TINH_TP),
             TIEN_SU_BENH = COALESCE(p_tien_su_benh, TIEN_SU_BENH), TIEN_SU_BENH_GD = COALESCE(p_tien_su_benh_gd, TIEN_SU_BENH_GD), DI_UNG_THUOC = COALESCE(p_di_ung_thuoc, DI_UNG_THUOC);
         COMMIT;

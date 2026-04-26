@@ -22,10 +22,10 @@ CREATE OR REPLACE PACKAGE BODY ADMIN_HOSPITAL.PKG_EMPLOYEE_INFO AS
     PROCEDURE sp_UpdateNhanVienPersonalInfo(p_que_quan IN NVARCHAR2 DEFAULT NULL, p_so_dt IN VARCHAR2 DEFAULT NULL) IS
         v_count NUMBER;
     BEGIN
-        SELECT COUNT(*) INTO v_count FROM ADMIN_HOSPITAL.NhanVien_CapNhat_TTCaNhan;
+        SELECT COUNT(*) INTO v_count FROM ADMIN_HOSPITAL.NhanVien_Xem_TTCaNhan;
         IF v_count = 0 THEN RAISE_APPLICATION_ERROR(-20001, 'Employee not found'); END IF;
         
-        UPDATE ADMIN_HOSPITAL.NhanVien_CapNhat_TTCaNhan
+        UPDATE ADMIN_HOSPITAL.NhanVien_Xem_TTCaNhan
         SET QUE_QUAN = COALESCE(p_que_quan, QUE_QUAN), SO_DT = COALESCE(p_so_dt, SO_DT);
         COMMIT;
     EXCEPTION
