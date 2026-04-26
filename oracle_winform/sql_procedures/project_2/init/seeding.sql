@@ -41,6 +41,88 @@ EXCEPTION
 END;
 /
 
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR c_staff IS 
+        SELECT CCCD FROM NHAN_VIEN 
+        WHERE CCCD LIKE '079100%' OR CCCD LIKE '079101%' OR CCCD LIKE '079102%'
+        ORDER BY CCCD;
+
+    TYPE t_char_array IS TABLE OF VARCHAR2(10);
+    v_khoas t_char_array := t_char_array('TH', 'TK', 'TM');
+    v_cns   t_char_array := t_char_array('HCM', 'HN', 'HP');
+    
+    v_count       NUMBER := 0;
+    v_ld_per_unit NUMBER := 3; -- Số lãnh đạo mỗi khoa/chi nhánh
+    
+    v_current_chucvu VARCHAR2(10);
+    v_current_khoa   VARCHAR2(10);
+    v_current_cn     VARCHAR2(10);
+    
+    -- Biến điều hướng phân bổ LD
+    v_cn_idx   NUMBER := 1;
+    v_khoa_idx NUMBER := 1;
+    v_ld_count NUMBER := 0;
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Starting to update Hierarchy and Labels...');
+
+    FOR r IN c_staff LOOP
+        v_count := v_count + 1;
+
+        IF v_count = 1 THEN
+            v_current_chucvu := 'GD';
+            v_current_khoa   := 'TH'; 
+            v_current_cn     := 'HCM';
+        
+        -- 2. Phân bổ Lãnh đạo (LD)
+        -- Điều kiện: 3 chi nhánh * 3 khoa, mỗi khoa có 3 LD (Tổng 27 người)
+        ELSIF v_cn_idx <= 3 AND v_ld_count < (3 * 3 * v_ld_per_unit) THEN
+            v_current_chucvu := 'LD';
+            v_current_khoa   := v_khoas(v_khoa_idx);
+            v_current_cn     := v_cns(v_cn_idx);
+            
+            v_ld_count := v_ld_count + 1;
+            
+            -- Chuyển sang khoa tiếp theo hoặc chi nhánh tiếp theo sau khi đủ 3 LD
+            IF MOD(v_ld_count, v_ld_per_unit) = 0 THEN
+                v_khoa_idx := v_khoa_idx + 1;
+                IF v_khoa_idx > 3 THEN
+                    v_khoa_idx := 1;
+                    v_cn_idx := v_cn_idx + 1;
+                END IF;
+            END IF;
+
+        -- 3. Còn lại là Nhân viên (NV)
+        ELSE
+            v_current_chucvu := 'NV';
+            -- Phân bổ xoay vòng Khoa và Chi nhánh cho NV để data đẹp
+            v_current_khoa := v_khoas(MOD(v_count, 3) + 1);
+            v_current_cn   := v_cns(MOD(v_count, 3) + 1);
+        END IF;
+
+        -- Gọi procedure cập nhật nhãn
+        BEGIN
+            ADMIN_HOSPITAL.sp_UpdateUserHierarchyAndLabel(
+                p_username => r.CCCD,
+                p_chucvu   => v_current_chucvu,
+                p_khoa     => v_current_khoa,
+                p_cn       => v_current_cn
+            );
+        EXCEPTION
+            WHEN OTHERS THEN
+                DBMS_OUTPUT.PUT_LINE('Error updating user ' || r.CCCD || ': ' || SQLERRM);
+        END;
+    END LOOP;
+
+    COMMIT;
+    DBMS_OUTPUT.PUT_LINE('Update Hierarchy and Labels completed!');
+    DBMS_OUTPUT.PUT_LINE('Total staff processed: ' || v_count);
+    DBMS_OUTPUT.PUT_LINE('Total LD assigned: ' || v_ld_count);
+END;
+/
+
+
 -- =====================================================================
 -- Seeding HSBA (Medical Records)
 -- =====================================================================
@@ -163,14 +245,3 @@ END;
 -- /
 -- SELECT * FROM dba_users
 -- WHERE REGEXP_LIKE(username, '^(079100|079101|079102|079103)[0-9]{6}$');
-
-SELECT * FROM ADMIN_HOSPITAL.NHAN_VIEN;
-
-SELECT * FROM ADMIN_HOSPITAL.HSBA;
-
-SELECT * FROM ADMIN_HOSPITAL.BENH_NHAN;
-
-UPDATE ADMIN_HOSPITAL.HSBA
-SET MA_HSBA = MA_HSBA - 50 
-WHERE MA_HSBA > 50;
-COMMIT;

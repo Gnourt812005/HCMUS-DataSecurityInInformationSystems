@@ -1,3 +1,5 @@
+using oracle_winform.Types;
+
 namespace oracle_winform.Models.Employee
 {
     public class Employee
@@ -11,5 +13,40 @@ namespace oracle_winform.Models.Employee
         public string? SoDt { get; set; }
         public string? VaiTro { get; set; }
         public string? ChuyenKhoa { get; set; }
+        public string? ChucVu { get; set; }
+        public string? MaKhoa { get; set; }
+        public string? MaChiNhanh { get; set; }
+       
+    }
+
+    public class EmployeeList
+    {
+        public List<Employee> Items { get; set; } = new();
+        public PaginationInfo Pagination { get; set; } = new();
+    }
+
+    public enum ChucVu
+    {
+        GD,
+        LD,
+        NV
+    }
+
+    public enum MaKhoa
+    {
+        TH,
+        TK,
+        TM
+    }
+
+    public enum ChiNhanh
+    {
+        HCM,
+        HP,
+        HN
     }
 }
+
+
+
+

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using oracle_winform.Forms;
+using oracle_winform.Forms.HospitalUser;
 using oracle_winform.Services;
+using oracle_winform.Services.Audit;
 using oracle_winform.Services.Medical_history;
 using oracle_winform.Services.Notification;
 using oracle_winform.Services.Patient;
@@ -44,35 +46,48 @@ namespace oracle_winform
             ConfigureServices(services);
             ServiceProvider = services.BuildServiceProvider();
 
-            // 1) Login
-            var loginForm = ServiceProvider.GetRequiredService<LoginForm>();
-            if (loginForm.ShowDialog() != DialogResult.OK)
+            while (true)
             {
-                return;
-            }
+                // Show LoginForm
+                var loginForm = ServiceProvider.GetRequiredService<LoginForm>();
 
-            var currentUser = loginForm.Username;
-            var isSysDba = loginForm.IsSysDba;
-            string roleName = isSysDba ? "SYSDBA" : "N/A";
-            int roleType = isSysDba ? -1 : -1;
-
-            if (!isSysDba)
-            {
-                var roleService = ServiceProvider.GetRequiredService<IRoleService>();
-                var roleSelectionViewModel = new RoleSelectionViewModel(roleService, currentUser);
-                var roleSelectionDialog = new RoleSelectionDialog(roleSelectionViewModel);
-
-                var roleResult = roleSelectionDialog.ShowDialog();
-                if (roleResult == DialogResult.Abort)
+                if (loginForm.ShowDialog() == DialogResult.OK)
                 {
-                    return;
+                    var currentUser = loginForm.Username;
+                    var isSysDba = loginForm.IsSysDba;
+                    string roleName = isSysDba ? "SYSDBA" : "N/A";
+                    int roleType = isSysDba ? -1 : -1;
+
+                    if (!isSysDba)
+                    {
+                        var roleService = ServiceProvider.GetRequiredService<IRoleService>();
+                        var roleSelectionViewModel = new RoleSelectionViewModel(roleService, currentUser);
+                        var roleSelectionDialog = new RoleSelectionDialog(roleSelectionViewModel);
+
+                        var roleResult = roleSelectionDialog.ShowDialog();
+                        if (roleResult == DialogResult.Abort)
+                        {
+                            return;
+                        }
+
+                        roleName = roleSelectionDialog.SelectedRole?.RoleName ?? "Direct Privileges";
+                        roleType = GetRoleType(roleName);
+                    }
+                    if (!isSysDba)
+                    {
+                        Application.Run(new DashboardForm(ServiceProvider!, currentUser, roleName, roleType));
+                    }
+                    else
+                    {
+                        Application.Run(new HomeForm(ServiceProvider!, currentUser));
+                    }
+                    ;
                 }
-
-                roleName = roleSelectionDialog.SelectedRole?.RoleName ?? "Direct Privileges";
-                roleType = GetRoleType(roleName);
+                else
+                {
+                    break;
+                }
             }
-
-            Application.Run(new DashboardForm(ServiceProvider!, currentUser, roleName, roleType));
         }
 
         private static void ConfigureServices(IServiceCollection services)
@@ -84,6 +99,7 @@ namespace oracle_winform
             services.AddSingleton<IPrivilegeService, PrivilegeService>();
             services.AddSingleton<IPatientService, PatientService>();
             services.AddSingleton<INotificationService, NotificationService>();
+            services.AddSingleton<IAuditOptionService, AuditOptionService>();
             services.AddSingleton<IMedicalHistoryService, MedicalHistoryService>();
             services.AddSingleton<IHsbaDvService, HsbaDvService>();
             services.AddSingleton<IPrescriptionService, PrescriptionService>();
@@ -100,6 +116,7 @@ namespace oracle_winform
 
             services.AddTransient<LoginForm>();
             services.AddTransient<UsersForm>();
+            services.AddTransient<HospitalUserForm>();
         }
 
         private static int GetRoleType(string roleName)
