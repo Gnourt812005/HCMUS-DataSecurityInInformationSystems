@@ -145,6 +145,60 @@ EXCEPTION
 END sp_DeleteThongBao;
 /
 
+GRANT SELECT ON DBA_OBJ_AUDIT_OPTS TO ADMIN_HOSPITAL;
+GRANT SELECT ON DBA_AUDIT_TRAIL TO ADMIN_HOSPITAL;
+
+-- =====================================================================
+-- 5. PROCEDURE: sp_GetAuditTrailWithPagination
+-- Description: Fetch audit trail data with pagination and search
+-- =====================================================================
+CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetAuditTrailWithPagination(
+    p_page_number   IN NUMBER,
+    p_page_size     IN NUMBER,
+    p_search_text   IN NVARCHAR2 DEFAULT NULL,
+    p_search_date   IN NVARCHAR2 DEFAULT NULL,
+    p_cursor        OUT SYS_REFCURSOR
+) AUTHID CURRENT_USER AS
+    v_offset        NUMBER;
+    v_search_param  NVARCHAR2(200);
+BEGIN
+    IF p_page_number IS NULL OR p_page_number < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page number must be greater than 0');
+    END IF;
+    
+    IF p_page_size IS NULL OR p_page_size < 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Page size must be greater than 0');
+    END IF;
+    
+    v_offset := (p_page_number - 1) * p_page_size;
+    v_search_param := '%' || UPPER(p_search_text) || '%';
+    
+    OPEN p_cursor FOR
+        SELECT * FROM (
+            SELECT
+                SESSIONID,
+                USERNAME,
+                TIMESTAMP,
+                OWNER,
+                OBJ_NAME,
+                ACTION_NAME,
+                ROW_NUMBER() OVER (ORDER BY TIMESTAMP DESC) AS RN,
+                COUNT(*) OVER () AS TOTAL_COUNT
+            FROM SYS.DBA_AUDIT_TRAIL
+            WHERE (p_search_text IS NULL 
+                   OR UPPER(USERNAME) LIKE v_search_param
+                   OR UPPER(OBJ_NAME) LIKE v_search_param
+                   OR UPPER(ACTION_NAME) LIKE v_search_param)
+                   AND (p_search_date IS NULL OR TO_CHAR(TIMESTAMP, 'YYYY-MM-DD') = p_search_date)
+        )
+        WHERE RN > v_offset AND RN <= (v_offset + p_page_size)
+        ORDER BY RN;
+        
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-30001, 'Get audit trail with pagination error: ' || SQLERRM);
+END sp_GetAuditTrailWithPagination;
+/
 
 -- PROCEDURE lấy danh sách Audit Options với phân trang và tìm kiếm
 CREATE OR REPLACE PROCEDURE ADMIN_HOSPITAL.sp_GetAuditOptsWithPagination(
@@ -180,7 +234,7 @@ BEGIN
                 ALT, AUD, COM, IND, LOC, REN, EXE, CRE, REA, WRI, FBK,
                 ROW_NUMBER() OVER (ORDER BY OWNER, OBJECT_NAME) AS RN,
                 COUNT(*) OVER () AS TOTAL_COUNT
-            FROM DBA_OBJ_AUDIT_OPTS
+            FROM SYS.DBA_OBJ_AUDIT_OPTS
             WHERE (p_search_text IS NULL 
                    OR UPPER(OWNER) LIKE v_search_param
                    OR UPPER(OBJECT_NAME) LIKE v_search_param

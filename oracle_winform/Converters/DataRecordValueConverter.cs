@@ -44,5 +44,17 @@ namespace oracle_winform.Converters
             var idx = record.GetOrdinalIgnoreCase(columnName);
             return record.IsDBNull(idx) ? null : record.GetValue(idx).ToString();
         }
+
+        public static long? GetNullableInt64Value(this IDataRecord record, string columnName)
+        {
+            var idx = record.GetOrdinalIgnoreCase(columnName);
+            return record.IsDBNull(idx) ? null : Convert.ToInt64(record.GetValue(idx));
+        }
+
+        public static DateTime? GetNullableDateTimeValue(this IDataRecord record, string columnName)
+        {
+            var idx = record.GetOrdinalIgnoreCase(columnName);
+            return record.IsDBNull(idx) ? null : Convert.ToDateTime(record.GetValue(idx));
+        }
     }
 }
