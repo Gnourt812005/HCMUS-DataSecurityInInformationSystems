@@ -145,8 +145,6 @@ EXCEPTION
 END sp_DeleteThongBao;
 /
 
-GRANT SELECT ON DBA_OBJ_AUDIT_OPTS TO ADMIN_HOSPITAL;
-GRANT SELECT ON DBA_AUDIT_TRAIL TO ADMIN_HOSPITAL;
 
 -- =====================================================================
 -- 5. PROCEDURE: sp_GetAuditTrailWithPagination
