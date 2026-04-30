@@ -152,27 +152,6 @@ DBMS_RLS.ADD_POLICY(
     UPDATE_CHECK => TRUE
 ); END;
 /
-
-BEGIN 
-    BEGIN DBMS_FGA.DROP_POLICY(
-        OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
-        OBJECT_NAME => 'HSBA',
-        POLICY_NAME => 'FGA_HSBA'
-    );
-    EXCEPTION
-        WHEN OTHERS THEN NULL;
-    END;
-
-DBMS_FGA.ADD_POLICY(
-    OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
-    OBJECT_NAME => 'HSBA',
-    POLICY_NAME => 'FGA_HSBA',
-    AUDIT_COLUMN => 'CHAN_DOAN,DIEU_TRI,KET_LUAN',
-    STATEMENT_TYPES => 'UPDATE',
-    AUDIT_COLUMN_OPTS => DBMS_FGA.ANY_COLUMNS,
-    ENABLE => TRUE
-); END;
-/
 COMMIT;
 --d. Được xem danh sách bệnh nhân liên quan đến các hồ sơ bệnh án mà y sĩ, bác sĩ  đã điều trị. 
 --Được cập nhật giá trị các trường TIỀNSỬBỆNH TIỀNSỬBỆNHGĐ, DỊỨNGTHUỐC của các bệnh nhân (BỆNHNHÂN) mà bác sĩ/ y sĩ điều trị. (BENH_NHAN)
@@ -248,29 +227,6 @@ BEGIN
         POLICY_FUNCTION => 'THEM_XOA_HSBA_DV_RULE',
         STATEMENT_TYPES => 'SELECT,INSERT,UPDATE,DELETE',
         UPDATE_CHECK => TRUE
-    );
-END;
-/
-
-BEGIN
-    BEGIN
-        DBMS_FGA.DROP_POLICY(
-            OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
-            OBJECT_NAME => 'DON_THUOC',
-            POLICY_NAME => 'FGA_DON_THUOC'
-        );
-    EXCEPTION
-        WHEN OTHERS THEN NULL;
-    END;
-
-    DBMS_FGA.ADD_POLICY(
-        OBJECT_SCHEMA => 'ADMIN_HOSPITAL',
-        OBJECT_NAME => 'DON_THUOC',
-        POLICY_NAME => 'FGA_DON_THUOC',
-        AUDIT_COLUMN => 'TEN_THUOC, LIEU_DUNG',
-        AUDIT_COLUMN_OPTS => DBMS_FGA.ANY_COLUMNS,
-        STATEMENT_TYPES => 'UPDATE',
-        ENABLE => TRUE
     );
 END;
 /
