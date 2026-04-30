@@ -118,7 +118,7 @@ namespace oracle_winform.Services.Medical_history
             }
         }
 
-        public async Task UpdateMedicalHistoryInfoAsync(int maHSBA, int maBn, DateTime ngay, string? chanDoan, string? dieuTri, int maBs, string? maKhoa, string? ketLuan)
+        public async Task UpdateMedicalHistoryInfoAsync(int maHSBA, string? chanDoan, string? dieuTri, string? ketLuan)
         {
             var connection = _oracleService.GetConnection();
             if (connection == null || connection.State  != ConnectionState.Open)
@@ -131,12 +131,8 @@ namespace oracle_winform.Services.Medical_history
                     CommandType = CommandType.StoredProcedure
                 };
                 cmd.Parameters.Add("P_MA_HSBA", OracleDbType.Int32).Value = maHSBA;
-                cmd.Parameters.Add("P_MA_BN", OracleDbType.Int32).Value = maBn;
-                cmd.Parameters.Add("P_NGAY", OracleDbType.Date).Value = ngay;
                 cmd.Parameters.Add("P_CHAN_DOAN", OracleDbType.Clob).Value = chanDoan;
                 cmd.Parameters.Add("P_DIEU_TRI", OracleDbType.Clob).Value = dieuTri;
-                cmd.Parameters.Add("P_MA_BS", OracleDbType.Int32).Value = maBs;
-                cmd.Parameters.Add("P_MA_KHOA", OracleDbType.Clob).Value = maKhoa;
                 cmd.Parameters.Add("P_KET_LUAN", OracleDbType.Clob).Value = ketLuan;
 
                 await cmd.ExecuteNonQueryAsync();

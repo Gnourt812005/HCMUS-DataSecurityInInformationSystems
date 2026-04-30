@@ -129,12 +129,8 @@ namespace oracle_winform.ViewModels.MedicalRecord
 
                 await _medicalHistoryService.UpdateMedicalHistoryInfoAsync(
                     MaHsba,
-                    MaBn,
-                    Ngay,
                     ChanDoan,
                     DieuTri,
-                    MaBs,
-                    MaKhoa,
                     KetLuan);
             }
             catch (Exception ex)
