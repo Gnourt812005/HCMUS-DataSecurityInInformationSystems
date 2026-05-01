@@ -122,5 +122,33 @@ namespace oracle_winform.ViewModels.MedicalRecord
                 IsBusy = false;
             }
         }
+
+        public async Task<bool> AllocateDoctorAsync(int maHsba, int maBs, string maKhoa)
+        {
+            if (IsBusy) return false;
+
+            try
+            {
+                IsBusy = true;
+
+                if (_medicalHistoryService == null)
+                {
+                    throw new InvalidOperationException("Medical history service is not available.");
+                }
+
+                await _medicalHistoryService.AllocateDoctorAsync(maHsba, maBs, maKhoa);
+                await LoadMedicalRecordsAsync(force: true);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to allocate doctor: {ex.Message}");
+                return false;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
     }
 }
