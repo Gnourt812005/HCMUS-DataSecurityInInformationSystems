@@ -189,5 +189,30 @@ namespace oracle_winform.Services.Medical_history
                 KetLuan = record.GetNullableStringValue("KET_LUAN")
             };
         }
+
+        public async Task AllocateDoctorAsync(int maHsba, int maBs, string maKhoa)
+        {
+            var connection = _oracleService.GetConnection();
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            try
+            {
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_MEDICAL_RECORD.sp_AllocateDoctor", connection)
+                {
+                    CommandType = CommandType.StoredProcedure,
+                    BindByName = true
+                };
+                cmd.Parameters.Add("P_MA_HSBA", OracleDbType.Int32).Value = maHsba;
+                cmd.Parameters.Add("P_MA_BS", OracleDbType.Int32).Value = maBs;
+                cmd.Parameters.Add("P_MA_KHOA", OracleDbType.Varchar2).Value = maKhoa;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to allocate doctor: {ex.Message}", ex);
+            }
+        }
     }
 }

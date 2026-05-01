@@ -7,6 +7,7 @@
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Button btnCreate;
         private System.Windows.Forms.Button btnViewDetail;
+        private System.Windows.Forms.Button btnAllocate;
         private System.Windows.Forms.DataGridView dgvMedicalRecords;
         private System.Windows.Forms.Panel footerPanel;
         private System.Windows.Forms.Button btnPreviousPage;
@@ -35,6 +36,7 @@
             lblTitle = new System.Windows.Forms.Label();
             btnCreate = new System.Windows.Forms.Button();
             btnViewDetail = new System.Windows.Forms.Button();
+            btnAllocate = new System.Windows.Forms.Button();
             dgvMedicalRecords = new System.Windows.Forms.DataGridView();
             colMaHsba = new System.Windows.Forms.DataGridViewTextBoxColumn();
             colMaBn = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -55,6 +57,7 @@
             headerPanel.Controls.Add(lblTitle);
             headerPanel.Controls.Add(btnCreate);
             headerPanel.Controls.Add(btnViewDetail);
+            headerPanel.Controls.Add(btnAllocate);
             headerPanel.Dock = System.Windows.Forms.DockStyle.Top;
             headerPanel.Location = new System.Drawing.Point(0, 0);
             headerPanel.Name = "headerPanel";
@@ -90,6 +93,16 @@
             btnViewDetail.TabIndex = 1;
             btnViewDetail.Text = "Xem chi tiết";
             btnViewDetail.UseVisualStyleBackColor = true;
+            // 
+            // btnAllocate
+            // 
+            btnAllocate.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnAllocate.Location = new System.Drawing.Point(560, 12);
+            btnAllocate.Name = "btnAllocate";
+            btnAllocate.Size = new System.Drawing.Size(100, 32);
+            btnAllocate.TabIndex = 3;
+            btnAllocate.Text = "Điều phối";
+            btnAllocate.UseVisualStyleBackColor = true;
             // 
             // dgvMedicalRecords
             // 
