@@ -118,7 +118,7 @@ namespace oracle_winform.Services.Medical_history
             }
         }
 
-        public async Task UpdateMedicalHistoryInfoAsync(int maHSBA, int maBn, DateTime ngay, string? chanDoan, string? dieuTri, int maBs, string? maKhoa, string? ketLuan)
+        public async Task UpdateMedicalHistoryInfoAsync(int maHSBA, string? chanDoan, string? dieuTri, string? ketLuan)
         {
             var connection = _oracleService.GetConnection();
             if (connection == null || connection.State  != ConnectionState.Open)
@@ -131,12 +131,8 @@ namespace oracle_winform.Services.Medical_history
                     CommandType = CommandType.StoredProcedure
                 };
                 cmd.Parameters.Add("P_MA_HSBA", OracleDbType.Int32).Value = maHSBA;
-                cmd.Parameters.Add("P_MA_BN", OracleDbType.Int32).Value = maBn;
-                cmd.Parameters.Add("P_NGAY", OracleDbType.Date).Value = ngay;
                 cmd.Parameters.Add("P_CHAN_DOAN", OracleDbType.Clob).Value = chanDoan;
                 cmd.Parameters.Add("P_DIEU_TRI", OracleDbType.Clob).Value = dieuTri;
-                cmd.Parameters.Add("P_MA_BS", OracleDbType.Int32).Value = maBs;
-                cmd.Parameters.Add("P_MA_KHOA", OracleDbType.Clob).Value = maKhoa;
                 cmd.Parameters.Add("P_KET_LUAN", OracleDbType.Clob).Value = ketLuan;
 
                 await cmd.ExecuteNonQueryAsync();
@@ -192,6 +188,31 @@ namespace oracle_winform.Services.Medical_history
                 MaKhoa = record.GetNullableStringValue("MA_KHOA"),
                 KetLuan = record.GetNullableStringValue("KET_LUAN")
             };
+        }
+
+        public async Task AllocateDoctorAsync(int maHsba, int maBs, string maKhoa)
+        {
+            var connection = _oracleService.GetConnection();
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            try
+            {
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_MEDICAL_RECORD.sp_AllocateDoctor", connection)
+                {
+                    CommandType = CommandType.StoredProcedure,
+                    BindByName = true
+                };
+                cmd.Parameters.Add("P_MA_HSBA", OracleDbType.Int32).Value = maHsba;
+                cmd.Parameters.Add("P_MA_BS", OracleDbType.Int32).Value = maBs;
+                cmd.Parameters.Add("P_MA_KHOA", OracleDbType.Varchar2).Value = maKhoa;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to allocate doctor: {ex.Message}", ex);
+            }
         }
     }
 }

@@ -19,7 +19,7 @@ namespace oracle_winform.Services.Patient
 
         public async Task<PatientListModel> GetPatientsAsync(int page = 1, int pageSize = 20, string? search = null)
         {
-            var connection = _oracleService.GetConnection();
+            var connection = _oracleService.GetConnection(); 
             if (connection == null || connection.State != ConnectionState.Open)
                 throw new InvalidOperationException("Database connection is not open");
 
@@ -101,7 +101,7 @@ namespace oracle_winform.Services.Patient
             }
         }
 
-        public async Task UpdatePatientInfoAsync(int maBn, string? soNha, string? tenDuong, string? quanHuyen, string? tinhTp)
+        public async Task UpdatePatientInfoAsync(int maBn, string? tenBn = null, int? phai = null, DateTime? ngaySinh = null, string? cccd = null, string? soNha = null, string? tenDuong = null, string? quanHuyen = null, string? tinhTp = null, string? tienSuBenh = null, string? tienSuBenhGd = null, string? diUngThuoc = null)
         {
             var connection = _oracleService.GetConnection();
             if (connection == null || connection.State != ConnectionState.Open)
@@ -115,10 +115,17 @@ namespace oracle_winform.Services.Patient
                 };
 
                 cmd.Parameters.Add("p_ma_bn", OracleDbType.Int32).Value = maBn;
+                cmd.Parameters.Add("p_ten_bn", OracleDbType.NVarchar2).Value = (object?)tenBn ?? DBNull.Value;
+                cmd.Parameters.Add("p_phai", OracleDbType.Int32).Value = (object?)phai ?? DBNull.Value;
+                cmd.Parameters.Add("p_ngay_sinh", OracleDbType.Date).Value = (object?)ngaySinh ?? DBNull.Value;
+                cmd.Parameters.Add("p_cccd", OracleDbType.Varchar2).Value = (object?)cccd ?? DBNull.Value;
                 cmd.Parameters.Add("p_so_nha", OracleDbType.Varchar2).Value = (object?)soNha ?? DBNull.Value;
                 cmd.Parameters.Add("p_ten_duong", OracleDbType.NVarchar2).Value = (object?)tenDuong ?? DBNull.Value;
                 cmd.Parameters.Add("p_quan_huyen", OracleDbType.NVarchar2).Value = (object?)quanHuyen ?? DBNull.Value;
                 cmd.Parameters.Add("p_tinh_tp", OracleDbType.NVarchar2).Value = (object?)tinhTp ?? DBNull.Value;
+                cmd.Parameters.Add("p_tien_su_benh", OracleDbType.Clob).Value = (object?)tienSuBenh ?? DBNull.Value;
+                cmd.Parameters.Add("p_tien_su_benh_gd", OracleDbType.Clob).Value = (object?)tienSuBenhGd ?? DBNull.Value;
+                cmd.Parameters.Add("p_di_ung_thuoc", OracleDbType.Clob).Value = (object?)diUngThuoc ?? DBNull.Value;
 
                 await cmd.ExecuteNonQueryAsync();
             }
@@ -158,7 +165,7 @@ namespace oracle_winform.Services.Patient
             {
                 MaBn = record.GetInt32Value("MA_BN"),
                 TenBn = record.GetStringValue("TEN_BN"),
-                Phai = record.GetStringValue("PHAI"),
+                Phai = record.GetInt32Value("PHAI") == 1 ? "Nam" : "Nữ",
                 NgaySinh = record.GetDateTimeValue("NGAY_SINH"),
                 Cccd = record.GetStringValue("CCCD")
             };
@@ -170,7 +177,7 @@ namespace oracle_winform.Services.Patient
             {
                 MaBn = record.GetInt32Value("MA_BN"),
                 TenBn = record.GetStringValue("TEN_BN"),
-                Phai = record.GetStringValue("PHAI"),
+                Phai = record.GetInt32Value("PHAI") == 1 ? "Nam" : "Nữ",
                 NgaySinh = record.GetDateTimeValue("NGAY_SINH"),
                 Cccd = record.GetStringValue("CCCD"),
                 SoNha = record.GetNullableStringValue("SO_NHA"),

@@ -6,7 +6,7 @@ AS
     PROCEDURE sp_GetBenhNhanWithPagination(p_page_number IN NUMBER, p_page_size IN NUMBER, p_search_text IN VARCHAR2 DEFAULT NULL, p_cursor OUT SYS_REFCURSOR);
     PROCEDURE sp_GetBenhNhanById(p_ma_bn IN NUMBER, p_cursor OUT SYS_REFCURSOR);
     PROCEDURE sp_UpdateBenhNhanPersonalInfo(p_so_nha IN VARCHAR2 DEFAULT NULL, p_ten_duong IN NVARCHAR2 DEFAULT NULL, p_quan_huyen IN NVARCHAR2 DEFAULT NULL, p_tinh_tp IN NVARCHAR2 DEFAULT NULL, p_tien_su_benh IN CLOB DEFAULT NULL, p_tien_su_benh_gd IN CLOB DEFAULT NULL, p_di_ung_thuoc IN CLOB DEFAULT NULL);
-    PROCEDURE sp_UpdateBenhNhanInfo(p_ma_bn IN NUMBER, p_so_nha IN VARCHAR2 DEFAULT NULL, p_ten_duong IN NVARCHAR2 DEFAULT NULL, p_quan_huyen IN NVARCHAR2 DEFAULT NULL, p_tinh_tp IN NVARCHAR2 DEFAULT NULL);
+    PROCEDURE sp_UpdateBenhNhanInfo(p_ma_bn IN NUMBER, p_ten_bn IN NVARCHAR2 DEFAULT NULL, p_phai IN NUMBER DEFAULT NULL, p_ngay_sinh IN DATE DEFAULT NULL, p_cccd IN VARCHAR2 DEFAULT NULL, p_so_nha IN VARCHAR2 DEFAULT NULL, p_ten_duong IN NVARCHAR2 DEFAULT NULL, p_quan_huyen IN NVARCHAR2 DEFAULT NULL, p_tinh_tp IN NVARCHAR2 DEFAULT NULL, p_tien_su_benh IN CLOB DEFAULT NULL, p_tien_su_benh_gd IN CLOB DEFAULT NULL, p_di_ung_thuoc IN CLOB DEFAULT NULL);
     PROCEDURE sp_DeleteBenhNhan(p_ma_bn IN NUMBER, p_force IN BOOLEAN DEFAULT FALSE);
 END PKG_PATIENT_INFO;
 /
@@ -70,17 +70,56 @@ CREATE OR REPLACE PACKAGE BODY ADMIN_HOSPITAL.PKG_PATIENT_INFO AS
         WHEN OTHERS THEN ROLLBACK; RAISE_APPLICATION_ERROR(-20001, 'Update personal info error: ' || SQLERRM);
     END sp_UpdateBenhNhanPersonalInfo;
 
-    PROCEDURE sp_UpdateBenhNhanInfo(p_ma_bn IN NUMBER, p_so_nha IN VARCHAR2 DEFAULT NULL, p_ten_duong IN NVARCHAR2 DEFAULT NULL, p_quan_huyen IN NVARCHAR2 DEFAULT NULL, p_tinh_tp IN NVARCHAR2 DEFAULT NULL) IS
+    PROCEDURE sp_UpdateBenhNhanInfo(p_ma_bn IN NUMBER, p_ten_bn IN NVARCHAR2 DEFAULT NULL, p_phai IN NUMBER DEFAULT NULL, p_ngay_sinh IN DATE DEFAULT NULL, p_cccd IN VARCHAR2 DEFAULT NULL, p_so_nha IN VARCHAR2 DEFAULT NULL, p_ten_duong IN NVARCHAR2 DEFAULT NULL, p_quan_huyen IN NVARCHAR2 DEFAULT NULL, p_tinh_tp IN NVARCHAR2 DEFAULT NULL, p_tien_su_benh IN CLOB DEFAULT NULL, p_tien_su_benh_gd IN CLOB DEFAULT NULL, p_di_ung_thuoc IN CLOB DEFAULT NULL) IS
         v_count NUMBER;
+        v_role VARCHAR2(30);
     BEGIN
         IF p_ma_bn IS NULL THEN RAISE_APPLICATION_ERROR(-20001, 'Patient ID (MA_BN) cannot be null'); END IF;
-        
+
         SELECT COUNT(*) INTO v_count FROM ADMIN_HOSPITAL.BENH_NHAN WHERE MA_BN = p_ma_bn;
         IF v_count = 0 THEN RAISE_APPLICATION_ERROR(-20001, 'Patient with ID ' || p_ma_bn || ' does not exist'); END IF;
         
-        UPDATE ADMIN_HOSPITAL.BENH_NHAN
-        SET SO_NHA = COALESCE(p_so_nha, SO_NHA), TEN_Duong = COALESCE(p_ten_duong, TEN_Duong), QUAN_HUYEN = COALESCE(p_quan_huyen, QUAN_HUYEN), TINH_TP = COALESCE(p_tinh_tp, TINH_TP)
-        WHERE MA_BN = p_ma_bn;
+        -- GET ROLE FROM SYS_CONTEXT
+        SELECT granted_role into v_role
+        FROM user_role_privs;
+
+        IF v_role IS NULL THEN
+            RAISE_APPLICATION_ERROR(-20001, 'Current user does not have any role assigned');
+        END IF;
+
+        -- ROLE-BASED CONDITIONAL UPDATE
+        IF v_role = 'DIEU_PHOI_VIEN' THEN
+            -- Can update ALL fields
+            UPDATE ADMIN_HOSPITAL.BENH_NHAN
+            SET TEN_BN = COALESCE(p_ten_bn, TEN_BN),
+                PHAI = COALESCE(p_phai, PHAI),
+                NGAY_SINH = COALESCE(p_ngay_sinh, NGAY_SINH),
+                CCCD = COALESCE(p_cccd, CCCD),
+                SO_NHA = COALESCE(p_so_nha, SO_NHA), 
+                TEN_Duong = COALESCE(p_ten_duong, TEN_Duong), 
+                QUAN_HUYEN = COALESCE(p_quan_huyen, QUAN_HUYEN), 
+                TINH_TP = COALESCE(p_tinh_tp, TINH_TP),
+                TIEN_SU_BENH = COALESCE(p_tien_su_benh, TIEN_SU_BENH), 
+                TIEN_SU_BENH_GD = COALESCE(p_tien_su_benh_gd, TIEN_SU_BENH_GD), 
+                DI_UNG_THUOC = COALESCE(p_di_ung_thuoc, DI_UNG_THUOC)
+            WHERE MA_BN = p_ma_bn;
+        
+        ELSIF v_role = 'BAC_SI' THEN
+            IF p_ten_bn IS NOT NULL OR p_phai IS NOT NULL OR p_ngay_sinh IS NOT NULL OR p_cccd IS NOT NULL OR
+               p_so_nha IS NOT NULL OR p_ten_duong IS NOT NULL OR p_quan_huyen IS NOT NULL OR p_tinh_tp IS NOT NULL THEN
+                RAISE_APPLICATION_ERROR(-20002, 'Role ' || v_role || ' is not authorized to update personal/address fields');
+            END IF;
+            -- Can ONLY update medical history fields
+            UPDATE ADMIN_HOSPITAL.BENH_NHAN
+            SET TIEN_SU_BENH = COALESCE(p_tien_su_benh, TIEN_SU_BENH), 
+                TIEN_SU_BENH_GD = COALESCE(p_tien_su_benh_gd, TIEN_SU_BENH_GD), 
+                DI_UNG_THUOC = COALESCE(p_di_ung_thuoc, DI_UNG_THUOC)
+            WHERE MA_BN = p_ma_bn;
+        
+        ELSE
+            RAISE_APPLICATION_ERROR(-20002, 'Role ' || v_role || ' is not authorized to update patient info');
+        END IF;        
+
         COMMIT;
     EXCEPTION
         WHEN OTHERS THEN ROLLBACK; RAISE_APPLICATION_ERROR(-20001, 'Update patient information error: ' || SQLERRM);

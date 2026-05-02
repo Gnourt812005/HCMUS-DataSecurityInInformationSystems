@@ -36,6 +36,7 @@ namespace oracle_winform.Forms.MedicalRecord
             btnPreviousPage.Click += BtnPreviousPage_Click;
             btnViewDetail.Click += BtnViewDetail_Click;
             btnCreate.Click += BtnCreate_Click;
+            btnAllocate.Click += BtnAllocate_Click;
             dgvMedicalRecords.CellDoubleClick += DgvMedicalRecords_CellDoubleClick;
         }
 
@@ -111,6 +112,22 @@ namespace oracle_winform.Forms.MedicalRecord
 
             using var detail = new MedicalRecordDetailView(record.MaHsba, _medicalHistoryService, _hsbaDvService, _prescriptionService);
             detail.ShowDialog(this);
+        }
+
+        private void BtnAllocate_Click(object? sender, EventArgs e)
+        {
+            int? maHsba = null;
+            if (dgvMedicalRecords.CurrentRow?.DataBoundItem is MedicalHistory record)
+            {
+                maHsba = record.MaHsba;
+            }
+
+            using var allocateForm = new AllocateDoctorView(maHsba, _viewModel);
+            if (allocateForm.ShowDialog(this) == DialogResult.OK)
+            {
+                // Refresh list if needed after update
+                _bindingSource.ResetBindings(false);
+            }
         }
 
         private void OnErrorOccurred(object? sender, string message)

@@ -245,9 +245,35 @@ namespace oracle_winform.Forms.HospitalUser
             grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HospitalEmployee.Cccd), HeaderText = "CCCD", Width = 130 });
             grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HospitalEmployee.VaiTro), HeaderText = "Vai trò", Width = 130 });
             grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HospitalEmployee.ChuyenKhoa), HeaderText = "Chuyên khoa", Width = 130 });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HospitalEmployee.ChucVu), HeaderText = "Chức vụ", Width = 90 });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HospitalEmployee.MaKhoa), HeaderText = "Mã khoa", Width = 90 });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(HospitalEmployee.MaChiNhanh), HeaderText = "Chi nhánh", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
+            
+            // Custom columns with mapping display
+            var chucVuCol = new DataGridViewTextBoxColumn { DataPropertyName = nameof(HospitalEmployee.ChucVu), HeaderText = "Chức vụ", Width = 90 };
+            var maKhoaCol = new DataGridViewTextBoxColumn { DataPropertyName = nameof(HospitalEmployee.MaKhoa), HeaderText = "Mã khoa", Width = 90 };
+            var chiNhanhCol = new DataGridViewTextBoxColumn { DataPropertyName = nameof(HospitalEmployee.MaChiNhanh), HeaderText = "Chi nhánh", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill };
+            
+            grid.Columns.Add(chucVuCol);
+            grid.Columns.Add(maKhoaCol);
+            grid.Columns.Add(chiNhanhCol);
+            
+            // Add cell formatting event
+            grid.CellFormatting += (s, e) =>
+            {
+                if (e.ColumnIndex == chucVuCol.Index && e.Value != null)
+                {
+                    e.Value = HospitalUserMappings.GetChucVuDisplay(e.Value.ToString());
+                    e.FormattingApplied = true;
+                }
+                else if (e.ColumnIndex == maKhoaCol.Index && e.Value != null)
+                {
+                    e.Value = HospitalUserMappings.GetMaKhoaDisplay(e.Value.ToString());
+                    e.FormattingApplied = true;
+                }
+                else if (e.ColumnIndex == chiNhanhCol.Index && e.Value != null)
+                {
+                    e.Value = HospitalUserMappings.GetChiNhanhDisplay(e.Value.ToString());
+                    e.FormattingApplied = true;
+                }
+            };
 
             _employeeBindingSource.DataSource = _employees;
             grid.DataSource = _employeeBindingSource;
@@ -362,8 +388,18 @@ namespace oracle_winform.Forms.HospitalUser
                 return;
             }
 
-            await _userService.UpdateLabel(dialog.Username, dialog.ChucVu, dialog.MaKhoa, dialog.ChiNhanh);
-            await LoadEmployeesAsync();
+            // Convert string codes to enums
+            if (Enum.TryParse<oracle_winform.Models.Employee.ChucVu>(dialog.ChucVu, out var chucVu) &&
+                Enum.TryParse<oracle_winform.Models.Employee.MaKhoa>(dialog.MaKhoa, out var maKhoa) &&
+                Enum.TryParse<oracle_winform.Models.Employee.ChiNhanh>(dialog.ChiNhanh, out var chiNhanh))
+            {
+                await _userService.UpdateLabel(dialog.Username, chucVu, maKhoa, chiNhanh);
+                await LoadEmployeesAsync();
+            }
+            else
+            {
+                MessageBox.Show("Invalid values selected.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
     }
 }
