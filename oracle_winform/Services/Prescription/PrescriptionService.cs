@@ -146,8 +146,15 @@ namespace oracle_winform.Services.Prescription
                 cmd.Parameters.Add("P_MA_HSBA", OracleDbType.Int32).Value = prescription.MaHsba;
                 cmd.Parameters.Add("P_NGAY_DT_OLD", OracleDbType.Date).Value = ngayDtOld;
                 cmd.Parameters.Add("P_TEN_THUOC_OLD", OracleDbType.NVarchar2).Value = tenThuocOld;
-                cmd.Parameters.Add("P_NGAY_DT", OracleDbType.Date).Value = prescription.NgayDt;
-                cmd.Parameters.Add("P_TEN_THUOC", OracleDbType.NVarchar2).Value = prescription.TenThuoc;
+
+                var pNgayDt = cmd.Parameters.Add("P_NGAY_DT", OracleDbType.Date);
+                if (prescription.NgayDt == default(DateTime)) pNgayDt.Value = DBNull.Value;
+                else pNgayDt.Value = prescription.NgayDt;
+
+                var pTenThuoc = cmd.Parameters.Add("P_TEN_THUOC", OracleDbType.NVarchar2);
+                if (string.IsNullOrEmpty(prescription.TenThuoc)) pTenThuoc.Value = DBNull.Value;
+                else pTenThuoc.Value = prescription.TenThuoc;
+
                 cmd.Parameters.Add("P_LIEU_DUNG", OracleDbType.Clob).Value = (object?)prescription.LieuDung ?? DBNull.Value;
 
                 await cmd.ExecuteNonQueryAsync();
