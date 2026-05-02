@@ -165,24 +165,25 @@ X_MA_NV NUMBER;
 X_VAI_TRO NUMBER;
 BEGIN
     X_CCCD := SYS_CONTEXT('USERENV', 'SESSION_USER');
-    
+
     BEGIN
         SELECT MA_NV, VAI_TRO INTO X_MA_NV, X_VAI_TRO
         FROM ADMIN_HOSPITAL.NHAN_VIEN
         WHERE CCCD = X_CCCD;
+    
+        IF X_VAI_TRO = 1 THEN
+            RETURN 'MA_BN IN (SELECT MA_BN FROM HSBA WHERE MA_BS = ' || X_MA_NV || ')';
+        END IF;
+    
+        IF X_VAI_TRO = 0 THEN 
+            RETURN '1=1';
+        ELSE
+            RETURN '1=0';
+        END IF;
+
     EXCEPTION
-        WHEN NO_DATA_FOUND THEN RETURN '1=0';
+        WHEN NO_DATA_FOUND THEN RETURN '1=1';
     END;
-    
-    IF X_VAI_TRO = 1 THEN
-        RETURN 'MA_BN IN (SELECT MA_BN FROM HSBA WHERE MA_BS = ' || X_MA_NV || ')';
-    END IF;
-    
-    IF X_VAI_TRO = 0 THEN 
-        RETURN '1=1';
-    ELSE
-        RETURN '1=0';
-    END IF;
 END;
 /
 
