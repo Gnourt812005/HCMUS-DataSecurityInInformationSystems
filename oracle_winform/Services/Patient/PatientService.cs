@@ -66,6 +66,37 @@ namespace oracle_winform.Services.Patient
             }
         }
 
+        public async Task CreatePatientAsync(string identifier, string password, string? tenBn = null, int? phai = null, DateTime? ngaySinh = null, string? soNha = null, string? tenDuong = null, string? quanHuyen = null, string? tinhTp = null)
+        {
+            var connection = _oracleService.GetConnection();
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            try
+            {
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_PATIENT_REGISTRATION.sp_CreatePatientUser", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                cmd.Parameters.Add("p_identifier", OracleDbType.Varchar2).Value = identifier;
+                cmd.Parameters.Add("p_password", OracleDbType.Varchar2).Value = password;
+                cmd.Parameters.Add("p_ten_bn", OracleDbType.NVarchar2).Value = (object?)tenBn ?? DBNull.Value;
+                cmd.Parameters.Add("p_phai", OracleDbType.Int32).Value = (object?)phai ?? DBNull.Value;
+                cmd.Parameters.Add("p_ngay_sinh", OracleDbType.Date).Value = (object?)ngaySinh ?? DBNull.Value;
+                cmd.Parameters.Add("p_so_nha", OracleDbType.Varchar2).Value = (object?)soNha ?? DBNull.Value;
+                cmd.Parameters.Add("p_ten_duong", OracleDbType.NVarchar2).Value = (object?)tenDuong ?? DBNull.Value;
+                cmd.Parameters.Add("p_quan_huyen", OracleDbType.NVarchar2).Value = (object?)quanHuyen ?? DBNull.Value;
+                cmd.Parameters.Add("p_tinh_tp", OracleDbType.NVarchar2).Value = (object?)tinhTp ?? DBNull.Value;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to create patient: {ex.Message}", ex);
+            }
+        }
+
         public async Task<PatientModel?> GetPatientByIdAsync(int maBn)
         {
             var connection = _oracleService.GetConnection();

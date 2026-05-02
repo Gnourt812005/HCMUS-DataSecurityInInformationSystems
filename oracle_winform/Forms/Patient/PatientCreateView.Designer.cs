@@ -1,4 +1,4 @@
-﻿namespace oracle_winform.Forms.Patient
+namespace oracle_winform.Forms.Patient
 {
     partial class PatientCreateView
     {
@@ -11,6 +11,16 @@
         private ComboBox cboPhai;
         private DateTimePicker dtpNgaySinh;
         private TextBox txtCccd;
+        private Label lblPassword;
+        private TextBox txtPassword;
+        private Label lblSoNha;
+        private TextBox txtSoNha;
+        private Label lblTenDuong;
+        private TextBox txtTenDuong;
+        private Label lblQuanHuyen;
+        private TextBox txtQuanHuyen;
+        private Label lblTinhTp;
+        private TextBox txtTinhTp;
         private Button btnSave;
         private Button btnCancel;
 
@@ -35,6 +45,16 @@
             txtCccd = new TextBox();
             btnSave = new Button();
             btnCancel = new Button();
+            lblPassword = new Label();
+            txtPassword = new TextBox();
+            lblSoNha = new Label();
+            txtSoNha = new TextBox();
+            lblTenDuong = new Label();
+            txtTenDuong = new TextBox();
+            lblQuanHuyen = new Label();
+            txtQuanHuyen = new TextBox();
+            lblTinhTp = new Label();
+            txtTinhTp = new TextBox();
             SuspendLayout();
             // 
             // lblTen
@@ -106,22 +126,98 @@
             txtCccd.Size = new Size(200, 23);
             txtCccd.TabIndex = 7;
             // 
+            // lblPassword
+            // 
+            lblPassword.AutoSize = true;
+            lblPassword.Location = new Point(24, 190);
+            lblPassword.Name = "lblPassword";
+            lblPassword.Size = new Size(60, 15);
+            lblPassword.Text = "Mật khẩu:";
+            // 
+            // txtPassword
+            // 
+            txtPassword.Location = new Point(120, 186);
+            txtPassword.Name = "txtPassword";
+            txtPassword.PasswordChar = '*';
+            txtPassword.Size = new Size(200, 23);
+            txtPassword.TabIndex = 8;
+            // 
+            // lblSoNha
+            // 
+            lblSoNha.AutoSize = true;
+            lblSoNha.Location = new Point(24, 230);
+            lblSoNha.Name = "lblSoNha";
+            lblSoNha.Size = new Size(47, 15);
+            lblSoNha.Text = "Số nhà:";
+            // 
+            // txtSoNha
+            // 
+            txtSoNha.Location = new Point(120, 226);
+            txtSoNha.Name = "txtSoNha";
+            txtSoNha.Size = new Size(280, 23);
+            txtSoNha.TabIndex = 9;
+            // 
+            // lblTenDuong
+            // 
+            lblTenDuong.AutoSize = true;
+            lblTenDuong.Location = new Point(24, 270);
+            lblTenDuong.Name = "lblTenDuong";
+            lblTenDuong.Size = new Size(65, 15);
+            lblTenDuong.Text = "Tên đường:";
+            // 
+            // txtTenDuong
+            // 
+            txtTenDuong.Location = new Point(120, 266);
+            txtTenDuong.Name = "txtTenDuong";
+            txtTenDuong.Size = new Size(280, 23);
+            txtTenDuong.TabIndex = 10;
+            // 
+            // lblQuanHuyen
+            // 
+            lblQuanHuyen.AutoSize = true;
+            lblQuanHuyen.Location = new Point(24, 310);
+            lblQuanHuyen.Name = "lblQuanHuyen";
+            lblQuanHuyen.Size = new Size(78, 15);
+            lblQuanHuyen.Text = "Quận/Huyện:";
+            // 
+            // txtQuanHuyen
+            // 
+            txtQuanHuyen.Location = new Point(120, 306);
+            txtQuanHuyen.Name = "txtQuanHuyen";
+            txtQuanHuyen.Size = new Size(280, 23);
+            txtQuanHuyen.TabIndex = 11;
+            // 
+            // lblTinhTp
+            // 
+            lblTinhTp.AutoSize = true;
+            lblTinhTp.Location = new Point(24, 350);
+            lblTinhTp.Name = "lblTinhTp";
+            lblTinhTp.Size = new Size(51, 15);
+            lblTinhTp.Text = "Tỉnh/TP:";
+            // 
+            // txtTinhTp
+            // 
+            txtTinhTp.Location = new Point(120, 346);
+            txtTinhTp.Name = "txtTinhTp";
+            txtTinhTp.Size = new Size(280, 23);
+            txtTinhTp.TabIndex = 12;
+            // 
             // btnSave
             // 
-            btnSave.Location = new Point(240, 200);
+            btnSave.Location = new Point(240, 400);
             btnSave.Name = "btnSave";
             btnSave.Size = new Size(80, 28);
-            btnSave.TabIndex = 8;
+            btnSave.TabIndex = 13;
             btnSave.Text = "Lưu";
             btnSave.UseVisualStyleBackColor = true;
             btnSave.Click += BtnSave_Click;
             // 
             // btnCancel
             // 
-            btnCancel.Location = new Point(330, 200);
+            btnCancel.Location = new Point(330, 400);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(80, 28);
-            btnCancel.TabIndex = 9;
+            btnCancel.TabIndex = 14;
             btnCancel.Text = "Hủy";
             btnCancel.UseVisualStyleBackColor = true;
             btnCancel.Click += BtnCancel_Click;
@@ -130,7 +226,17 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(430, 260);
+            ClientSize = new Size(430, 450);
+            Controls.Add(lblTinhTp);
+            Controls.Add(txtTinhTp);
+            Controls.Add(lblQuanHuyen);
+            Controls.Add(txtQuanHuyen);
+            Controls.Add(lblTenDuong);
+            Controls.Add(txtTenDuong);
+            Controls.Add(lblSoNha);
+            Controls.Add(txtSoNha);
+            Controls.Add(lblPassword);
+            Controls.Add(txtPassword);
             Controls.Add(btnCancel);
             Controls.Add(btnSave);
             Controls.Add(txtCccd);

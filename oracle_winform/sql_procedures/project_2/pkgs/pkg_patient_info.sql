@@ -153,3 +153,71 @@ CREATE OR REPLACE PACKAGE BODY ADMIN_HOSPITAL.PKG_PATIENT_INFO AS
 
 END PKG_PATIENT_INFO;
 /
+
+
+GRANT CREATE USER TO ADMIN_HOSPITAL;
+GRANT DROP USER TO ADMIN_HOSPITAL;
+GRANT BENH_NHAN TO ADMIN_HOSPITAL WITH ADMIN OPTION;
+
+CREATE OR REPLACE PACKAGE ADMIN_HOSPITAL.PKG_PATIENT_REGISTRATION
+AUTHID DEFINER
+AS
+    PROCEDURE sp_CreatePatientUser(
+        p_identifier IN VARCHAR2, 
+        p_password IN VARCHAR2, 
+        p_ten_bn IN NVARCHAR2 DEFAULT 'Bệnh nhân', 
+        p_phai IN NUMBER DEFAULT 0, 
+        p_ngay_sinh IN DATE DEFAULT TO_DATE('1990-01-01', 'YYYY-MM-DD'), 
+        p_so_nha IN VARCHAR2 DEFAULT 'none', 
+        p_ten_duong IN NVARCHAR2 DEFAULT 'none', 
+        p_quan_huyen IN NVARCHAR2 DEFAULT 'none', 
+        p_tinh_tp IN NVARCHAR2 DEFAULT 'none'
+    );
+END PKG_PATIENT_REGISTRATION;
+/
+
+CREATE OR REPLACE PACKAGE BODY ADMIN_HOSPITAL.PKG_PATIENT_REGISTRATION AS
+
+PROCEDURE sp_CreatePatientUser (
+    p_identifier IN VARCHAR2, -- Used as CCCD
+    p_password IN VARCHAR2,
+    p_ten_bn IN NVARCHAR2 DEFAULT 'Bệnh nhân',
+    p_phai IN NUMBER DEFAULT 0,
+    p_ngay_sinh IN DATE DEFAULT TO_DATE('1990-01-01', 'YYYY-MM-DD'),
+    p_so_nha IN VARCHAR2 DEFAULT 'none',
+    p_ten_duong IN NVARCHAR2 DEFAULT 'none',
+    p_quan_huyen IN NVARCHAR2 DEFAULT 'none',
+    p_tinh_tp IN NVARCHAR2 DEFAULT 'none'
+) 
+AS 
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Starting patient registration for ' || p_identifier);
+    -- 1. Create the database user (DDL: commits implicitly)
+    EXECUTE IMMEDIATE 'CREATE USER "' || p_identifier || '" IDENTIFIED BY "' || p_password || '"';
+
+    BEGIN
+        DBMS_OUTPUT.PUT_LINE('User ' || p_identifier || ' created successfully.');
+        -- 2. Insert patient record
+        INSERT INTO ADMIN_HOSPITAL.BENH_NHAN (TEN_BN, PHAI, NGAY_SINH, CCCD, SO_NHA, TEN_DUONG, QUAN_HUYEN, TINH_TP)
+        VALUES (p_ten_bn, p_phai, p_ngay_sinh, p_identifier, p_so_nha, p_ten_duong, p_quan_huyen, p_tinh_tp);
+        
+        -- 3. Grant roles and privileges (DDL: commits implicitly)
+        EXECUTE IMMEDIATE 'GRANT BENH_NHAN TO "' || p_identifier || '"';
+        -- EXECUTE IMMEDIATE 'GRANT CREATE SESSION TO "' || p_identifier || '"';
+        -- EXECUTE IMMEDIATE 'GRANT UNLIMITED TABLESPACE TO "' || p_identifier || '"';
+        
+        COMMIT;
+    EXCEPTION
+        WHEN OTHERS THEN
+            -- If any subsequent step fails, roll back the INSERT and clean up the created user
+            ROLLBACK;
+            EXECUTE IMMEDIATE 'DROP USER "' || p_identifier || '" CASCADE';
+            RAISE;
+    END;
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Error during patient registration: ' || SQLERRM);
+END sp_CreatePatientUser;
+
+END PKG_PATIENT_REGISTRATION;
+/

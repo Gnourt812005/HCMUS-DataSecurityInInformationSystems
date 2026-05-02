@@ -42,10 +42,15 @@ namespace oracle_winform.Forms.Patient
             }
 
             await _viewModel.CreatePatientAsync(
-                createForm.TenBn,
-                createForm.Phai,
-                createForm.NgaySinh,
-                createForm.Cccd);
+                identifier: createForm.Cccd,
+                password: createForm.Password,
+                tenBn: createForm.TenBn,
+                phai: createForm.Phai,
+                ngaySinh: createForm.NgaySinh,
+                soNha: createForm.SoNha,
+                tenDuong: createForm.TenDuong,
+                quanHuyen: createForm.QuanHuyen,
+                tinhTp: createForm.TinhTp);
 
             UpdatePageInfo(_viewModel.CurrentPage, _viewModel.TotalPages);
             _bindingSource.ResetBindings(false);
@@ -89,7 +94,7 @@ namespace oracle_winform.Forms.Patient
         {
             if (dgvPatients.CurrentRow?.DataBoundItem is not PatientListItemViewModel patient)
             {
-                MessageBox.Show("Vui lÚng ch?n m?t b?nh nh‚n.", "ThÙng b·o", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Vui l√≤ng ch·ªçn m·ªôt b·ªánh nh√¢n.", "Th√¥ng b√°o", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 

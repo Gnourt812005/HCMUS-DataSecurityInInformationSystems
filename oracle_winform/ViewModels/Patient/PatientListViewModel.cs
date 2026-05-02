@@ -31,7 +31,7 @@ namespace oracle_winform.ViewModels.Patient
         public PatientListViewModel(IPatientService patientService)
         {
             _patientService = patientService;
-            Title = "Danh s·ch b?nh nh‚n";
+            Title = "Danh s√°ch b·ªánh nh√¢n";
         }
 
         public async Task LoadPatientsAsync()
@@ -87,10 +87,24 @@ namespace oracle_winform.ViewModels.Patient
             }
         }
 
-        public Task CreatePatientAsync(string tenBn, string phai, DateTime ngaySinh, string cccd)
+        public async Task CreatePatientAsync(string identifier, string password, string? tenBn = null, int? phai = null, DateTime? ngaySinh = null, string? soNha = null, string? tenDuong = null, string? quanHuyen = null, string? tinhTp = null)
         {
-            ErrorOccurred?.Invoke(this, "Create patient API is not implemented yet in real service.");
-            return Task.CompletedTask;
+            if (IsBusy) return;
+
+            try
+            {
+                IsBusy = true;
+                await _patientService.CreatePatientAsync(identifier, password, tenBn, phai, ngaySinh, soNha, tenDuong, quanHuyen, tinhTp);
+                await LoadPatientsAsync();
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to create patient: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
     }
 
