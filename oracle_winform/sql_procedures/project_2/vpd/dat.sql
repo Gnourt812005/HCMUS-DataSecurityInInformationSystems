@@ -108,6 +108,8 @@ BEGIN
         RETURN 'MA_HSBA IN (SELECT MA_HSBA FROM HSBA WHERE MA_BS = ' || X_MA_NV || ')';
     ELSIF X_VAI_TRO = 0 THEN
         RETURN '1=1';
+    ELSIF X_VAI_TRO = 2 THEN
+        RETURN '1=1';
     ELSE
         RETURN '1=0';
     END IF;
