@@ -1,4 +1,4 @@
-﻿using Oracle.ManagedDataAccess.Client;
+using Oracle.ManagedDataAccess.Client;
 using Oracle.ManagedDataAccess.Types;
 using oracle_winform.Converters;
 using oracle_winform.Types;
@@ -152,6 +152,32 @@ namespace oracle_winform.Services.Medical_history
             catch (OracleException ex)
             {
                 throw new InvalidOperationException($"Failed to update KET_QUA: {ex.Message}", ex);
+            }
+        }
+
+        public async Task UpdateMaKtvHsbaDvAsync(int maHsba, string loaiDv, DateTime ngayDv, int maKtv)
+        {
+            var connection = _oracleService.GetConnection();
+            if (connection == null || connection.State != ConnectionState.Open)
+                throw new InvalidOperationException("Database connection is not open");
+
+            try
+            {
+                using var cmd = new OracleCommand("ADMIN_HOSPITAL.PKG_HSBA_DV.sp_UpdateMaKtvHsbaDv", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                cmd.Parameters.Add("p_ma_hsba", OracleDbType.Int32).Value = maHsba;
+                cmd.Parameters.Add("p_loai_dv", OracleDbType.NVarchar2).Value = loaiDv;
+                cmd.Parameters.Add("p_ngay_dv", OracleDbType.Date).Value = ngayDv;
+                cmd.Parameters.Add("p_ma_ktv", OracleDbType.Int32).Value = maKtv;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex)
+            {
+                throw new InvalidOperationException($"Failed to update MA_KTV: {ex.Message}", ex);
             }
         }
 

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using oracle_winform.Services.Medical_history;
 
 namespace oracle_winform.ViewModels.DichVu
@@ -21,36 +21,19 @@ namespace oracle_winform.ViewModels.DichVu
             Title = "Chi tiết dịch vụ";
         }
 
-        public async Task LoadAsync(int maHsbaValue, string loaiDvValue, DateTime ngayDvValue)
+        public void Load(DichVuListItemViewModel item)
         {
-            try
+            if (item == null)
             {
-                IsBusy = true;
-                var items = await _service.GetHsbaDvDetailAsync(maHsbaValue);
-                var item = items.FirstOrDefault(x => 
-                    x.LoaiDv == loaiDvValue && 
-                    x.NgayDv.Date == ngayDvValue.Date);
-                
-                if (item == null)
-                {
-                    ErrorOccurred?.Invoke(this, "Không tìm thấy bản ghi dịch vụ.");
-                    return;
-                }
+                ErrorOccurred?.Invoke(this, "Dữ liệu dịch vụ không hợp lệ.");
+                return;
+            }
 
-                MaHsba = item.MaHsba;
-                LoaiDv = item.LoaiDv ?? string.Empty;
-                NgayDv = item.NgayDv;
-                MaKtv = item.MaKtv ?? 0;
-                KetQua = item.KetQua ?? string.Empty;
-            }
-            catch (Exception ex)
-            {
-                ErrorOccurred?.Invoke(this, $"Failed to load service detail: {ex.Message}");
-            }
-            finally
-            {
-                IsBusy = false;
-            }
+            MaHsba = item.MaHsba;
+            LoaiDv = item.LoaiDv ?? string.Empty;
+            NgayDv = item.NgayDv;
+            MaKtv = item.MaKtv;
+            KetQua = item.KetQua ?? string.Empty;
         }
 
         public async Task UpdateKetQuaAsync()
@@ -63,6 +46,24 @@ namespace oracle_winform.ViewModels.DichVu
             catch (Exception ex)
             {
                 ErrorOccurred?.Invoke(this, $"Failed to update service result: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+        public async Task UpdateMaKtvAsync()
+        {
+            try
+            {
+                IsBusy = true;
+                await _service.UpdateMaKtvHsbaDvAsync(MaHsba, LoaiDv, NgayDv, MaKtv);
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke(this, $"Failed to update technician: {ex.Message}");
+                throw;
             }
             finally
             {

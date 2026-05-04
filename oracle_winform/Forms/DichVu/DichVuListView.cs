@@ -1,4 +1,4 @@
-﻿using oracle_winform.Services.Medical_history;
+using oracle_winform.Services.Medical_history;
 using oracle_winform.ViewModels.DichVu;
 
 namespace oracle_winform.Forms.DichVu
@@ -85,7 +85,7 @@ namespace oracle_winform.Forms.DichVu
                 return;
             }
 
-            using var detail = new DichVuDetailView(_service, row.MaHsba, row.LoaiDv, row.NgayDv);
+            using var detail = new DichVuDetailView(_service, row);
             if (detail.ShowDialog(this) == DialogResult.OK)
             {
                 await _viewModel.LoadAsync();
