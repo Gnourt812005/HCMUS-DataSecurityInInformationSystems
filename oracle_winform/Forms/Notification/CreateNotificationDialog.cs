@@ -13,7 +13,7 @@ namespace oracle_winform.Forms.Dialogs
         public string DiaDiem => txtDiaDiem.Text.Trim();
         public List<string> SelectedKhoa => GetCheckedItems(clbKhoa);
         public List<string> SelectedCoSo => GetCheckedItems(clbCoSo);
-        public List<string> SelectedCapBac => GetCheckedItems(clbCapBac);
+        public string SelectedCapBac => rbGiamDoc.Checked ? "Ban Giám đốc" : rbLanhDao.Checked ? "Lãnh đạo khoa" : "Nhân viên";
 
         public CreateNotificationDialog(INotificationService notificationService)
         {
@@ -43,9 +43,9 @@ namespace oracle_winform.Forms.Dialogs
                 return;
             }
 
-            if (SelectedKhoa.Count == 0 || SelectedCoSo.Count == 0 || SelectedCapBac.Count == 0)
+            if (!rbGiamDoc.Checked && !rbLanhDao.Checked && !rbNhanVien.Checked)
             {
-                MessageBox.Show("Vui lòng chọn ít nhất 1 mục ở mỗi danh sách Khoa, Cơ sở và Cấp bậc.", "Thiếu dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Vui lòng chọn cấp bậc.", "Thiếu dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 

@@ -1,4 +1,4 @@
-﻿using oracle_winform.Services.Medical_history;
+using oracle_winform.Services.Medical_history;
 using oracle_winform.ViewModels.DichVu;
 
 namespace oracle_winform.Forms.DichVu
@@ -26,19 +26,6 @@ namespace oracle_winform.Forms.DichVu
         private async void DichVuListView_Shown(object? sender, EventArgs e)
         {
             await _viewModel.LoadAsync();
-            _bindingSource.ResetBindings(false);
-            UpdatePageInfo();
-        }
-
-        private async void BtnCreate_Click(object? sender, EventArgs e)
-        {
-            using var create = new DichVuCreateView();
-            if (create.ShowDialog(this) != DialogResult.OK)
-            {
-                return;
-            }
-
-            await _viewModel.InsertAsync(create.MaHsba, create.LoaiDv, create.NgayDv);
             _bindingSource.ResetBindings(false);
             UpdatePageInfo();
         }
@@ -85,7 +72,7 @@ namespace oracle_winform.Forms.DichVu
                 return;
             }
 
-            using var detail = new DichVuDetailView(_service, row.MaHsba, row.LoaiDv, row.NgayDv);
+            using var detail = new DichVuDetailView(_service, row);
             if (detail.ShowDialog(this) == DialogResult.OK)
             {
                 await _viewModel.LoadAsync();

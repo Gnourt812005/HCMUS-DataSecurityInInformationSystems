@@ -91,12 +91,12 @@ namespace oracle_winform.ViewModels.Notification
 
         public async Task<bool> CreateNotificationAsync(
             NotificationModel notification,
-            IReadOnlyCollection<string> selectedCapBac,
+            string selectedCapBac,
             IReadOnlyCollection<string> selectedKhoa,
             IReadOnlyCollection<string> selectedCoSo)
         {
             ArgumentNullException.ThrowIfNull(notification);
-            ArgumentNullException.ThrowIfNull(selectedCapBac);
+            ArgumentException.ThrowIfNullOrWhiteSpace(selectedCapBac);
             ArgumentNullException.ThrowIfNull(selectedKhoa);
             ArgumentNullException.ThrowIfNull(selectedCoSo);
 
@@ -114,33 +114,22 @@ namespace oracle_winform.ViewModels.Notification
         }
 
         private static string BuildOlsLabel(
-            IReadOnlyCollection<string> selectedCapBac,
+            string selectedCapBac,
             IReadOnlyCollection<string> selectedKhoa,
             IReadOnlyCollection<string> selectedCoSo)
         {
-            if (selectedCapBac.Count == 0)
-                throw new ArgumentException("Cần chọn ít nhất 1 cấp bậc.", nameof(selectedCapBac));
+            if (string.IsNullOrWhiteSpace(selectedCapBac))
+                throw new ArgumentException("Cần chọn 1 cấp bậc.", nameof(selectedCapBac));
 
-            if (selectedKhoa.Count == 0)
-                throw new ArgumentException("Cần chọn ít nhất 1 khoa.", nameof(selectedKhoa));
+            var capBacCode = MapCapBac(selectedCapBac);
+            var khoaCodes = selectedKhoa.Count > 0 ? string.Join(',', selectedKhoa.Select(MapKhoa).Distinct()) : string.Empty;
+            var coSoCodes = selectedCoSo.Count > 0 ? string.Join(',', selectedCoSo.Select(MapCoSo).Distinct()) : string.Empty;
 
-            if (selectedCoSo.Count == 0)
-                throw new ArgumentException("Cần chọn ít nhất 1 cơ sở.", nameof(selectedCoSo));
+            var parts = new List<string> { capBacCode };
+            if (!string.IsNullOrEmpty(khoaCodes)) parts.Add(khoaCodes);
+            if (!string.IsNullOrEmpty(coSoCodes)) parts.Add(coSoCodes);
 
-            var capBacCode = ResolveBroadcastLevel(selectedCapBac.Select(MapCapBac).Distinct().ToArray());
-            var khoaCodes = selectedKhoa.Select(MapKhoa).Distinct().ToArray();
-            var coSoCodes = selectedCoSo.Select(MapCoSo).Distinct().ToArray();
-
-            return $"{capBacCode}:{string.Join(',', khoaCodes)}:{string.Join(',', coSoCodes)}";
-        }
-
-        private static string ResolveBroadcastLevel(IReadOnlyCollection<string> selectedLevelCodes)
-        {
-            if (selectedLevelCodes.Contains("NV")) return "NV";
-            if (selectedLevelCodes.Contains("LD")) return "LD";
-            if (selectedLevelCodes.Contains("GD")) return "GD";
-
-            throw new ArgumentException("Cấp bậc không hợp lệ.", nameof(selectedLevelCodes));
+            return string.Join(':', parts);
         }
 
         private static string MapCapBac(string value)
