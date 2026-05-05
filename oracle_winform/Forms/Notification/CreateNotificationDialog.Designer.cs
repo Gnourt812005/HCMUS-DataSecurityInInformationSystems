@@ -26,7 +26,9 @@ namespace oracle_winform.Forms.Dialogs
             grpCoSo = new GroupBox();
             clbCoSo = new CheckedListBox();
             grpCapBac = new GroupBox();
-            clbCapBac = new CheckedListBox();
+            rbGiamDoc = new RadioButton();
+            rbLanhDao = new RadioButton();
+            rbNhanVien = new RadioButton();
             btnCancel = new Button();
             btnConfirm = new Button();
             grpKhoa.SuspendLayout();
@@ -130,7 +132,9 @@ namespace oracle_winform.Forms.Dialogs
             // 
             // grpCapBac
             // 
-            grpCapBac.Controls.Add(clbCapBac);
+            grpCapBac.Controls.Add(rbNhanVien);
+            grpCapBac.Controls.Add(rbLanhDao);
+            grpCapBac.Controls.Add(rbGiamDoc);
             grpCapBac.Location = new Point(428, 196);
             grpCapBac.Name = "grpCapBac";
             grpCapBac.Size = new Size(196, 83);
@@ -138,16 +142,38 @@ namespace oracle_winform.Forms.Dialogs
             grpCapBac.TabStop = false;
             grpCapBac.Text = "Cấp bậc";
             // 
-            // clbCapBac
+            // rbGiamDoc
             // 
-            clbCapBac.CheckOnClick = true;
-            clbCapBac.Dock = DockStyle.Fill;
-            clbCapBac.FormattingEnabled = true;
-            clbCapBac.Items.AddRange(new object[] { "Ban Giám đốc", "Lãnh đạo khoa", "Nhân viên" });
-            clbCapBac.Location = new Point(3, 19);
-            clbCapBac.Name = "clbCapBac";
-            clbCapBac.Size = new Size(190, 61);
-            clbCapBac.TabIndex = 0;
+            rbGiamDoc.AutoSize = true;
+            rbGiamDoc.Location = new Point(6, 19);
+            rbGiamDoc.Name = "rbGiamDoc";
+            rbGiamDoc.Size = new Size(98, 19);
+            rbGiamDoc.TabIndex = 0;
+            rbGiamDoc.TabStop = true;
+            rbGiamDoc.Text = "Ban Giám đốc";
+            rbGiamDoc.UseVisualStyleBackColor = true;
+            // 
+            // rbLanhDao
+            // 
+            rbLanhDao.AutoSize = true;
+            rbLanhDao.Location = new Point(6, 39);
+            rbLanhDao.Name = "rbLanhDao";
+            rbLanhDao.Size = new Size(103, 19);
+            rbLanhDao.TabIndex = 1;
+            rbLanhDao.TabStop = true;
+            rbLanhDao.Text = "Lãnh đạo khoa";
+            rbLanhDao.UseVisualStyleBackColor = true;
+            // 
+            // rbNhanVien
+            // 
+            rbNhanVien.AutoSize = true;
+            rbNhanVien.Location = new Point(6, 59);
+            rbNhanVien.Name = "rbNhanVien";
+            rbNhanVien.Size = new Size(79, 19);
+            rbNhanVien.TabIndex = 2;
+            rbNhanVien.TabStop = true;
+            rbNhanVien.Text = "Nhân viên";
+            rbNhanVien.UseVisualStyleBackColor = true;
             // 
             // btnCancel
             // 
@@ -194,6 +220,7 @@ namespace oracle_winform.Forms.Dialogs
             grpKhoa.ResumeLayout(false);
             grpCoSo.ResumeLayout(false);
             grpCapBac.ResumeLayout(false);
+            grpCapBac.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -209,7 +236,9 @@ namespace oracle_winform.Forms.Dialogs
         private GroupBox grpCoSo;
         private CheckedListBox clbCoSo;
         private GroupBox grpCapBac;
-        private CheckedListBox clbCapBac;
+        private RadioButton rbNhanVien;
+        private RadioButton rbLanhDao;
+        private RadioButton rbGiamDoc;
         private Button btnCancel;
         private Button btnConfirm;
     }
