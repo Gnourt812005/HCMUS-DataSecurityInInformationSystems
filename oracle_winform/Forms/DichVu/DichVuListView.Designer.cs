@@ -1,11 +1,10 @@
-﻿namespace oracle_winform.Forms.DichVu
+namespace oracle_winform.Forms.DichVu
 {
     partial class DichVuListView
     {
         private System.ComponentModel.IContainer components = null;
         private Panel headerPanel;
         private Label lblTitle;
-        private Button btnCreate;
         private Button btnViewDetail;
         private DataGridView dgvDichVu;
         private Panel footerPanel;
@@ -28,7 +27,6 @@
         {
             headerPanel = new Panel();
             lblTitle = new Label();
-            btnCreate = new Button();
             btnViewDetail = new Button();
             dgvDichVu = new DataGridView();
             colMaHsba = new DataGridViewTextBoxColumn();
@@ -46,7 +44,6 @@
             SuspendLayout();
 
             headerPanel.Controls.Add(lblTitle);
-            headerPanel.Controls.Add(btnCreate);
             headerPanel.Controls.Add(btnViewDetail);
             headerPanel.Dock = DockStyle.Top;
             headerPanel.Size = new Size(980, 56);
@@ -56,14 +53,8 @@
             lblTitle.Location = new Point(12, 16);
             lblTitle.Text = "Danh sách dịch vụ";
 
-            btnCreate.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnCreate.Location = new Point(868, 12);
-            btnCreate.Size = new Size(100, 32);
-            btnCreate.Text = "Tạo mới";
-            btnCreate.Click += BtnCreate_Click;
-
             btnViewDetail.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnViewDetail.Location = new Point(762, 12);
+            btnViewDetail.Location = new Point(868, 12);
             btnViewDetail.Size = new Size(100, 32);
             btnViewDetail.Text = "Xem chi tiết";
             btnViewDetail.Click += BtnViewDetail_Click;

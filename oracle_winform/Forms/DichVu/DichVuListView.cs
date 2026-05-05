@@ -30,19 +30,6 @@ namespace oracle_winform.Forms.DichVu
             UpdatePageInfo();
         }
 
-        private async void BtnCreate_Click(object? sender, EventArgs e)
-        {
-            using var create = new DichVuCreateView();
-            if (create.ShowDialog(this) != DialogResult.OK)
-            {
-                return;
-            }
-
-            await _viewModel.InsertAsync(create.MaHsba, create.LoaiDv, create.NgayDv);
-            _bindingSource.ResetBindings(false);
-            UpdatePageInfo();
-        }
-
         private void BtnViewDetail_Click(object? sender, EventArgs e)
         {
             OpenDetail();
