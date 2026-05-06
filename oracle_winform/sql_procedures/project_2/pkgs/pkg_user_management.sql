@@ -18,37 +18,44 @@ PROCEDURE sp_CreateNewUser (
     P_IDENTIFIER IN VARCHAR2 -- Used as CCCD/username
 ) 
 AS 
+    v_cccd VARCHAR2(100);
 BEGIN
-    EXECUTE IMMEDIATE 'CREATE USER "' || P_IDENTIFIER || '" IDENTIFIED BY "' || P_PASSWORD || '"';
+    IF P_ROLE = 3 THEN
+        v_cccd := 'bn' || P_IDENTIFIER;
+    ELSE
+        v_cccd := 'nv' || P_IDENTIFIER;
+    END IF;
+
+    EXECUTE IMMEDIATE 'CREATE USER ' || v_cccd || ' IDENTIFIED BY "' || P_PASSWORD || '"';
 
     BEGIN
         IF P_ROLE = 0 THEN
             INSERT INTO ADMIN_HOSPITAL.NHAN_VIEN (HO_TEN, PHAI, NGAY_SINH, CCCD, QUE_QUAN, SO_DT, VAI_TRO, CHUYEN_KHOA)
             VALUES ('Điều phối viên', 0, TO_DATE('1990-01-01', 'YYYY-MM-DD'), P_IDENTIFIER, 'Unknown', '0000000000', 0, 'Điều phối');
-            EXECUTE IMMEDIATE 'GRANT DIEU_PHOI_VIEN TO "' || P_IDENTIFIER || '"';
+            EXECUTE IMMEDIATE 'GRANT DIEU_PHOI_VIEN TO ' || v_cccd;
         ELSIF P_ROLE = 1 THEN
             INSERT INTO ADMIN_HOSPITAL.NHAN_VIEN (HO_TEN, PHAI, NGAY_SINH, CCCD, QUE_QUAN, SO_DT, VAI_TRO, CHUYEN_KHOA)
             VALUES ('Bác sĩ', 0, TO_DATE('1990-01-01', 'YYYY-MM-DD'), P_IDENTIFIER, 'Unknown', '0000000000', 1, 'Chuyên khoa');
-            EXECUTE IMMEDIATE 'GRANT BAC_SI TO "' || P_IDENTIFIER || '"';
+            EXECUTE IMMEDIATE 'GRANT BAC_SI TO ' || v_cccd;
         ELSIF P_ROLE = 2 THEN
             INSERT INTO ADMIN_HOSPITAL.NHAN_VIEN (HO_TEN, PHAI, NGAY_SINH, CCCD, QUE_QUAN, SO_DT, VAI_TRO, CHUYEN_KHOA)
             VALUES ('Kỹ thuật viên', 0, TO_DATE('1990-01-01', 'YYYY-MM-DD'), P_IDENTIFIER, 'Unknown', '0000000000', 2, 'Kỹ thuật');
-            EXECUTE IMMEDIATE 'GRANT KY_THUAT_VIEN TO "' || P_IDENTIFIER || '"';
+            EXECUTE IMMEDIATE 'GRANT KY_THUAT_VIEN TO ' || v_cccd;
         ELSIF P_ROLE = 3 THEN
             INSERT INTO ADMIN_HOSPITAL.BENH_NHAN (TEN_BN, PHAI, NGAY_SINH, CCCD, SO_NHA, TEN_DUONG, QUAN_HUYEN, TINH_TP)
             VALUES ('Bệnh nhân', 0, TO_DATE('1990-01-01', 'YYYY-MM-DD'), P_IDENTIFIER, '01', 'Đường A', 'Quận B', 'Tỉnh C');
-            EXECUTE IMMEDIATE 'GRANT BENH_NHAN TO "' || P_IDENTIFIER || '"';
+            EXECUTE IMMEDIATE 'GRANT BENH_NHAN TO ' || v_cccd;
         ELSE
             RAISE_APPLICATION_ERROR(-20001, 'Invalid role: ' || P_ROLE);
         END IF;
-        EXECUTE IMMEDIATE 'GRANT CREATE SESSION TO "' || P_IDENTIFIER || '"';
-        EXECUTE IMMEDIATE 'GRANT UNLIMITED TABLESPACE TO "' || P_IDENTIFIER || '"';
+        EXECUTE IMMEDIATE 'GRANT CREATE SESSION TO ' || v_cccd;
+        EXECUTE IMMEDIATE 'GRANT UNLIMITED TABLESPACE TO ' || v_cccd;
         
         COMMIT;
     EXCEPTION
         WHEN OTHERS THEN
             ROLLBACK;
-            EXECUTE IMMEDIATE 'DROP USER "' || P_IDENTIFIER || '" CASCADE';
+            EXECUTE IMMEDIATE 'DROP USER ' || v_cccd || ' CASCADE';
             RAISE;
     END;
 EXCEPTION
@@ -202,7 +209,7 @@ BEGIN
 
     SA_USER_ADMIN.SET_USER_LABELS (
         policy_name => 'ACCESS_THONGBAO',
-        user_name   => '"' || UPPER(p_username) || '"',
+        user_name   => UPPER(p_username),
         max_read_label => v_label_string
     );
 

@@ -190,28 +190,24 @@ PROCEDURE sp_CreatePatientUser (
     p_tinh_tp IN NVARCHAR2 DEFAULT 'none'
 ) 
 AS 
+    v_cccd VARCHAR2(100);
 BEGIN
-    DBMS_OUTPUT.PUT_LINE('Starting patient registration for ' || p_identifier);
-    -- 1. Create the database user (DDL: commits implicitly)
-    EXECUTE IMMEDIATE 'CREATE USER "' || p_identifier || '" IDENTIFIED BY "' || p_password || '"';
+    v_cccd := 'bn' || p_identifier;
+    DBMS_OUTPUT.PUT_LINE('Starting patient registration for ' || v_cccd);
+    EXECUTE IMMEDIATE 'CREATE USER ' || v_cccd || ' IDENTIFIED BY "' || p_password || '"';
 
     BEGIN
-        DBMS_OUTPUT.PUT_LINE('User ' || p_identifier || ' created successfully.');
-        -- 2. Insert patient record
+        DBMS_OUTPUT.PUT_LINE('User ' || v_cccd || ' created successfully.');
         INSERT INTO ADMIN_HOSPITAL.BENH_NHAN (TEN_BN, PHAI, NGAY_SINH, CCCD, SO_NHA, TEN_DUONG, QUAN_HUYEN, TINH_TP)
         VALUES (p_ten_bn, p_phai, p_ngay_sinh, p_identifier, p_so_nha, p_ten_duong, p_quan_huyen, p_tinh_tp);
         
-        -- 3. Grant roles and privileges (DDL: commits implicitly)
-        EXECUTE IMMEDIATE 'GRANT BENH_NHAN TO "' || p_identifier || '"';
-        -- EXECUTE IMMEDIATE 'GRANT CREATE SESSION TO "' || p_identifier || '"';
-        -- EXECUTE IMMEDIATE 'GRANT UNLIMITED TABLESPACE TO "' || p_identifier || '"';
+        EXECUTE IMMEDIATE 'GRANT BENH_NHAN TO ' || v_cccd;
         
         COMMIT;
     EXCEPTION
         WHEN OTHERS THEN
-            -- If any subsequent step fails, roll back the INSERT and clean up the created user
             ROLLBACK;
-            EXECUTE IMMEDIATE 'DROP USER "' || p_identifier || '" CASCADE';
+            EXECUTE IMMEDIATE 'DROP USER ' || v_cccd || ' CASCADE';
             RAISE;
     END;
 EXCEPTION
