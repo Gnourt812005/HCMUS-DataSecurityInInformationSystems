@@ -33,6 +33,8 @@ namespace oracle_winform.Forms.Audit
             this.dgvAuditOpts = new System.Windows.Forms.DataGridView();
             this.tabAuditTrail = new System.Windows.Forms.TabPage();
             this.dgvAuditTrail = new System.Windows.Forms.DataGridView();
+            this.tabFGAAudit = new System.Windows.Forms.TabPage();
+            this.dgvFGAAudit = new System.Windows.Forms.DataGridView();
             this.pnlBottom = new System.Windows.Forms.Panel();
             this.btnPreviousPage = new System.Windows.Forms.Button();
             this.lblPageInfo = new System.Windows.Forms.Label();
@@ -43,12 +45,15 @@ namespace oracle_winform.Forms.Audit
             ((System.ComponentModel.ISupportInitialize)(this.dgvAuditOpts)).BeginInit();
             this.tabAuditTrail.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvAuditTrail)).BeginInit();
+            this.tabFGAAudit.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvFGAAudit)).BeginInit();
             this.pnlBottom.SuspendLayout();
             this.SuspendLayout();
 
             // tabControl
             this.tabControl.Controls.Add(this.tabAuditOptions);
             this.tabControl.Controls.Add(this.tabAuditTrail);
+            this.tabControl.Controls.Add(this.tabFGAAudit);
             this.tabControl.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabControl.Location = new System.Drawing.Point(0, 0);
             this.tabControl.Name = "tabControl";
@@ -93,6 +98,25 @@ namespace oracle_winform.Forms.Audit
             this.dgvAuditTrail.ReadOnly = true;
             this.dgvAuditTrail.Size = new System.Drawing.Size(986, 566);
             this.dgvAuditTrail.TabIndex = 0;
+
+            // tabFGAAudit
+            this.tabFGAAudit.Controls.Add(this.dgvFGAAudit);
+            this.tabFGAAudit.Location = new System.Drawing.Point(4, 24);
+            this.tabFGAAudit.Name = "tabFGAAudit";
+            this.tabFGAAudit.Padding = new System.Windows.Forms.Padding(3);
+            this.tabFGAAudit.Size = new System.Drawing.Size(992, 572);
+            this.tabFGAAudit.TabIndex = 2;
+            this.tabFGAAudit.Text = "FGA Audit";
+            this.tabFGAAudit.UseVisualStyleBackColor = true;
+
+            // dgvFGAAudit
+            this.dgvFGAAudit.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.AllCells;
+            this.dgvFGAAudit.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.dgvFGAAudit.Location = new System.Drawing.Point(3, 3);
+            this.dgvFGAAudit.Name = "dgvFGAAudit";
+            this.dgvFGAAudit.ReadOnly = true;
+            this.dgvFGAAudit.Size = new System.Drawing.Size(986, 566);
+            this.dgvFGAAudit.TabIndex = 0;
 
             // pnlBottom
             this.pnlBottom.Controls.Add(this.btnPreviousPage);
@@ -157,6 +181,8 @@ namespace oracle_winform.Forms.Audit
             ((System.ComponentModel.ISupportInitialize)(this.dgvAuditOpts)).EndInit();
             this.tabAuditTrail.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvAuditTrail)).EndInit();
+            this.tabFGAAudit.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.dgvFGAAudit)).EndInit();
             this.pnlBottom.ResumeLayout(false);
             this.ResumeLayout(false);
         }
@@ -168,6 +194,8 @@ namespace oracle_winform.Forms.Audit
         private System.Windows.Forms.TabPage tabAuditTrail;
         private System.Windows.Forms.DataGridView dgvAuditOpts;
         private System.Windows.Forms.DataGridView dgvAuditTrail;
+        private System.Windows.Forms.TabPage tabFGAAudit;
+        private System.Windows.Forms.DataGridView dgvFGAAudit;
         private System.Windows.Forms.Panel pnlBottom;
         private System.Windows.Forms.Button btnClose;
         private System.Windows.Forms.Button btnPreviousPage;
