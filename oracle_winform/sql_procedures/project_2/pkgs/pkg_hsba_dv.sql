@@ -150,13 +150,31 @@ PROCEDURE sp_UpdateMaKtvHsbaDv(
 )
 AS
     v_sql       VARCHAR2(2000);
+    v_vai_tro   NUMBER;
 BEGIN
     IF p_ma_hsba IS NULL OR p_loai_dv IS NULL OR p_ngay_dv IS NULL THEN
         RAISE_APPLICATION_ERROR(-20001, 'Primary key fields cannot be null');
     END IF;
 
-    -- Update directly on the base table
-    v_sql := 'UPDATE ADMIN_HOSPITAL.HSBA_DV SET MA_KTV = :1 
+    IF p_ma_ktv IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Ma KTV cannot be null');
+    END IF;
+
+    -- Kiểm tra nhân viên được chỉ định có phải KTV (VAI_TRO = 2) không
+    BEGIN
+        EXECUTE IMMEDIATE
+            'SELECT VAI_TRO FROM ADMIN_HOSPITAL.NHAN_VIEN WHERE MA_NV = :1'
+            INTO v_vai_tro USING p_ma_ktv;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20001, 'Nhan vien MA_KTV = ' || p_ma_ktv || ' khong ton tai.');
+    END;
+
+    IF v_vai_tro != 2 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Nhan vien MA_KTV = ' || p_ma_ktv || ' khong phai Ky thuat vien (VAI_TRO = 2).');
+    END IF;
+
+    v_sql := 'UPDATE ADMIN_HOSPITAL.HSBA_DV SET MA_KTV = :1
               WHERE MA_HSBA = :2 AND LOAI_DV = :3 AND TRUNC(NGAY_DV) = TRUNC(:4)';
 
     EXECUTE IMMEDIATE v_sql USING p_ma_ktv, p_ma_hsba, p_loai_dv, p_ngay_dv;
