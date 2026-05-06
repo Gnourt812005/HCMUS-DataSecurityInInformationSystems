@@ -244,23 +244,24 @@ P_SCHEMA IN VARCHAR2,
 P_OBJECT IN VARCHAR2)
 RETURN VARCHAR2
 AS
-    X_CCCD VARCHAR2(20);
+    X_CCCD VARCHAR2(100);
     X_VAI_TRO NUMBER;
 BEGIN
     X_CCCD := SYS_CONTEXT('USERENV', 'SESSION_USER');
     
     -- Lấy đúng vai trò của người dùng đang đăng nhập
     BEGIN
-        SELECT VAI_TRO INTO X_VAI_TRO FROM ADMIN_HOSPITAL.NHAN_VIEN WHERE CCCD = X_CCCD;
+        SELECT VAI_TRO INTO X_VAI_TRO FROM ADMIN_HOSPITAL.NHAN_VIEN WHERE 'NV' || CCCD = X_CCCD;
     EXCEPTION
         WHEN NO_DATA_FOUND THEN RETURN '1=1';
     END;
 
-    -- Nếu là Điều phối viên (0) thì chỉ xem được Bác sĩ (1) và KTV (2)
+    -- Nếu là Điều phối viên (0) thì xem được toàn bộ nhân viên
     IF X_VAI_TRO = 0 THEN
-    RETURN 'VAI_TRO IN (1, 2)';
+        RETURN '1=1';
     ELSE
-    RETURN '1=1';
+        -- Các vai trò khác chỉ xem được chính vai trò của mình
+        RETURN 'VAI_TRO = ' || X_VAI_TRO;
     END IF;
 END;
 /

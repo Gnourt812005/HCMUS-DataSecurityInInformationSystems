@@ -181,7 +181,7 @@ namespace oracle_winform.Services.PersonalInfo
                 VaiTro = reader.GetInt32(reader.GetOrdinal("VAI_TRO")) switch
                 {
                     0 => "Điều phối viên",
-                    1 => "Bác s?",
+                    1 => "Bác sĩ",
                     2 => "Kỹ thuật viên",
                     _ => "Unknown"
                 },

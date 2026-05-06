@@ -28,7 +28,7 @@ namespace oracle_winform.ViewModels.DichVu
         public DichVuListViewModel(IHsbaDvService service)
         {
             _service = service;
-            Title = "D?ch v?";
+            Title = "Dịch vụ";
         }
 
         public async Task LoadAsync()
