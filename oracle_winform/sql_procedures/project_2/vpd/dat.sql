@@ -238,13 +238,30 @@ END;
 /
 
 -- TẠO VPD ĐỂ CHO ĐIỀU PHỐI VIÊN CHỈ ĐƯỢC KIỂM TRA P_MA_BS CÓ PHẢI LÀ MA_BS KHÔNG TRONG sp_InsertHSBA
+-- CẬP NHẬT: MỞ RỘNG CHO PHÉP ĐPV XEM THÊM KTV ĐỂ KIỂM TRA MÃ KTV CÓ HỢP LỆ KHÔNG TRONG sp_UpdateMaKtvHsbaDv
 CREATE OR REPLACE FUNCTION DPV_NV_RULE(
 P_SCHEMA IN VARCHAR2,
 P_OBJECT IN VARCHAR2)
 RETURN VARCHAR2
 AS
+    X_CCCD VARCHAR2(20);
+    X_VAI_TRO NUMBER;
 BEGIN
-    RETURN 'VAI_TRO = 1';
+    X_CCCD := SYS_CONTEXT('USERENV', 'SESSION_USER');
+    
+    -- Lấy đúng vai trò của người dùng đang đăng nhập
+    BEGIN
+        SELECT VAI_TRO INTO X_VAI_TRO FROM ADMIN_HOSPITAL.NHAN_VIEN WHERE CCCD = X_CCCD;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN RETURN '1=1';
+    END;
+
+    -- Nếu là Điều phối viên (0) thì chỉ xem được Bác sĩ (1) và KTV (2)
+    IF X_VAI_TRO = 0 THEN
+    RETURN 'VAI_TRO IN (1, 2)';
+    ELSE
+    RETURN '1=1';
+    END IF;
 END;
 /
 
