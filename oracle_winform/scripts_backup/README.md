@@ -1,116 +1,137 @@
-# Oracle Backup & Recovery — Hospital System
+# Oracle Backup & Recovery — Demo YC3 + YC4
 
-## Cài đặt (1 lần)
+## Yêu cầu
+
+- Docker đang chạy Oracle XE (`docker ps` thấy container `oracle`)
+- WinForms đã build và kết nối được DB
+- Python 3.10+
+
+---
+
+## Bước 0 — Cài đặt (chỉ làm 1 lần)
 
 ```bash
-cd scripts
+cd oracle_winform/scripts_backup
+
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate      # macOS/Linux
+# venv\Scripts\activate       # Windows
+
 pip install oracledb
 ```
 
 ---
 
-## Chạy demo
+## Bước 1 — Cài Audit (chỉ làm 1 lần)
 
-### Bước 0 — Kích hoạt Standard Audit (YC3.2) trước khi demo
+Chạy 2 file SQL bằng SYS để tạo FGA policies và Standard Audit:
 
 ```bash
-docker exec -i oracle sqlplus ADMIN_HOSPITAL/Admin@123@//localhost:1521/XEPDB1 \
-  < ../oracle_winform/sql_procedures/project_2/Audit/setup_standard_audit.sql
+# FGA policies (YC3a/b/c/d)
+docker exec -i oracle sqlplus -S \"/ as sysdba\" @/opt/oracle/scripts/bao.sql
+
+# Standard Audit (YC3.2)
+docker exec -i oracle sqlplus -S \"/ as sysdba\" @/opt/oracle/scripts/setup_standard_audit.sql
 ```
+
+> Nếu chạy từ máy host, copy file vào container trước:
+> ```bash
+> docker cp ../sql_procedures/project_2/Audit/bao.sql oracle:/tmp/bao.sql
+> docker cp ../sql_procedures/project_2/Audit/setup_standard_audit.sql oracle:/tmp/setup_standard_audit.sql
+> docker exec -i oracle sqlplus -S "/ as sysdba" @/tmp/bao.sql
+> docker exec -i oracle sqlplus -S "/ as sysdba" @/tmp/setup_standard_audit.sql
+> ```
 
 ---
 
-### Demo YC3 + YC4 — Chạy từng kịch bản
+## Bước 2 — Khởi động Watcher (backup tự động)
+
+Mở **Terminal riêng**, để chạy nền suốt buổi demo:
 
 ```bash
-# Standard Audit — 5 ngữ cảnh (YC3.2)
-python demo_runner.py --scenario std
-
-# YC3a: UPDATE đơn thuốc → FGA ghi nhận (AUDIT_UPDATE_DON_THUOC)
-python demo_runner.py --scenario yc3a
-
-# YC3b: BAC_SI sửa HSBA của đúng bệnh nhân mình → FGA giám sát
-python demo_runner.py --scenario yc3b
-
-# YC3c: BAC_SI sửa HSBA KHÔNG phải của mình → SỰ CỐ → backup + phục hồi
-python demo_runner.py --scenario yc3c
-
-# YC3d: User trái phép làm DML trên HSBA_DV → SỰ CỐ → backup + phục hồi
-python demo_runner.py --scenario yc3d
-
-# YC4 bị động: Watcher tự phát hiện sự cố qua audit → tự backup + tự phục hồi
-python demo_runner.py --scenario auto
-
-# Chạy tất cả liên tiếp
-python demo_runner.py --all
+cd oracle_winform/scripts_backup
+source venv/bin/activate
+python backup_auto_watch.py --interval 300
 ```
 
-> Mỗi kịch bản **dừng lại** và in ra SQL để bạn chạy trong SQLPlus, sau đó nhấn Enter để tiếp tục.
+Đợi thấy dòng này rồi mới làm tiếp:
+```
+[INFO ] Backup hoàn tất
+```
+
+> `--interval 300` = backup mỗi 5 phút. Backup đầu tiên chạy ngay khi khởi động.
+> Backup được lưu tại `oracle_winform/backups/m1_sqldump/`
 
 ---
 
-### Backup thủ công (YC4 chủ động)
+## Bước 3 — Demo YC3a: Bác sĩ sửa đơn thuốc (WinForms)
 
-```bash
-# Chạy cả 4 phương pháp cùng lúc
-python run_all_backups.py
+**Mở WinForms**, đăng nhập bằng tài khoản bác sĩ:
+- Username: `nv079101000001`
+- Password: `Test@123`
 
-# Hoặc từng cái
-python backup_m1_sqldump.py     # SQL Dump
-python backup_m2_datapump.py    # Data Pump (expdp)
-python backup_m3_rman.py        # RMAN
-python backup_m4_flashback.py   # Flashback
-```
+Thực hiện:
+1. Vào **Hồ sơ bệnh án** → chọn bệnh nhân
+2. Chọn tab **Đơn thuốc**
+3. Chọn 1 đơn thuốc đã có → nhấn **Sửa**
+4. Thay đổi **Liều dùng** hoặc **Tên thuốc** → nhấn **Lưu**
 
----
-
-### Backup tự động (YC4 — chạy nền theo lịch)
-
-```bash
-# Backup mỗi 1 giờ + giám sát audit trail (cảnh báo khi phát hiện sự kiện)
-python backup_auto_watch.py &
-
-# Backup mỗi 30 phút
-python backup_auto_watch.py --interval 1800 &
-
-# Test nhanh (chạy 1 lần rồi dừng)
-python backup_auto_watch.py --once
-
-# Dừng watcher
-kill $(cat backup_watch.pid)
-```
-
-> Watcher KHÔNG backup khi có audit event — vì lúc đó dữ liệu đã bị thay đổi.
-> Backup theo lịch đảm bảo luôn có bản sạch trước khi sự cố xảy ra.
+→ FGA tự động ghi nhận sự kiện `AUDIT_UPDATE_DON_THUOC`
 
 ---
 
-### Restore thủ công
+## Bước 4 — Xem Audit Trail (WinForms)
+
+Đổi sang tài khoản admin:
+- Username: `ADMIN_HOSPITAL`
+- Password: `Admin@123`
+
+Vào tab **Kiểm Toán** → **FGA Audit Trail**
+
+→ Thấy sự kiện vừa tạo:
+- Policy: `AUDIT_UPDATE_DON_THUOC`
+- User: `NV079101000001`
+- Action: `UPDATE`
+- Bảng: `DON_THUOC`
+
+---
+
+## Bước 5 — Restore dữ liệu (Terminal)
 
 ```bash
-# Phục hồi dựa vào audit trail (tự tìm sự cố và phục hồi)
-python recover_from_audit.py
+cd oracle_winform/scripts_backup
+source venv/bin/activate
 
 # Xem danh sách sự cố trong audit trail
 python recover_from_audit.py --list-incidents
 
-# Restore từng phương pháp
-python backup_m1_sqldump.py --restore
-python backup_m2_datapump.py --restore
-python backup_m4_flashback.py --restore
+# Chạy restore (tự tìm sự cố và phục hồi)
+python recover_from_audit.py
 ```
+
+Script tự thực hiện 2 chiến lược theo thứ tự:
+- **Chiến lược A — Flashback Table**: hoàn tác về trước thời điểm sự cố (chỉ dùng được trong 15 phút)
+- **Chiến lược B — SQL Dump Restore**: restore từ file backup tạo ở Bước 2
 
 ---
 
-## Kết nối SQLPlus
+## Chạy nhanh (không dùng WinForms)
 
 ```bash
-docker exec -it oracle sqlplus ADMIN_HOSPITAL/Admin@123@//localhost:1521/XEPDB1
+source venv/bin/activate
 
-# Kết nối bằng BAC_SI (cho demo YC3b, YC3c, YC3d)
-docker exec -it oracle sqlplus nv079101000001/Test@123@//localhost:1521/XEPDB1
+# Backup thủ công 4 phương pháp
+python run_all_backups.py
+
+# Tạo sự cố audit (tự động qua Python)
+python demo_runner.py --scenario yc3a   # UPDATE DON_THUOC
+python demo_runner.py --scenario yc3b   # BAC_SI sửa đúng HSBA của mình
+
+# Xem audit trail
+python demo_runner.py --scenario std
+
+# Restore
+python recover_from_audit.py
 ```
 
 ---
@@ -118,25 +139,22 @@ docker exec -it oracle sqlplus nv079101000001/Test@123@//localhost:1521/XEPDB1
 ## Xem log
 
 ```bash
-ls ../backup_logs/                        # danh sách tất cả log
-tail -50 ../backup_logs/demo_*.log        # log demo gần nhất
-tail -f  ../backup_logs/auto_watch_*.log  # watcher realtime
-cat ../backup_logs/report_*.json          # báo cáo JSON
+ls ../backup_logs/                         # tất cả log
+tail -f ../backup_logs/auto_watch_*.log    # watcher realtime
+cat ../backup_logs/recovery_*.log          # log restore gần nhất
 ```
 
 ---
 
-## Cấu trúc file
+## Tóm tắt file
 
-```
-scripts/
-├── demo_runner.py          ← Chạy demo YC3 + YC4
-├── run_all_backups.py      ← Backup chủ động (cả 4 phương pháp)
-├── backup_auto_watch.py    ← Backup tự động theo audit trail
-├── recover_from_audit.py   ← Phục hồi dựa vào audit trail
-├── backup_m1_sqldump.py    ← M1: SQL Dump
-├── backup_m2_datapump.py   ← M2: Data Pump (expdp/impdp)
-├── backup_m3_rman.py       ← M3: RMAN
-├── backup_m4_flashback.py  ← M4: Flashback Table
-└── backup_common.py        ← Thư viện dùng chung
-```
+| File | Mô tả |
+|------|--------|
+| `run_all_backups.py` | Backup thủ công 4 phương pháp cùng lúc |
+| `backup_auto_watch.py` | Backup tự động theo lịch (chạy nền) |
+| `recover_from_audit.py` | Restore dựa vào audit trail |
+| `demo_runner.py` | Chạy từng kịch bản demo |
+| `backup_m1_sqldump.py` | M1: SQL Dump |
+| `backup_m2_datapump.py` | M2: Data Pump (expdp/impdp) |
+| `backup_m3_rman.py` | M3: RMAN |
+| `backup_m4_flashback.py` | M4: Flashback Table |

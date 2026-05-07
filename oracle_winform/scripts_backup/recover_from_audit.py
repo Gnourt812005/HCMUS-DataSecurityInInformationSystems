@@ -92,16 +92,15 @@ def list_incidents(conn, logger: Logger, hours_back: int = 24) -> list[dict]:
         for row in cur.fetchall():
             user, policy, schema, obj, stmt, ts, sql = row
 
-            # Phân loại mức nghiêm trọng theo policy
-            if policy in ("AUDIT_INVALID_UPDATE_HSBA", "AUDIT_INVALID_DML_HSBA_DV"):
-                severity = "HIGH"
-                reason   = "Thao tác TRÁI PHÉP"
-            elif stmt == "DELETE":
-                severity = "HIGH"
-                reason   = "Xóa dữ liệu"
-            else:
-                severity = "MEDIUM"
-                reason   = "Thao tác cần giám sát"
+            # Tất cả sự kiện FGA từ YC3 đều là sự cố cần phục hồi
+            POLICY_REASONS = {
+                "AUDIT_UPDATE_DON_THUOC":    "Cập nhật đơn thuốc sau khi đã chỉ định (YC3a)",
+                "AUDIT_VALID_UPDATE_HSBA":   "Bác sĩ cập nhật HSBA (YC3b)",
+                "AUDIT_INVALID_UPDATE_HSBA": "Cập nhật HSBA TRÁI PHÉP (YC3c)",
+                "AUDIT_INVALID_DML_HSBA_DV": "DML trái phép trên HSBA_DV (YC3d)",
+            }
+            severity = "HIGH"
+            reason   = POLICY_REASONS.get(policy, f"FGA: {policy}")
 
             incidents.append({
                 "source":    "FGA",
@@ -166,13 +165,9 @@ def list_incidents(conn, logger: Logger, hours_back: int = 24) -> list[dict]:
 
 
 def find_latest_critical_incident(incidents: list[dict]) -> dict | None:
-    """Trả về sự cố HIGH severity mới nhất, hoặc None nếu không có."""
+    """Trả về sự cố HIGH severity mới nhất."""
     for inc in incidents:   # đã sắp xếp mới nhất trước
         if inc["severity"] == "HIGH":
-            return inc
-    # Nếu không có HIGH, lấy MEDIUM đầu tiên
-    for inc in incidents:
-        if inc["severity"] == "MEDIUM":
             return inc
     return None
 
@@ -203,76 +198,102 @@ def print_incidents(incidents: list[dict], logger: Logger):
 # CHIẾN LƯỢC A: FLASHBACK TABLE
 # ═══════════════════════════════════════════════════════════════════════════════
 
+def _oracle_seconds_ago(conn, local_ts_str: str) -> float:
+    """
+    Tính incident_time đã xảy ra bao nhiêu giây trước tính từ SYSDATE Oracle.
+    Tránh lệch múi giờ: Python local time (UTC+7) ≠ Oracle SYSDATE (UTC).
+    """
+    # Lấy SYSDATE Oracle (UTC) dưới dạng số giây kể từ 1970
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT (SYSDATE - TO_DATE('1970-01-01','YYYY-MM-DD')) * 86400 AS ORACLE_EPOCH,
+               TO_CHAR(SYSDATE,'YYYY-MM-DD HH24:MI:SS') AS ORACLE_NOW
+        FROM DUAL
+    """)
+    row = cur.fetchone()
+    cur.close()
+    oracle_epoch_secs = float(row[0])
+    oracle_now_str    = row[1]
+
+    # Đổi Python local time sang epoch (dùng datetime.now() làm reference)
+    from datetime import datetime as _dt
+    local_incident = _dt.strptime(local_ts_str, "%Y-%m-%d %H:%M:%S")
+    local_now      = _dt.now()
+    # Khoảng cách giữa local_now và local_incident (giây)
+    diff_secs = (local_now - local_incident).total_seconds()
+
+    # Oracle "bao nhiêu giây trước" = diff tính từ Oracle SYSDATE
+    return diff_secs, oracle_now_str
+
+
 def recover_via_flashback(conn, incident_time: str, logger: Logger) -> bool:
     """
-    Phục hồi bảng về thời điểm TRƯỚC sự cố bằng FLASHBACK TABLE ... AS OF TIMESTAMP.
+    Phục hồi bảng về thời điểm TRƯỚC sự cố bằng FLASHBACK TABLE.
 
-    Oracle sẽ dùng Undo data để rewind các thay đổi.
-    Giới hạn: chỉ hoạt động trong undo_retention window (thường 900s = 15 phút).
+    Dùng SYSDATE - N/86400 (thời gian tương đối từ Oracle) thay vì
+    truyền timestamp tuyệt đối — tránh lỗi ORA-08186 do lệch múi giờ
+    giữa Python (UTC+7) và Oracle Docker (UTC).
     """
     logger.section(f"CHIẾN LƯỢC A: FLASHBACK TABLE — trước {incident_time}")
 
-    # Kiểm tra undo retention có đủ không
-    recovery_ts = None
     try:
-        cur = conn.cursor()
-        # Thời điểm phục hồi = 10 giây trước sự cố
-        cur.execute("""
-            SELECT TO_CHAR(
-                TO_TIMESTAMP(:ts,'YYYY-MM-DD HH24:MI:SS') - 10/86400,
-                'YYYY-MM-DD HH24:MI:SS'
-            ) FROM DUAL
-        """, ts=incident_time)
-        recovery_ts = cur.fetchone()[0]
-        cur.close()
-        logger.info(f"Phục hồi về thời điểm: {recovery_ts} (10s trước sự cố)")
+        seconds_ago, oracle_now = _oracle_seconds_ago(conn, incident_time)
     except Exception as exc:
-        logger.error(f"Không tính được thời điểm phục hồi: {exc}")
+        logger.error(f"Không tính được khoảng cách thời gian: {exc}")
         return False
 
-    # Kiểm tra xem timestamp có trong undo window không
+    # Thêm 10 giây buffer để chắc chắn trước sự cố
+    flashback_secs = seconds_ago + 10
+    logger.info(f"Oracle SYSDATE: {oracle_now}")
+    logger.info(f"Sự cố xảy ra:  {seconds_ago:.0f}s trước")
+    logger.info(f"Flashback về:  {flashback_secs:.0f}s trước SYSDATE")
+
+    if flashback_secs > 900:
+        logger.error(
+            f"Sự cố xảy ra {flashback_secs:.0f}s trước — vượt undo_retention (900s).\n"
+            f"  → Chuyển sang Chiến lược B (SQL Dump restore)."
+        )
+        return False
+
+    # Kiểm tra undo data còn không
     try:
         cur = conn.cursor()
-        cur.execute("""
-            SELECT COUNT(*) FROM ADMIN_HOSPITAL.BENH_NHAN
-            AS OF TIMESTAMP TO_TIMESTAMP(:ts, 'YYYY-MM-DD HH24:MI:SS')
-        """, ts=recovery_ts)
+        cur.execute(f"""
+            SELECT COUNT(*) FROM {SCHEMA_OWNER}.BENH_NHAN
+            AS OF TIMESTAMP SYSDATE - :secs/86400
+        """, secs=flashback_secs)
         cur.fetchone()
         cur.close()
-        logger.info("Undo data còn khả dụng cho thời điểm này.")
+        logger.info("Undo data còn khả dụng.")
     except oracledb.DatabaseError as exc:
-        if "ORA-01555" in str(exc) or "ORA-08180" in str(exc) or "ORA-08186" in str(exc):
-            logger.error(
-                f"Undo data không còn cho thời điểm {recovery_ts}.\n"
-                f"  → Undo đã bị ghi đè (undo_retention quá ngắn hoặc sự cố quá cũ).\n"
-                f"  → Chuyển sang Chiến lược B (SQL Dump restore)."
-            )
+        err = str(exc)
+        if any(code in err for code in ["ORA-01555", "ORA-08180", "ORA-08186"]):
+            logger.error(f"Undo data không còn ({err.split(chr(10))[0]})\n"
+                         f"  → Chuyển sang Chiến lược B.")
             return False
         raise
 
-    # FLASHBACK TABLE cho từng bảng (thứ tự ngược để tránh FK)
+    # FLASHBACK TABLE — thứ tự ngược để tránh FK violation
     errors = 0
     cur = conn.cursor()
     for table in reversed(TABLES_ORDERED):
         try:
-            cur.execute(
-                f"FLASHBACK TABLE {SCHEMA_OWNER}.{table} "
-                f"TO TIMESTAMP TO_TIMESTAMP(:ts,'YYYY-MM-DD HH24:MI:SS')",
-                ts=recovery_ts,
-            )
+            cur.execute(f"""
+                FLASHBACK TABLE {SCHEMA_OWNER}.{table}
+                TO TIMESTAMP SYSDATE - :secs/86400
+            """, secs=flashback_secs)
             logger.info(f"  OK  FLASHBACK TABLE {SCHEMA_OWNER}.{table}")
         except oracledb.DatabaseError as exc:
             err = str(exc)
             if "ORA-08189" in err:
-                logger.warn(f"  SKIP {table}: ROW MOVEMENT chưa bật — đang bật...")
+                # ROW MOVEMENT chưa bật — bật rồi thử lại
                 try:
                     cur.execute(f"ALTER TABLE {SCHEMA_OWNER}.{table} ENABLE ROW MOVEMENT")
-                    cur.execute(
-                        f"FLASHBACK TABLE {SCHEMA_OWNER}.{table} "
-                        f"TO TIMESTAMP TO_TIMESTAMP(:ts,'YYYY-MM-DD HH24:MI:SS')",
-                        ts=recovery_ts,
-                    )
-                    logger.info(f"  OK  FLASHBACK TABLE {SCHEMA_OWNER}.{table} (sau khi bật ROW MOVEMENT)")
+                    cur.execute(f"""
+                        FLASHBACK TABLE {SCHEMA_OWNER}.{table}
+                        TO TIMESTAMP SYSDATE - :secs/86400
+                    """, secs=flashback_secs)
+                    logger.info(f"  OK  FLASHBACK TABLE {SCHEMA_OWNER}.{table} (ROW MOVEMENT bật)")
                 except Exception as exc2:
                     logger.error(f"  FAIL {table}: {exc2}")
                     errors += 1
@@ -282,7 +303,7 @@ def recover_via_flashback(conn, incident_time: str, logger: Logger) -> bool:
 
     if errors == 0:
         conn.commit()
-        logger.info(f"Flashback thành công cho tất cả bảng về {recovery_ts}")
+        logger.info(f"Flashback thành công — về {flashback_secs:.0f}s trước SYSDATE")
         return True
     else:
         conn.rollback()
