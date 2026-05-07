@@ -124,12 +124,6 @@ def check_flashback_support(conn, logger: Logger) -> dict:
     if caps["fra_size_gb"] > 0:
         logger.info(f"FRA: {caps['fra_size_gb']} GB, đã dùng {caps['fra_used_pct']}%")
 
-    if not caps["flashback_db"]:
-        logger.warn(
-            "Flashback Database KHÔNG khả dụng.\n"
-            "  → Cần: ALTER DATABASE ARCHIVELOG + ALTER DATABASE FLASHBACK ON\n"
-            "  → Script sẽ dùng Flashback Table + Flashback Query thay thế."
-        )
     return caps
 
 

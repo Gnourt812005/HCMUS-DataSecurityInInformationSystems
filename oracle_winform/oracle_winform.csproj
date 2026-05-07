@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="scripts\" />
+    <Folder Include="scripts_backup\" />
   </ItemGroup>
 
 </Project>
