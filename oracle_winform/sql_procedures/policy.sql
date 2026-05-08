@@ -577,6 +577,15 @@ END;
 /
 SELECT * FROM ADMIN_HOSPITAL.THONGBAO;
 
+-- -- =================================================
+-- -- Quang: Standard AUDIT
+-- -- =================================================
+-- AUDIT INSERT ON ADMIN_HOSPITAL.HSBA WHENEVER SUCCESSFUL;
+-- AUDIT UPDATE ON ADMIN_HOSPITAL.BENH_NHAN WHENEVER SUCCESSFUL;
+-- AUDIT SELECT ON ADMIN_HOSPITAL.V_HSBA_DV_KTV WHENEVER NOT SUCCESSFUL;
+-- AUDIT UPDATE ON ADMIN_HOSPITAL.BenhNhan_Xem_TTCaNhan WHENEVER SUCCESSFUL;
+-- AUDIT EXECUTE ON ADMIN_HOSPITAL.PKG_HSBA_DV WHENEVER SUCCESSFUL;
+-- /
 -- =================================================
 -- Bao: AUDIT
 -- =================================================

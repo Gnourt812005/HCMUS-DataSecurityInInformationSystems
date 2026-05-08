@@ -333,3 +333,99 @@ END;
 DROP PROCEDURE ADMIN_HOSPITAL.CREATE_NEW_USER;
 DROP PROCEDURE ADMIN_HOSPITAL.sp_UpdateUserHierarchyAndLabel;
 COMMIT;
+
+-- Tạo dữ liệu và gán label(OLS) cho dữ liệu đó
+SET SERVEROUTPUT ON;
+BEGIN
+    -- 1. Xóa sạch dữ liệu cũ trong bảng
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE ADMIN_HOSPITAL.THONGBAO';
+    DBMS_OUTPUT.PUT_LINE('Da xoa sach du lieu');
+    
+    -- 2. Thêm dữ liệu vào bảng thông báo
+    -- t1: Gửi đến toàn bộ nhân viên
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO) 
+    VALUES ('Thong bao nghi le cho toan bo nhan vien', TO_DATE('2026-04-30','YYYY-MM-DD'), 'Toan benh vien', CHAR_TO_LABEL('ACCESS_THONGBAO','NV'));
+    -- t2: Gửi đến toàn bộ Ban giám đốc
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO) 
+    VALUES ('Hop khan Ban Giam Doc ve chien luoc 2026', SYSDATE, 'Phong hop tang 10', CHAR_TO_LABEL('ACCESS_THONGBAO','GD'));
+    -- t3: Gửi đến các lãnh đạo khoa
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO) 
+    VALUES ('Hop giao ban cac Lanh dao Khoa hang tuan', SYSDATE, 'Phong hop chung', CHAR_TO_LABEL('ACCESS_THONGBAO','LD'));
+    -- t4: Gửi đến lãnh đạo Khoa tiêu hóa
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO) 
+    VALUES ('Trien khai thiet bi noi soi moi cho Lanh dao Khoa TH', SYSDATE, 'Van phong Khoa TH', CHAR_TO_LABEL('ACCESS_THONGBAO','LD:TH'));
+    -- t5: Gửi đến nhân viên Khoa tiêu hóa ở Hồ Chí Minh
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO) 
+    VALUES ('Tap huan nhan vien Khoa Tieu Hoa - Co so HCM', SYSDATE, 'Phong dao tao HCM', CHAR_TO_LABEL('ACCESS_THONGBAO','NV:TH:HCM'));
+    -- t6: Gửi đến nhân viên Khoa tiêu hóa ở Hà Nội
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO) 
+    VALUES ('Kiem tra dinh ky nhan vien Khoa Tieu Hoa - Co so HN', SYSDATE, 'Phong dao tao HN', CHAR_TO_LABEL('ACCESS_THONGBAO','NV:TH:HN'));
+    -- t7: Gửi đến lãnh đạo Khoa tiêu hóa và Khoa thần kinh tại Hải Phòng
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO) 
+    VALUES ('Hoi nghi y khoa Hai Phong (Khoa TH va TK)', SYSDATE, 'Hoi truong Co so Hai Phong', CHAR_TO_LABEL('ACCESS_THONGBAO','LD:TH,TK:HP'));
+    -- t7: Thêm record cho Lãnh đạo Khoa Tiêu hóa tại Hải Phòng (LD:TH:HP)
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO) 
+    VALUES ('Hop khan ve ke hoach mo rong khoa Tieu Hoa tai co so Hai Phong', SYSDATE, 'Phong hop B2 - HP', CHAR_TO_LABEL('ACCESS_THONGBAO', 'LD:TH:HP'));
+    -- t7: Thêm record cho Lãnh đạo Khoa Thần kinh tại Hải Phòng (LD:TK:HP)
+    INSERT INTO ADMIN_HOSPITAL.THONGBAO (NOI_DUNG, NGAYGIO, DIADIEM, OLS_THONGBAO) 
+    VALUES ('Trien khai phac do dieu tri noi than kinh moi tai Hai Phong', SYSDATE, 'Hoi truong co so HP', CHAR_TO_LABEL('ACCESS_THONGBAO', 'LD:TK:HP'));
+    COMMIT;
+    DBMS_OUTPUT.PUT_LINE('Thanh cong them du lieu vao bang thong bao');
+    EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        DBMS_OUTPUT.PUT_LINE('Loi: ' || SQLERRM);
+END;
+/
+
+
+ -- Gán label cho user
+ -- u1
+ BEGIN SA_USER_ADMIN.SET_USER_LABELS(
+     POLICY_NAME => 'ACCESS_THONGBAO',
+     USER_NAME => '"NV079101000001"',
+     MAX_READ_LABEL => 'GD:TH,TK,TM:HCM,HP,HN'
+ );END;
+ /
+ -- u2, u6
+ BEGIN SA_USER_ADMIN.SET_USER_LABELS(
+     POLICY_NAME => 'ACCESS_THONGBAO',
+     USER_NAME => '"NV079101000002"',
+     MAX_READ_LABEL => 'LD:TM:HCM'
+ );END;
+ /
+ -- u3
+ BEGIN SA_USER_ADMIN.SET_USER_LABELS(
+     POLICY_NAME => 'ACCESS_THONGBAO',
+     USER_NAME => '"NV079101000003"',
+     MAX_READ_LABEL => 'LD:TK:HN'
+ );END;
+ /
+ -- u4
+ BEGIN SA_USER_ADMIN.SET_USER_LABELS(
+     POLICY_NAME => 'ACCESS_THONGBAO',
+     USER_NAME => '"NV079101000004"',
+     MAX_READ_LABEL => 'NV:TK:HCM'
+ );END;
+ /
+ -- u5
+ BEGIN SA_USER_ADMIN.SET_USER_LABELS(
+     POLICY_NAME => 'ACCESS_THONGBAO',
+     USER_NAME => '"NV079101000005"',
+     MAX_READ_LABEL => 'NV:TM:HCM'
+ );END;
+ /
+ -- u7
+ BEGIN SA_USER_ADMIN.SET_USER_LABELS(
+     POLICY_NAME => 'ACCESS_THONGBAO',
+     USER_NAME => '"NV079101000006"',
+     MAX_READ_LABEL => 'LD:TH,TK,TM:HCM,HP,HN'
+ );END;
+ /
+ -- u8
+ BEGIN SA_USER_ADMIN.SET_USER_LABELS(
+     POLICY_NAME => 'ACCESS_THONGBAO',
+     USER_NAME => '"NV079101000007"',
+     MAX_READ_LABEL => 'NV:TH:HN'
+ );END;
+ /
