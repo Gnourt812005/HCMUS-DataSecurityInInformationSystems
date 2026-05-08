@@ -1027,6 +1027,10 @@ PROCEDURE sp_CreatePatientUser (
 AS 
     v_cccd VARCHAR2(100);
 BEGIN
+    IF NOT REGEXP_LIKE(p_identifier, '^[0-9]{12}$') THEN
+        RAISE_APPLICATION_ERROR(-20002, 'Identifier (CCCD) must be exactly 12 digits and contain only numbers.');
+    END IF;
+
     v_cccd := 'bn' || p_identifier;
     DBMS_OUTPUT.PUT_LINE('Starting patient registration for ' || v_cccd);
     EXECUTE IMMEDIATE 'CREATE USER ' || v_cccd || ' IDENTIFIED BY "' || p_password || '"';
@@ -1270,6 +1274,9 @@ PROCEDURE sp_CreateNewUser (
 AS 
     v_cccd VARCHAR2(100);
 BEGIN
+    IF NOT REGEXP_LIKE(p_identifier, '^[0-9]{12}$') THEN
+        RAISE_APPLICATION_ERROR(-20002, 'Identifier (CCCD) must be exactly 12 digits and contain only numbers.');
+    END IF;    
     IF P_ROLE = 3 THEN
         v_cccd := 'bn' || P_IDENTIFIER;
     ELSE
