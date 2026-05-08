@@ -206,8 +206,9 @@ def main():
         logger.close()
         sys.exit(0)
 
-    signal.signal(signal.SIGINT,  _on_signal)
-    signal.signal(signal.SIGTERM, _on_signal)
+    signal.signal(signal.SIGINT, _on_signal)
+    if hasattr(signal, "SIGTERM"):   # không có trên Windows
+        signal.signal(signal.SIGTERM, _on_signal)
 
     try:
         watch_loop(args, logger)
